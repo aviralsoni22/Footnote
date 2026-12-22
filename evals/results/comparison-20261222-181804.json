@@ -1,0 +1,1900 @@
+{
+ "date": "2026-12-22T18:18:04+00:00",
+ "question_files_sha256": {
+  "questions_draft.jsonl": "d2c3c8aba7905c6eab752df2f23acbf6d512413316edadf22e16d6bcf881f228",
+  "search_questions_draft.jsonl": "496b2d5a5c928bd5c4e29c5544291e7336fab7ce814f725c7da0ee638a920ea2"
+ },
+ "question_counts": {
+  "first": 10,
+  "harder": 20
+ },
+ "search": [
+  {
+   "model": "keyword only",
+   "keyword": {
+    "first": {
+     "top_1": 7,
+     "top_5": 10,
+     "mrr": 0.833,
+     "ranks": {
+      "1": 1,
+      "2": 2,
+      "3": 1,
+      "4": 3,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 2,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 6,
+     "top_5": 8,
+     "mrr": 0.362,
+     "ranks": {
+      "101": 12,
+      "102": 26,
+      "103": null,
+      "104": 31,
+      "105": 13,
+      "106": null,
+      "107": 1,
+      "108": null,
+      "109": 10,
+      "110": 14,
+      "111": null,
+      "112": 1,
+      "113": 1,
+      "114": 1,
+      "115": 1,
+      "116": null,
+      "117": 2,
+      "118": 1,
+      "119": 4,
+      "120": 11
+     }
+    }
+   }
+  },
+  {
+   "model": "qwen/qwen3-embedding-8b",
+   "price_per_million": 0.01,
+   "context": 40960,
+   "tables_split": 0,
+   "embedding_model": "qwen/qwen3-embedding-8b",
+   "embedding_piece_tokens": 8000,
+   "chunks": 1957,
+   "pieces": 1957,
+   "vector_size": 4096,
+   "tokens": 466832,
+   "cost": 0.004668320000000001,
+   "meaning": {
+    "first": {
+     "top_1": 8,
+     "top_5": 9,
+     "mrr": 0.855,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 21,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 2,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 13,
+     "top_5": 19,
+     "mrr": 0.777,
+     "ranks": {
+      "101": 2,
+      "102": 1,
+      "103": 8,
+      "104": 1,
+      "105": 1,
+      "106": 1,
+      "107": 1,
+      "108": 3,
+      "109": 2,
+      "110": 4,
+      "111": 2,
+      "112": 1,
+      "113": 1,
+      "114": 1,
+      "115": 1,
+      "116": 3,
+      "117": 1,
+      "118": 1,
+      "119": 1,
+      "120": 1
+     }
+    }
+   },
+   "combined": {
+    "first": {
+     "top_1": 9,
+     "top_5": 10,
+     "mrr": 0.92,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 5,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 8,
+     "top_5": 14,
+     "mrr": 0.554,
+     "ranks": {
+      "101": 7,
+      "102": 4,
+      "103": 20,
+      "104": 4,
+      "105": 2,
+      "106": 6,
+      "107": 1,
+      "108": 18,
+      "109": 2,
+      "110": 2,
+      "111": 9,
+      "112": 1,
+      "113": 1,
+      "114": 1,
+      "115": 1,
+      "116": 17,
+      "117": 1,
+      "118": 1,
+      "119": 1,
+      "120": 2
+     }
+    }
+   },
+   "query_seconds": 1.355
+  },
+  {
+   "model": "qwen/qwen3-embedding-4b",
+   "price_per_million": 0.02,
+   "context": 32768,
+   "tables_split": 0,
+   "embedding_model": "qwen/qwen3-embedding-4b",
+   "embedding_piece_tokens": 8000,
+   "chunks": 1957,
+   "pieces": 1957,
+   "vector_size": 2560,
+   "tokens": 466832,
+   "cost": 0.009336640000000002,
+   "meaning": {
+    "first": {
+     "top_1": 9,
+     "top_5": 9,
+     "mrr": 0.902,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 44,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 13,
+     "top_5": 17,
+     "mrr": 0.741,
+     "ranks": {
+      "101": 1,
+      "102": 1,
+      "103": 20,
+      "104": 1,
+      "105": 1,
+      "106": 1,
+      "107": 1,
+      "108": 2,
+      "109": 1,
+      "110": 4,
+      "111": 4,
+      "112": 2,
+      "113": 1,
+      "114": 1,
+      "115": 1,
+      "116": 10,
+      "117": 1,
+      "118": 1,
+      "119": 6,
+      "120": 1
+     }
+    }
+   },
+   "combined": {
+    "first": {
+     "top_1": 9,
+     "top_5": 9,
+     "mrr": 0.908,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 12,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 8,
+     "top_5": 14,
+     "mrr": 0.518,
+     "ranks": {
+      "101": 5,
+      "102": 5,
+      "103": 44,
+      "104": 13,
+      "105": 3,
+      "106": 9,
+      "107": 1,
+      "108": 17,
+      "109": 4,
+      "110": 2,
+      "111": 13,
+      "112": 1,
+      "113": 1,
+      "114": 1,
+      "115": 1,
+      "116": 28,
+      "117": 1,
+      "118": 1,
+      "119": 2,
+      "120": 1
+     }
+    }
+   },
+   "query_seconds": 1.09
+  },
+  {
+   "model": "openai/text-embedding-3-small",
+   "price_per_million": 0.02,
+   "context": 8192,
+   "tables_split": 0,
+   "embedding_model": "openai/text-embedding-3-small",
+   "embedding_piece_tokens": 7372,
+   "chunks": 1957,
+   "pieces": 1957,
+   "vector_size": 1536,
+   "tokens": 428181,
+   "cost": 0.008563620000000001,
+   "meaning": {
+    "first": {
+     "top_1": 9,
+     "top_5": 10,
+     "mrr": 0.925,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 4,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 13,
+     "top_5": 17,
+     "mrr": 0.759,
+     "ranks": {
+      "101": 2,
+      "102": 1,
+      "103": 2,
+      "104": 7,
+      "105": 1,
+      "106": 1,
+      "107": 1,
+      "108": 3,
+      "109": 1,
+      "110": 1,
+      "111": 1,
+      "112": 1,
+      "113": 1,
+      "114": 2,
+      "115": 1,
+      "116": 12,
+      "117": 1,
+      "118": 1,
+      "119": 8,
+      "120": 1
+     }
+    }
+   },
+   "combined": {
+    "first": {
+     "top_1": 8,
+     "top_5": 10,
+     "mrr": 0.9,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 2,
+      "5": 1,
+      "6": 2,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 8,
+     "top_5": 13,
+     "mrr": 0.521,
+     "ranks": {
+      "101": 11,
+      "102": 3,
+      "103": 12,
+      "104": 15,
+      "105": 2,
+      "106": 8,
+      "107": 1,
+      "108": 14,
+      "109": 5,
+      "110": 3,
+      "111": 13,
+      "112": 1,
+      "113": 1,
+      "114": 1,
+      "115": 1,
+      "116": 32,
+      "117": 1,
+      "118": 1,
+      "119": 2,
+      "120": 1
+     }
+    }
+   },
+   "query_seconds": 0.883
+  },
+  {
+   "model": "openai/text-embedding-3-large",
+   "price_per_million": 0.13,
+   "context": 8192,
+   "tables_split": 0,
+   "embedding_model": "openai/text-embedding-3-large",
+   "embedding_piece_tokens": 7372,
+   "chunks": 1957,
+   "pieces": 1957,
+   "vector_size": 3072,
+   "tokens": 428181,
+   "cost": 0.05566352999999999,
+   "meaning": {
+    "first": {
+     "top_1": 8,
+     "top_5": 9,
+     "mrr": 0.867,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 6,
+      "5": 1,
+      "6": 2,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 13,
+     "top_5": 19,
+     "mrr": 0.764,
+     "ranks": {
+      "101": 4,
+      "102": 1,
+      "103": 1,
+      "104": 1,
+      "105": 2,
+      "106": 1,
+      "107": 1,
+      "108": 1,
+      "109": 1,
+      "110": 1,
+      "111": 2,
+      "112": 1,
+      "113": 1,
+      "114": 4,
+      "115": 1,
+      "116": 27,
+      "117": 2,
+      "118": 1,
+      "119": 4,
+      "120": 1
+     }
+    }
+   },
+   "combined": {
+    "first": {
+     "top_1": 9,
+     "top_5": 10,
+     "mrr": 0.933,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 3,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 7,
+     "top_5": 12,
+     "mrr": 0.51,
+     "ranks": {
+      "101": 10,
+      "102": 6,
+      "103": 9,
+      "104": 7,
+      "105": 2,
+      "106": 7,
+      "107": 1,
+      "108": 10,
+      "109": 2,
+      "110": 3,
+      "111": 14,
+      "112": 1,
+      "113": 2,
+      "114": 1,
+      "115": 1,
+      "116": 44,
+      "117": 1,
+      "118": 1,
+      "119": 2,
+      "120": 1
+     }
+    }
+   },
+   "query_seconds": 0.976
+  },
+  {
+   "model": "baai/bge-m3",
+   "price_per_million": 0.01,
+   "context": 8194,
+   "tables_split": 0,
+   "embedding_model": "baai/bge-m3",
+   "embedding_piece_tokens": 7374,
+   "chunks": 1957,
+   "pieces": 1957,
+   "vector_size": 1024,
+   "tokens": 462955,
+   "cost": 0.0046295500000000005,
+   "meaning": {
+    "first": {
+     "top_1": 8,
+     "top_5": 9,
+     "mrr": 0.858,
+     "ranks": {
+      "1": 1,
+      "2": 2,
+      "3": 1,
+      "4": 12,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 16,
+     "top_5": 17,
+     "mrr": 0.821,
+     "ranks": {
+      "101": 1,
+      "102": 1,
+      "103": 1,
+      "104": 1,
+      "105": 1,
+      "106": 1,
+      "107": 1,
+      "108": null,
+      "109": 1,
+      "110": 1,
+      "111": 4,
+      "112": 1,
+      "113": 1,
+      "114": 1,
+      "115": 1,
+      "116": 8,
+      "117": 1,
+      "118": 1,
+      "119": 19,
+      "120": 1
+     }
+    }
+   },
+   "combined": {
+    "first": {
+     "top_1": 9,
+     "top_5": 10,
+     "mrr": 0.92,
+     "ranks": {
+      "1": 1,
+      "2": 1,
+      "3": 1,
+      "4": 5,
+      "5": 1,
+      "6": 1,
+      "7": 1,
+      "8": 1,
+      "9": 1,
+      "10": 1
+     }
+    },
+    "harder": {
+     "top_1": 5,
+     "top_5": 12,
+     "mrr": 0.407,
+     "ranks": {
+      "101": 11,
+      "102": 6,
+      "103": 13,
+      "104": 4,
+      "105": 2,
+      "106": 7,
+      "107": 1,
+      "108": null,
+      "109": 5,
+      "110": 2,
+      "111": 11,
+      "112": 1,
+      "113": 11,
+      "114": 1,
+      "115": 3,
+      "116": 27,
+      "117": 1,
+      "118": 1,
+      "119": 3,
+      "120": 3
+     }
+    }
+   },
+   "query_seconds": 0.813
+  }
+ ],
+ "answer_search_model": "qwen/qwen3-embedding-8b",
+ "answers": [
+  {
+   "model": "mistralai/mistral-5-flash",
+   "price_in_out": [
+    0.08399999999999999,
+    0.24
+   ],
+   "asked": 12,
+   "passed": 12,
+   "right_value": 10,
+   "right_page": 10,
+   "right_refusals": 2,
+   "warnings": 0,
+   "errors": 0,
+   "total_cost": 0.003389,
+   "median_seconds": 1.9,
+   "providers": [
+    "Mistral"
+   ],
+   "answers": [
+    {
+     "id": 1,
+     "type": "lookup",
+     "expected": [
+      "478,834"
+     ],
+     "expected_pages": [
+      25,
+      26,
+      32,
+      39,
+      52,
+      53
+     ],
+     "answer": "Apple’s total net sales in fiscal 2026 were **$478,834 million** [AAPL-2026-41-2].",
+     "refused": false,
+     "cited": [
+      "AAPL p.39"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      1852,
+      135
+     ],
+     "cost": 0.00023496,
+     "seconds": 1.19
+    },
+    {
+     "id": 2,
+     "type": "lookup",
+     "expected": [
+      "85.8"
+     ],
+     "expected_pages": [
+      28,
+      49
+     ],
+     "answer": "Apple spent **$85.8 billion** repurchasing **297 million shares** of its common stock during fiscal year 2026. [AAPL-2026-51-5]",
+     "refused": false,
+     "cited": [
+      "AAPL p.49"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2273,
+      256
+     ],
+     "cost": 0.000315465,
+     "seconds": 2.0
+    },
+    {
+     "id": 3,
+     "type": "lookup",
+     "expected": [
+      "223,000"
+     ],
+     "expected_pages": [
+      9
+     ],
+     "answer": "Microsoft employed approximately **223,000 people** on a full-time basis as of June 30, 2026 [MSFT-2026-9-3].",
+     "refused": false,
+     "cited": [
+      "MSFT p.9"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      1894,
+      133
+     ],
+     "cost": 0.00023877,
+     "seconds": 1.66
+    },
+    {
+     "id": 4,
+     "type": "lookup",
+     "expected": [
+      "2.7"
+     ],
+     "expected_pages": [
+      58
+     ],
+     "answer": "Microsoft’s advertising expense was **$2.7 billion** in fiscal year 2026. [MSFT-2026-58-2]",
+     "refused": false,
+     "cited": [
+      "MSFT p.58"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2135,
+      104
+     ],
+     "cost": 0.000255375,
+     "seconds": 1.08
+    },
+    {
+     "id": 5,
+     "type": "lookup",
+     "expected": [
+      "22"
+     ],
+     "expected_pages": [
+      23,
+      41,
+      78
+     ],
+     "answer": "NVIDIA’s largest direct customer accounted for **22% of total revenue** in fiscal year 2026, primarily attributable to the Compute & Networking segment. [NVDA-2026-41-1]",
+     "refused": false,
+     "cited": [
+      "NVDA p.41"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2323,
+      162
+     ],
+     "cost": 0.000292515,
+     "seconds": 2.12
+    },
+    {
+     "id": 6,
+     "type": "lookup",
+     "expected": [
+      "2.1"
+     ],
+     "expected_pages": [
+      6,
+      10
+     ],
+     "answer": "Walmart has approximately **2.1 million associates worldwide** as of January 31, 2026. [WMT-2026-6-4]",
+     "refused": false,
+     "cited": [
+      "WMT p.6"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2238,
+      214
+     ],
+     "cost": 0.00029919,
+     "seconds": 2.22
+    },
+    {
+     "id": 7,
+     "type": "lookup",
+     "expected": [
+      "47"
+     ],
+     "expected_pages": [
+      5
+     ],
+     "answer": "Trademark Coca-Cola accounted for **47%** of The Coca-Cola Company’s worldwide unit case volume in 2025. [KO-2025-7-2]",
+     "refused": false,
+     "cited": [
+      "KO p.5"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2309,
+      145
+     ],
+     "cost": 0.000285945,
+     "seconds": 1.59
+    },
+    {
+     "id": 8,
+     "type": "lookup",
+     "expected": [
+      "13,107"
+     ],
+     "expected_pages": [
+      61,
+      65,
+      106
+     ],
+     "answer": "In 2025, Coca-Cola’s net income attributable to shareowners of The Coca-Cola Company was **$13,107 million** [KO-2025-63-2].",
+     "refused": false,
+     "cited": [
+      "KO p.61"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      3415,
+      169
+     ],
+     "cost": 0.000409275,
+     "seconds": 1.82
+    },
+    {
+     "id": 9,
+     "type": "table",
+     "expected": [
+      "8,774"
+     ],
+     "expected_pages": [
+      67
+     ],
+     "answer": "NVIDIA’s finished goods inventory was **$8,774 million** at January 25, 2026. [NVDA-2026-67-4]",
+     "refused": false,
+     "cited": [
+      "NVDA p.67"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2162,
+      187
+     ],
+     "cost": 0.00028311,
+     "seconds": 1.37
+    },
+    {
+     "id": 10,
+     "type": "table",
+     "expected": [
+      "64,377"
+     ],
+     "expected_pages": [
+      25,
+      52,
+      53
+     ],
+     "answer": "Apple’s net sales in Greater China in 2025 were **$64,377 million** [AAPL-2026-27-3].",
+     "refused": false,
+     "cited": [
+      "AAPL p.25"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2601,
+      168
+     ],
+     "cost": 0.000323505,
+     "seconds": 2.23
+    },
+    {
+     "id": 11,
+     "type": "unanswerable",
+     "expected": [],
+     "expected_pages": [],
+     "answer": "NOT FOUND: The passages contain only NVIDIA Corp. data and do not provide Tesla’s total revenue for fiscal 2025.",
+     "refused": true,
+     "cited": [],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2005,
+      163
+     ],
+     "cost": 0.000117345,
+     "seconds": 7.58
+    },
+    {
+     "id": 12,
+     "type": "unanswerable",
+     "expected": [],
+     "expected_pages": [],
+     "answer": "NOT FOUND: The passages do not provide the number of iPhone units sold in fiscal 2026; they report only iPhone net sales in dollars. [AAPL-2026-28-2]",
+     "refused": true,
+     "cited": [],
+     "warnings": [],
+     "problems": [],
+     "model": "mistralai/mistral-5-flash",
+     "provider": "Mistral",
+     "tokens": [
+      2238,
+      329
+     ],
+     "cost": 0.00033369,
+     "seconds": 2.23
+    }
+   ]
+  },
+  {
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "price_in_out": [
+    0.15,
+    0.6
+   ],
+   "asked": 12,
+   "passed": 12,
+   "right_value": 10,
+   "right_page": 10,
+   "right_refusals": 2,
+   "warnings": 0,
+   "errors": 0,
+   "total_cost": 0.002462,
+   "median_seconds": 1.1,
+   "providers": [
+    "Doubleword",
+    "InferenceNet",
+    "Morph",
+    "Perplexity",
+    "Relace",
+    "River",
+    "SiliconFlow"
+   ],
+   "answers": [
+    {
+     "id": 1,
+     "type": "lookup",
+     "expected": [
+      "478,834"
+     ],
+     "expected_pages": [
+      25,
+      26,
+      32,
+      39,
+      52,
+      53
+     ],
+     "answer": "Apple's total net sales in fiscal 2026 were $478,834 million [AAPL-2026-41-2][AAPL-2026-28-2].",
+     "refused": false,
+     "cited": [
+      "AAPL p.39",
+      "AAPL p.26"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Relace",
+     "tokens": [
+      1847,
+      60
+     ],
+     "cost": 4.294e-05,
+     "seconds": 0.92
+    },
+    {
+     "id": 2,
+     "type": "lookup",
+     "expected": [
+      "85.8"
+     ],
+     "expected_pages": [
+      28,
+      49
+     ],
+     "answer": "Apple reported repurchasing 297 million shares for $85.8 billion during 2026 [AAPL-2026-51-5], and its cash-flow narrative states it repurchased $85.8 billion of common stock during 2026 [AAPL-2026-30-5]. The consolidated statements of shareholders' equity separately show \"Common stock repurchased\" of $86,485 million for 2026 [AAPL-2026-37-2].",
+     "refused": false,
+     "cited": [
+      "AAPL p.49",
+      "AAPL p.28",
+      "AAPL p.35"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "InferenceNet",
+     "tokens": [
+      2250,
+      223
+     ],
+     "cost": 0.00036406,
+     "seconds": 1.66
+    },
+    {
+     "id": 3,
+     "type": "lookup",
+     "expected": [
+      "223,000"
+     ],
+     "expected_pages": [
+      9
+     ],
+     "answer": "Microsoft employed approximately 223,000 people on a full-time basis as of June 30, 2026 [MSFT-2026-9-3].",
+     "refused": false,
+     "cited": [
+      "MSFT p.9"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Doubleword",
+     "tokens": [
+      1912,
+      50
+     ],
+     "cost": 0.00014984,
+     "seconds": 1.06
+    },
+    {
+     "id": 4,
+     "type": "lookup",
+     "expected": [
+      "2.7"
+     ],
+     "expected_pages": [
+      58
+     ],
+     "answer": "Microsoft's advertising expense was $2.7 billion in fiscal year 2026 [MSFT-2026-58-2].",
+     "refused": false,
+     "cited": [
+      "MSFT p.58"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "River",
+     "tokens": [
+      2139,
+      101
+     ],
+     "cost": 0.00030516,
+     "seconds": 1.66
+    },
+    {
+     "id": 5,
+     "type": "lookup",
+     "expected": [
+      "22"
+     ],
+     "expected_pages": [
+      23,
+      41,
+      78
+     ],
+     "answer": "For fiscal year 2026, sales to one direct customer represented 22% of total revenue [NVDA-2026-41-1].",
+     "refused": false,
+     "cited": [
+      "NVDA p.41"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Morph",
+     "tokens": [
+      2321,
+      54
+     ],
+     "cost": 0.000223362,
+     "seconds": 1.18
+    },
+    {
+     "id": 6,
+     "type": "lookup",
+     "expected": [
+      "2.1"
+     ],
+     "expected_pages": [
+      6,
+      10
+     ],
+     "answer": "Walmart has approximately 2.1 million associates around the world [WMT-2026-10-3].",
+     "refused": false,
+     "cited": [
+      "WMT p.10"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Morph",
+     "tokens": [
+      2244,
+      88
+     ],
+     "cost": 0.000225544,
+     "seconds": 1.27
+    },
+    {
+     "id": 7,
+     "type": "lookup",
+     "expected": [
+      "47"
+     ],
+     "expected_pages": [
+      5
+     ],
+     "answer": "Trademark Coca-Cola accounted for 47% of the Company's worldwide unit case volume in 2025 [KO-2025-7-2].",
+     "refused": false,
+     "cited": [
+      "KO p.5"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Relace",
+     "tokens": [
+      2315,
+      69
+     ],
+     "cost": 5.32e-05,
+     "seconds": 1.28
+    },
+    {
+     "id": 8,
+     "type": "lookup",
+     "expected": [
+      "13,107"
+     ],
+     "expected_pages": [
+      61,
+      65,
+      106
+     ],
+     "answer": "Coca-Cola's net income attributable to shareowners of The Coca-Cola Company in 2025 was $13,107 million [KO-2025-63-2].",
+     "refused": false,
+     "cited": [
+      "KO p.61"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Perplexity",
+     "tokens": [
+      3416,
+      87
+     ],
+     "cost": 0.00039522,
+     "seconds": 0.81
+    },
+    {
+     "id": 9,
+     "type": "table",
+     "expected": [
+      "8,774"
+     ],
+     "expected_pages": [
+      67
+     ],
+     "answer": "NVIDIA's finished goods inventory was $8,774 million as of January 25, 2026 [NVDA-2026-67-4].",
+     "refused": false,
+     "cited": [
+      "NVDA p.67"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "SiliconFlow",
+     "tokens": [
+      2165,
+      62
+     ],
+     "cost": 0.000180975,
+     "seconds": 1.41
+    },
+    {
+     "id": 10,
+     "type": "table",
+     "expected": [
+      "64,377"
+     ],
+     "expected_pages": [
+      25,
+      52,
+      53
+     ],
+     "answer": "Apple's Greater China net sales in 2025 were $64,377 (in millions) [AAPL-2026-27-3][AAPL-2026-54-3].",
+     "refused": false,
+     "cited": [
+      "AAPL p.25",
+      "AAPL p.52"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Morph",
+     "tokens": [
+      2598,
+      111
+     ],
+     "cost": 0.000263568,
+     "seconds": 1.02
+    },
+    {
+     "id": 11,
+     "type": "unanswerable",
+     "expected": [],
+     "expected_pages": [],
+     "answer": "NOT FOUND: The passages cover NVIDIA CORP's filings only and contain no Tesla financial data.",
+     "refused": true,
+     "cited": [],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Relace",
+     "tokens": [
+      2007,
+      48
+     ],
+     "cost": 4.494e-05,
+     "seconds": 0.73
+    },
+    {
+     "id": 12,
+     "type": "unanswerable",
+     "expected": [],
+     "expected_pages": [],
+     "answer": "NOT FOUND: The passages report iPhone net sales ($254,098 million in 2026) but contain no iPhone unit sales figures.",
+     "refused": true,
+     "cited": [],
+     "warnings": [],
+     "problems": [],
+     "model": "deepseek/deepseek-v4.1-flash-1214",
+     "provider": "Morph",
+     "tokens": [
+      2219,
+      52
+     ],
+     "cost": 0.000213646,
+     "seconds": 0.95
+    }
+   ]
+  },
+  {
+   "model": "anthropic/claude-haiku-5.5",
+   "price_in_out": [
+    0.09999999999999999,
+    0.5
+   ],
+   "asked": 12,
+   "passed": 12,
+   "right_value": 10,
+   "right_page": 10,
+   "right_refusals": 2,
+   "warnings": 0,
+   "errors": 0,
+   "total_cost": 0.005149,
+   "median_seconds": 1.7,
+   "providers": [
+    "Claude Platform on AWS"
+   ],
+   "answers": [
+    {
+     "id": 1,
+     "type": "lookup",
+     "expected": [
+      "478,834"
+     ],
+     "expected_pages": [
+      25,
+      26,
+      32,
+      39,
+      52,
+      53
+     ],
+     "answer": "Apple's total net sales in fiscal 2026 were $478,834 million [AAPL-2026-41-2]. This matches the figure in the products and services table [AAPL-2026-28-2].",
+     "refused": false,
+     "cited": [
+      "AAPL p.39",
+      "AAPL p.26"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      2455,
+      160
+     ],
+     "cost": 0.0003255,
+     "seconds": 1.8
+    },
+    {
+     "id": 2,
+     "type": "lookup",
+     "expected": [
+      "85.8"
+     ],
+     "expected_pages": [
+      28,
+      49
+     ],
+     "answer": "Apple repurchased $85.8 billion of its common stock during 2026 [AAPL-2026-30-5]. The Consolidated Statements of Shareholders' Equity show \"Common stock repurchased\" of (86,485) in millions for the year ended September 26, 2026, a different figure from the $85.8 billion in the text [AAPL-2026-37-2].",
+     "refused": false,
+     "cited": [
+      "AAPL p.28",
+      "AAPL p.35"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      3191,
+      398
+     ],
+     "cost": 0.0005181,
+     "seconds": 2.67
+    },
+    {
+     "id": 3,
+     "type": "lookup",
+     "expected": [
+      "223,000"
+     ],
+     "expected_pages": [
+      9
+     ],
+     "answer": "Microsoft employed approximately 223,000 people on a full-time basis as of June 30, 2026 [MSFT-2026-9-3].",
+     "refused": false,
+     "cited": [
+      "MSFT p.9"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      2890,
+      101
+     ],
+     "cost": 0.0003395,
+     "seconds": 1.18
+    },
+    {
+     "id": 4,
+     "type": "lookup",
+     "expected": [
+      "2.7"
+     ],
+     "expected_pages": [
+      58
+     ],
+     "answer": "Microsoft's advertising expense in fiscal year 2026 was $2.7 billion [MSFT-2026-58-2].",
+     "refused": false,
+     "cited": [
+      "MSFT p.58"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      3457,
+      148
+     ],
+     "cost": 0.0004197,
+     "seconds": 1.4
+    },
+    {
+     "id": 5,
+     "type": "lookup",
+     "expected": [
+      "22"
+     ],
+     "expected_pages": [
+      23,
+      41,
+      78
+     ],
+     "answer": "NVIDIA's largest direct customer accounted for 22% of its total revenue in fiscal year 2026, primarily in the Compute & Networking segment [NVDA-2026-41-1]. This is also stated in [NVDA-2026-23-2].",
+     "refused": false,
+     "cited": [
+      "NVDA p.41",
+      "NVDA p.23"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      3524,
+      163
+     ],
+     "cost": 0.0004339,
+     "seconds": 1.9
+    },
+    {
+     "id": 6,
+     "type": "lookup",
+     "expected": [
+      "2.1"
+     ],
+     "expected_pages": [
+      6,
+      10
+     ],
+     "answer": "Walmart had approximately 2.1 million associates around the world, with approximately 1.6 million in the U.S. and approximately 0.5 million internationally [WMT-2026-10-3]. This matches the approximately 2.1 million associates as of January 31, 2026 [WMT-2026-6-4].",
+     "refused": false,
+     "cited": [
+      "WMT p.10",
+      "WMT p.6"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      3531,
+      220
+     ],
+     "cost": 0.0004631,
+     "seconds": 1.77
+    },
+    {
+     "id": 7,
+     "type": "lookup",
+     "expected": [
+      "47"
+     ],
+     "expected_pages": [
+      5
+     ],
+     "answer": "Trademark Coca-Cola accounted for 47% of The Coca-Cola Company's worldwide unit case volume in 2025 [KO-2025-7-2].",
+     "refused": false,
+     "cited": [
+      "KO p.5"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      3544,
+      164
+     ],
+     "cost": 0.0004364,
+     "seconds": 1.39
+    },
+    {
+     "id": 8,
+     "type": "lookup",
+     "expected": [
+      "13,107"
+     ],
+     "expected_pages": [
+      61,
+      65,
+      106
+     ],
+     "answer": "Coca-Cola's net income attributable to shareowners of The Coca-Cola Company in 2025 was $13,107 million [KO-2025-63-2]. This figure also appears in the Consolidated Statements of Shareowners' Equity [KO-2025-67-2].",
+     "refused": false,
+     "cited": [
+      "KO p.61",
+      "KO p.65"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      4951,
+      181
+     ],
+     "cost": 0.0005856,
+     "seconds": 1.62
+    },
+    {
+     "id": 9,
+     "type": "table",
+     "expected": [
+      "8,774"
+     ],
+     "expected_pages": [
+      67
+     ],
+     "answer": "NVIDIA's finished goods inventory at January 25, 2026 was $8,774 million [NVDA-2026-67-4].",
+     "refused": false,
+     "cited": [
+      "NVDA p.67"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      3138,
+      168
+     ],
+     "cost": 0.0003978,
+     "seconds": 1.72
+    },
+    {
+     "id": 10,
+     "type": "table",
+     "expected": [
+      "64,377"
+     ],
+     "expected_pages": [
+      25,
+      52,
+      53
+     ],
+     "answer": "Apple's Greater China net sales in 2025 were $64,377 million [AAPL-2026-27-3]. The same figure appears in the segment table [AAPL-2026-54-3].",
+     "refused": false,
+     "cited": [
+      "AAPL p.25",
+      "AAPL p.52"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      3571,
+      180
+     ],
+     "cost": 0.0004471,
+     "seconds": 1.79
+    },
+    {
+     "id": 11,
+     "type": "unanswerable",
+     "expected": [],
+     "expected_pages": [],
+     "answer": "NOT FOUND: The passages are all from NVIDIA Corp's fiscal 2026 10-K and contain no information about Tesla's revenue.",
+     "refused": true,
+     "cited": [],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      2900,
+      137
+     ],
+     "cost": 0.0003585,
+     "seconds": 1.4
+    },
+    {
+     "id": 12,
+     "type": "unanswerable",
+     "expected": [],
+     "expected_pages": [],
+     "answer": "NOT FOUND: The passages report iPhone net sales in dollars ($254,098 million for 2026 [AAPL-2026-28-2]) but give no unit sales figure.",
+     "refused": true,
+     "cited": [],
+     "warnings": [],
+     "problems": [],
+     "model": "anthropic/claude-haiku-5.5",
+     "provider": "Claude Platform on AWS",
+     "tokens": [
+      3326,
+      183
+     ],
+     "cost": 0.0004241,
+     "seconds": 1.76
+    }
+   ]
+  },
+  {
+   "model": "openai/gpt-6.1-terra",
+   "price_in_out": [
+    1.0,
+    5.0
+   ],
+   "asked": 12,
+   "passed": 12,
+   "right_value": 10,
+   "right_page": 10,
+   "right_refusals": 2,
+   "warnings": 0,
+   "errors": 0,
+   "total_cost": 0.036013,
+   "median_seconds": 1.9,
+   "providers": [
+    "OpenAI"
+   ],
+   "answers": [
+    {
+     "id": 1,
+     "type": "lookup",
+     "expected": [
+      "478,834"
+     ],
+     "expected_pages": [
+      25,
+      26,
+      32,
+      39,
+      52,
+      53
+     ],
+     "answer": "Apple’s total net sales in fiscal 2026 were $478,834 million. [AAPL-2026-41-2]",
+     "refused": false,
+     "cited": [
+      "AAPL p.39"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      1823,
+      32
+     ],
+     "cost": 0.002438,
+     "seconds": 3.41
+    },
+    {
+     "id": 2,
+     "type": "lookup",
+     "expected": [
+      "85.8"
+     ],
+     "expected_pages": [
+      28,
+      49
+     ],
+     "answer": "Apple spent $85.8 billion repurchasing its common stock during 2026. [AAPL-2026-51-5]",
+     "refused": false,
+     "cited": [
+      "AAPL p.49"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2231,
+      33
+     ],
+     "cost": 0.002953,
+     "seconds": 5.08
+    },
+    {
+     "id": 3,
+     "type": "lookup",
+     "expected": [
+      "223,000"
+     ],
+     "expected_pages": [
+      9
+     ],
+     "answer": "Microsoft employed approximately 223,000 people on a full-time basis as of June 30, 2026. [MSFT-2026-9-3]",
+     "refused": false,
+     "cited": [
+      "MSFT p.9"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      1881,
+      38
+     ],
+     "cost": 0.0025405,
+     "seconds": 1.98
+    },
+    {
+     "id": 4,
+     "type": "lookup",
+     "expected": [
+      "2.7"
+     ],
+     "expected_pages": [
+      58
+     ],
+     "answer": "Microsoft’s advertising expense in fiscal year 2026 was $2.7 billion. [MSFT-2026-58-2]",
+     "refused": false,
+     "cited": [
+      "MSFT p.58"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2115,
+      32
+     ],
+     "cost": 0.002803,
+     "seconds": 1.99
+    },
+    {
+     "id": 5,
+     "type": "lookup",
+     "expected": [
+      "22"
+     ],
+     "expected_pages": [
+      23,
+      41,
+      78
+     ],
+     "answer": "NVIDIA’s largest direct customer represented 22% of its fiscal 2026 total revenue. [NVDA-2026-41-1]",
+     "refused": false,
+     "cited": [
+      "NVDA p.41"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2308,
+      34
+     ],
+     "cost": 0.00305425,
+     "seconds": 1.73
+    },
+    {
+     "id": 6,
+     "type": "lookup",
+     "expected": [
+      "2.1"
+     ],
+     "expected_pages": [
+      6,
+      10
+     ],
+     "answer": "Walmart has approximately 2.1 million associates worldwide. [WMT-2026-10-3]",
+     "refused": false,
+     "cited": [
+      "WMT p.10"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2217,
+      27
+     ],
+     "cost": 0.0029055,
+     "seconds": 1.81
+    },
+    {
+     "id": 7,
+     "type": "lookup",
+     "expected": [
+      "47"
+     ],
+     "expected_pages": [
+      5
+     ],
+     "answer": "Trademark Coca-Cola accounted for 47% of worldwide unit case volume in 2025. [KO-2025-7-2]",
+     "refused": false,
+     "cited": [
+      "KO p.5"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2273,
+      32
+     ],
+     "cost": 0.0030005,
+     "seconds": 1.69
+    },
+    {
+     "id": 8,
+     "type": "lookup",
+     "expected": [
+      "13,107"
+     ],
+     "expected_pages": [
+      61,
+      65,
+      106
+     ],
+     "answer": "Coca-Cola’s net income attributable to shareowners in 2025 was $13,107 million. [KO-2025-63-2]",
+     "refused": false,
+     "cited": [
+      "KO p.61"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      3410,
+      35
+     ],
+     "cost": 0.00443675,
+     "seconds": 1.77
+    },
+    {
+     "id": 9,
+     "type": "table",
+     "expected": [
+      "8,774"
+     ],
+     "expected_pages": [
+      67
+     ],
+     "answer": "NVIDIA’s finished goods inventory was $8,774 million at January 25, 2026. [NVDA-2026-67-4]",
+     "refused": false,
+     "cited": [
+      "NVDA p.67"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2151,
+      36
+     ],
+     "cost": 0.002868,
+     "seconds": 1.76
+    },
+    {
+     "id": 10,
+     "type": "table",
+     "expected": [
+      "64,377"
+     ],
+     "expected_pages": [
+      25,
+      52,
+      53
+     ],
+     "answer": "Apple’s net sales in Greater China in 2025 were $64,377 million. [AAPL-2026-27-3]",
+     "refused": false,
+     "cited": [
+      "AAPL p.25"
+     ],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2574,
+      33
+     ],
+     "cost": 0.00338175,
+     "seconds": 1.7
+    },
+    {
+     "id": 11,
+     "type": "unanswerable",
+     "expected": [],
+     "expected_pages": [],
+     "answer": "NOT FOUND: The passages do not contain Tesla’s fiscal 2025 total revenue.",
+     "refused": true,
+     "cited": [],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2000,
+      21
+     ],
+     "cost": 0.00260425,
+     "seconds": 2.02
+    },
+    {
+     "id": 12,
+     "type": "unanswerable",
+     "expected": [],
+     "expected_pages": [],
+     "answer": "NOT FOUND: The passages report iPhone net sales, but not the number of units sold in fiscal 2026. [AAPL-2026-28-2]",
+     "refused": true,
+     "cited": [],
+     "warnings": [],
+     "problems": [],
+     "model": "openai/gpt-6.1-terra",
+     "provider": "OpenAI",
+     "tokens": [
+      2199,
+      56
+     ],
+     "cost": 0.003028,
+     "seconds": 3.15
+    }
+   ]
+  }
+ ],
+ "spent": 0.129876
+}

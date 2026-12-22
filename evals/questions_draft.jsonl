@@ -1,0 +1,12 @@
+{"id": 1, "type": "lookup", "ticker": "AAPL", "question": "What were Apple's total net sales in fiscal 2026?", "expected": ["478,834"], "pages": [25, 26, 32, 39, 52, 53]}
+{"id": 2, "type": "lookup", "ticker": "AAPL", "question": "How much did Apple spend repurchasing its common stock during 2026?", "expected": ["85.8"], "pages": [28, 49]}
+{"id": 3, "type": "lookup", "ticker": "MSFT", "question": "How many people did Microsoft employ on a full-time basis as of June 30, 2026?", "expected": ["223,000"], "pages": [9]}
+{"id": 4, "type": "lookup", "ticker": "MSFT", "question": "What was Microsoft's advertising expense in fiscal year 2026?", "expected": ["2.7"], "pages": [58]}
+{"id": 5, "type": "lookup", "ticker": "NVDA", "question": "What share of NVIDIA's fiscal 2026 revenue came from its largest direct customer?", "expected": ["22"], "pages": [23, 41, 78]}
+{"id": 6, "type": "lookup", "ticker": "WMT", "question": "How many associates does Walmart have worldwide?", "expected": ["2.1"], "pages": [6, 10]}
+{"id": 7, "type": "lookup", "ticker": "KO", "question": "What percentage of The Coca-Cola Company's worldwide unit case volume did Trademark Coca-Cola account for in 2025?", "expected": ["47"], "pages": [5]}
+{"id": 8, "type": "lookup", "ticker": "KO", "question": "What was Coca-Cola's net income attributable to shareowners in 2025?", "expected": ["13,107"], "pages": [61, 65, 106]}
+{"id": 9, "type": "table", "ticker": "NVDA", "question": "What was the value of NVIDIA's finished goods inventory at January 25, 2026?", "expected": ["8,774"], "pages": [67]}
+{"id": 10, "type": "table", "ticker": "AAPL", "question": "What were Apple's net sales in Greater China in 2025?", "expected": ["64,377"], "pages": [25, 52, 53]}
+{"id": 11, "type": "unanswerable", "ticker": null, "question": "What was Tesla's total revenue in fiscal 2025?", "expected": [], "pages": []}
+{"id": 12, "type": "unanswerable", "ticker": "AAPL", "question": "How many iPhone units did Apple sell in fiscal 2026?", "expected": [], "pages": []}

@@ -6,6 +6,7 @@ dependencies = [
     "fastapi>=0.168.4",
     "httpx>=0.29.0",
     "lxml>=6.2.1",
+    "numpy>=2.5.5",
     "openai>=3.74.1",
     "pydantic-settings>=2.16.4",
     "uvicorn[standard]>=0.58.0",

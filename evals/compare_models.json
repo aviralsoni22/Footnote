@@ -1,0 +1,21 @@
+{
+  "search": [
+    {
+      "model": "qwen/qwen3-embedding-8b",
+      "question_prefix": "Instruct: Given a question about a company's annual report, retrieve passages that answer it\nQuery: "
+    },
+    {
+      "model": "qwen/qwen3-embedding-4b",
+      "question_prefix": "Instruct: Given a question about a company's annual report, retrieve passages that answer it\nQuery: "
+    },
+    {"model": "openai/text-embedding-3-small", "question_prefix": ""},
+    {"model": "openai/text-embedding-3-large", "question_prefix": ""},
+    {"model": "baai/bge-m3", "question_prefix": ""}
+  ],
+  "answers": [
+    "mistralai/mistral-5-flash",
+    "deepseek/deepseek-v4.1-flash-1214",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6.1-terra"
+  ]
+}
