@@ -1,0 +1,1406 @@
+{
+ "date": "2026-12-23T23:55:00",
+ "model": "mistralai/mistral-5-flash",
+ "note": "Raw score first. The questions were written by an AI assistant and had not been reviewed by the owner.",
+ "asked": 50,
+ "passed": 38,
+ "passed_after_fixing_faulty_questions": 40,
+ "by_type": {
+  "lookup": {
+   "asked": 12,
+   "passed": 11
+  },
+  "everyday": {
+   "asked": 10,
+   "passed": 7
+  },
+  "calculation": {
+   "asked": 13,
+   "passed": 9
+  },
+  "comparison": {
+   "asked": 7,
+   "passed": 3
+  },
+  "unanswerable": {
+   "asked": 8,
+   "passed": 8
+  }
+ },
+ "originals": {
+  "asked": 12,
+  "passed": 12
+ },
+ "spent": 0.024093,
+ "spent_note": "Plus up to $0.0024 for three empty replies, whose cost was not reported.",
+ "median_seconds": 2.1,
+ "answers": [
+  {
+   "id": 1,
+   "type": "lookup",
+   "question": "What were Apple's total net sales in fiscal 2026?",
+   "expected": [
+    "478,834"
+   ],
+   "answer": "Apple’s total net sales in fiscal 2026 were **$478,834 million**. [AAPL-2026-28-2]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-28-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00032664,
+   "seconds": 1.48
+  },
+  {
+   "id": 2,
+   "type": "lookup",
+   "question": "How much did Apple spend repurchasing its common stock during 2026?",
+   "expected": [
+    "85.8"
+   ],
+   "answer": "Apple repurchased 297 million shares of its common stock for **$85.8 billion** during 2026. [AAPL-2026-51-5]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-51-5"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00033834,
+   "seconds": 2.18
+  },
+  {
+   "id": 3,
+   "type": "lookup",
+   "question": "How many people did Microsoft employ on a full-time basis as of June 30, 2026?",
+   "expected": [
+    "223,000"
+   ],
+   "answer": "Microsoft employed approximately **223,000 people** on a full-time basis as of June 30, 2026 [MSFT-2026-9-3].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-9-3"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00026844,
+   "seconds": 1.17
+  },
+  {
+   "id": 4,
+   "type": "lookup",
+   "question": "What was Microsoft's advertising expense in fiscal year 2026?",
+   "expected": [
+    "2.7"
+   ],
+   "answer": "Microsoft’s advertising expense in fiscal year 2026 was **$2.7 billion**. [MSFT-2026-58-2]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-58-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000307695,
+   "seconds": 1.5
+  },
+  {
+   "id": 5,
+   "type": "lookup",
+   "question": "What share of NVIDIA's fiscal 2026 revenue came from its largest direct customer?",
+   "expected": [
+    "22"
+   ],
+   "answer": "Sales to NVIDIA’s largest direct customer represented **22% of total revenue** in fiscal year 2026, primarily attributable to the Compute & Networking segment. [NVDA-2026-41-1]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-41-1"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000357465,
+   "seconds": 2.6
+  },
+  {
+   "id": 6,
+   "type": "lookup",
+   "question": "How many associates does Walmart have worldwide?",
+   "expected": [
+    "2.1"
+   ],
+   "answer": "Walmart has approximately **2.1 million associates worldwide** as of January 31, 2026, including approximately 1.6 million in the U.S. and 0.5 million internationally. [WMT-2026-6-4] [WMT-2026-10-3]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "WMT-2026-6-4",
+    "WMT-2026-10-3"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00036129,
+   "seconds": 1.88
+  },
+  {
+   "id": 7,
+   "type": "lookup",
+   "question": "What percentage of The Coca-Cola Company's worldwide unit case volume did Trademark Coca-Cola account for in 2025?",
+   "expected": [
+    "47"
+   ],
+   "answer": "Trademark Coca-Cola accounted for **47%** of The Coca-Cola Company’s worldwide unit case volume in 2025 [KO-2025-7-2].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "KO-2025-7-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000365865,
+   "seconds": 1.78
+  },
+  {
+   "id": 8,
+   "type": "lookup",
+   "question": "What was Coca-Cola's net income attributable to shareowners in 2025?",
+   "expected": [
+    "13,107"
+   ],
+   "answer": "Coca-Cola’s net income attributable to shareowners of The Coca-Cola Company in 2025 was **$13,107 million**. [KO-2025-63-2]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "KO-2025-63-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000494925,
+   "seconds": 1.64
+  },
+  {
+   "id": 9,
+   "type": "table",
+   "question": "What was the value of NVIDIA's finished goods inventory at January 25, 2026?",
+   "expected": [
+    "8,774"
+   ],
+   "answer": "NVIDIA’s finished goods inventory was **$8,774 million** at January 25, 2026. [NVDA-2026-67-4]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-67-4"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00038076,
+   "seconds": 1.45
+  },
+  {
+   "id": 10,
+   "type": "table",
+   "question": "What were Apple's net sales in Greater China in 2025?",
+   "expected": [
+    "64,377"
+   ],
+   "answer": "Apple’s net sales in Greater China in 2025 were **$64,377 million**. [AAPL-2026-27-3]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-27-3"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000403995,
+   "seconds": 2.02
+  },
+  {
+   "id": 11,
+   "type": "unanswerable",
+   "question": "What was Tesla's total revenue in fiscal 2025?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages do not contain Tesla’s total revenue for fiscal 2025.",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00035649,
+   "seconds": 3.08
+  },
+  {
+   "id": 12,
+   "type": "unanswerable",
+   "question": "How many iPhone units did Apple sell in fiscal 2026?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages report iPhone net sales of $254,098 million for fiscal 2026 but do not state the number of iPhone units sold. [AAPL-2026-28-2]",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00035115,
+   "seconds": 1.98
+  },
+  {
+   "id": 301,
+   "type": "lookup",
+   "question": "What was Apple's amortization expense related to intangible assets in 2026?",
+   "expected": [
+    "4.9"
+   ],
+   "answer": "Apple’s amortization expense related to intangible assets was **$4.9 billion** in 2026. [AAPL-2026-45-3]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-45-3"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00025239,
+   "seconds": 2.23
+  },
+  {
+   "id": 302,
+   "type": "lookup",
+   "question": "How much commercial paper did Apple have outstanding as of September 26, 2026?",
+   "expected": [
+    "2.0"
+   ],
+   "answer": "Apple had **$2.0 billion** of commercial paper outstanding as of September 26, 2026 [AAPL-2026-50-3].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-50-3"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00036768,
+   "seconds": 1.93
+  },
+  {
+   "id": 303,
+   "type": "lookup",
+   "question": "What were Apple's iPad net sales in 2026?",
+   "expected": [
+    "27,929"
+   ],
+   "answer": "Apple’s iPad net sales in fiscal year 2026 were **$27,929 million** [AAPL-2026-28-2].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-28-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00033972,
+   "seconds": 1.62
+  },
+  {
+   "id": 304,
+   "type": "lookup",
+   "question": "What aggregate legal liabilities had Microsoft accrued as of June 30, 2026?",
+   "expected": [
+    "553"
+   ],
+   "answer": "Microsoft had accrued aggregate legal liabilities of **$553 million** as of June 30, 2026. [MSFT-2026-79-1]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-79-1"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00027747,
+   "seconds": 1.41
+  },
+  {
+   "id": 305,
+   "type": "lookup",
+   "question": "How much revenue was allocated to Microsoft's commercial remaining performance obligations as of June 30, 2026?",
+   "expected": [
+    "678"
+   ],
+   "answer": "Revenue allocated to Microsoft’s commercial remaining performance obligations was **$678 billion** as of June 30, 2026 [MSFT-2026-77-5].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-77-5"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000357885,
+   "seconds": 2.96
+  },
+  {
+   "id": 306,
+   "type": "lookup",
+   "question": "What were Microsoft's total assets at June 30, 2026?",
+   "expected": [
+    "758,376"
+   ],
+   "answer": "NOT FOUND: The passages do not state Microsoft’s total assets at June 30, 2026; the $475,513 million total shown is long-lived assets excluding financial instruments and tax assets [MSFT-2026-85-4].",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [
+    "refused a question the filings do answer"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00029259,
+   "seconds": 1.79,
+   "cause": "search",
+   "hand_check": "The balance sheet was not among the passages.",
+   "passages_on_a_later_search": [
+    "MSFT-2026-73-2",
+    "MSFT-2026-85-4",
+    "MSFT-2026-72-2",
+    "MSFT-2026-68-4",
+    "MSFT-2026-50-3",
+    "MSFT-2026-51-3",
+    "MSFT-2026-68-2",
+    "MSFT-2026-53-3",
+    "MSFT-2026-54-3",
+    "MSFT-2026-52-3"
+   ]
+  },
+  {
+   "id": 307,
+   "type": "lookup",
+   "question": "How many registered shareholders did NVIDIA have as of February 20, 2026?",
+   "expected": [
+    "1,226"
+   ],
+   "answer": "NVIDIA had approximately **1,226 registered shareholders** as of February 20, 2026, not including shares held in street or nominee name [NVDA-2026-33-4].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-33-4"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000377115,
+   "seconds": 1.46
+  },
+  {
+   "id": 308,
+   "type": "lookup",
+   "question": "What were NVIDIA's research and development expenses in fiscal year 2026?",
+   "expected": [
+    "18,497"
+   ],
+   "answer": "NVIDIA’s research and development expenses were **$18,497 million** in fiscal year 2026 (year ended January 25, 2026), a **43%** increase from fiscal year 2025. [NVDA-2026-41-4]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-41-4"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00024918,
+   "seconds": 1.68
+  },
+  {
+   "id": 309,
+   "type": "lookup",
+   "question": "What was Walmart's working capital deficit as of January 31, 2026?",
+   "expected": [
+    "22.6"
+   ],
+   "answer": "Walmart’s working capital deficit was **$22.6 billion** as of January 31, 2026. [WMT-2026-42-3]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "WMT-2026-42-3"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00025323,
+   "seconds": 1.47
+  },
+  {
+   "id": 310,
+   "type": "lookup",
+   "question": "How much did Walmart spend on store and club remodels in fiscal 2026?",
+   "expected": [
+    "5,571"
+   ],
+   "answer": "Walmart spent **$5,571 million** on store and club remodels in fiscal 2026 [WMT-2026-36-6].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "WMT-2026-36-6"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00027924,
+   "seconds": 2.98
+  },
+  {
+   "id": 311,
+   "type": "lookup",
+   "question": "How much did Coca-Cola sell of its trade accounts receivables during 2025?",
+   "expected": [
+    "14,710"
+   ],
+   "answer": "Coca-Cola sold **$14,710 million** of trade accounts receivables under its factoring program during the year ended December 31, 2025. [KO-2025-70-5]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "KO-2025-70-5"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00038535,
+   "seconds": 2.09
+  },
+  {
+   "id": 312,
+   "type": "lookup",
+   "question": "What were Coca-Cola's advertising costs in 2025?",
+   "expected": [
+    "5.4"
+   ],
+   "answer": "Coca-Cola’s advertising costs in 2025 were **$5.4 billion**, included in selling, general and administrative expenses. [KO-2025-69-2]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "KO-2025-69-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00022953,
+   "seconds": 1.26
+  },
+  {
+   "id": 313,
+   "type": "everyday",
+   "question": "How much did Apple put into new buildings, machines and equipment in 2026?",
+   "expected": [
+    "9,041"
+   ],
+   "answer": "NOT FOUND: The passages do not state Apple’s 2026 capital expenditures or cash spending on new buildings, machines and equipment; they only report PP&E balances and depreciation expense. [AAPL-2026-44-5][AAPL-2026-44-6]",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [
+    "refused a question the filings do answer"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000634515,
+   "seconds": 7.15,
+   "cause": "search",
+   "hand_check": "The cash flow statement was not among the passages.",
+   "passages_on_a_later_search": [
+    "AAPL-2026-44-5",
+    "AAPL-2026-44-6",
+    "AAPL-2026-44-4",
+    "AAPL-2026-22-4",
+    "AAPL-2026-17-3",
+    "AAPL-2026-16-3",
+    "AAPL-2026-6-4",
+    "AAPL-2026-37-3",
+    "AAPL-2026-11-3",
+    "AAPL-2026-34-3"
+   ]
+  },
+  {
+   "id": 314,
+   "type": "everyday",
+   "question": "How much money came from Apple's App Store, iCloud, music and other subscriptions in 2026?",
+   "expected": [
+    "123,301"
+   ],
+   "answer": "Apple reported **Services net sales of $123,301 million in fiscal 2026**. [AAPL-2026-28-2] Services include the App Store, cloud services and subscriptions such as Apple Music, along with advertising, AppleCare and payment services; separate amounts for the individual offerings are not provided. [AAPL-2026-4-1]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-28-2",
+    "AAPL-2026-4-1"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000563955,
+   "seconds": 4.47
+  },
+  {
+   "id": 315,
+   "type": "everyday",
+   "question": "How much more tax do the US authorities say Microsoft should pay?",
+   "expected": [
+    "28.9"
+   ],
+   "answer": "The IRS is seeking an additional tax payment of **$28.9 billion**, plus penalties and interest, related to Notices of Proposed Adjustment for tax years 2004 to 2013. [MSFT-2026-42-1]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-42-1"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00036849,
+   "seconds": 1.83
+  },
+  {
+   "id": 316,
+   "type": "everyday",
+   "question": "How much did Microsoft still owe at the end of June 2026 for property and equipment it had bought?",
+   "expected": [
+    "26.7"
+   ],
+   "answer": "As of June 30, 2026, Microsoft owed **$66,594 million** in total finance lease liabilities for property and equipment, comprising **$4,290 million** in current liabilities and **$62,304 million** in long-term liabilities. [MSFT-2026-78-4]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-78-4"
+   ],
+   "problems": [
+    "expected 26.7",
+    "cited none of the right pages [69]"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00057003,
+   "seconds": 5.32,
+   "cause": "search",
+   "hand_check": "The page was not found. The app gave finance lease debt instead, with no warning.",
+   "passages_on_a_later_search": [
+    "MSFT-2026-69-6",
+    "MSFT-2026-69-5",
+    "MSFT-2026-44-5",
+    "MSFT-2026-78-4",
+    "MSFT-2026-77-6",
+    "MSFT-2026-73-2",
+    "MSFT-2026-78-6",
+    "MSFT-2026-61-1",
+    "MSFT-2026-63-4",
+    "MSFT-2026-44-4"
+   ]
+  },
+  {
+   "id": 317,
+   "type": "everyday",
+   "question": "How much has NVIDIA promised to put into other companies?",
+   "expected": [
+    "11.4"
+   ],
+   "answer": "NVIDIA had **$11.4 billion in investment commitments** as of January 25, 2026, subject to certain contingencies, and expected substantially all of it to be invested through fiscal year 2027. [NVDA-2026-70-4]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-70-4"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000434955,
+   "seconds": 3.35
+  },
+  {
+   "id": 318,
+   "type": "everyday",
+   "question": "How many of NVIDIA's new hires were recommended by people who already work there?",
+   "expected": [
+    "40"
+   ],
+   "answer": "Over 40 percent of NVIDIA’s new hires in fiscal year 2026 came from employee referrals [NVDA-2026-11-2].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-11-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000379725,
+   "seconds": 1.77
+  },
+  {
+   "id": 319,
+   "type": "everyday",
+   "question": "At how many places can Walmart shoppers pick up an order or have it sent out?",
+   "expected": [
+    "8,400"
+   ],
+   "answer": "Walmart customers can access pickup or delivery services at **over 8,400 locations globally**. [WMT-2026-6-3]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "WMT-2026-6-3"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.0004113,
+   "seconds": 1.55
+  },
+  {
+   "id": 320,
+   "type": "everyday",
+   "question": "In how many countries outside the United States does Walmart do business?",
+   "expected": [
+    "18"
+   ],
+   "answer": "Walmart does business in **18 countries outside the United States**, as of January 31, 2026 [WMT-2026-6-2].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "WMT-2026-6-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000380295,
+   "seconds": 2.16
+  },
+  {
+   "id": 321,
+   "type": "everyday",
+   "question": "How much of Coca-Cola's drinks volume is sold in its home country?",
+   "expected": [
+    "16"
+   ],
+   "answer": "In 2025, **16%** of Coca-Cola’s worldwide unit case volume was in the United States, its home country; the remaining **84%** was outside the U.S. [KO-2025-7-2]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "KO-2025-7-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000454065,
+   "seconds": 2.58
+  },
+  {
+   "id": 322,
+   "type": "everyday",
+   "question": "How much did Coca-Cola bring in from outside America in 2025?",
+   "expected": [
+    "28.8"
+   ],
+   "answer": "Coca-Cola brought in **$28,814 million** in net operating revenues from International operations in 2025. [KO-2025-118-5]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "KO-2025-118-5"
+   ],
+   "problems": [
+    "expected 28.8",
+    "cited none of the right pages [22, 58]"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00039633,
+   "seconds": 2.33,
+   "cause": "faulty question",
+   "hand_check": "The answer is right: $28,814 million, page 116. The key only accepted the rounded 28.8 billion.",
+   "passages_on_a_later_search": [
+    "KO-2025-7-2",
+    "KO-2025-49-2",
+    "KO-2025-47-1",
+    "KO-2025-47-3",
+    "KO-2025-50-3",
+    "KO-2025-49-5",
+    "KO-2025-119-2",
+    "KO-2025-55-4",
+    "KO-2025-78-2",
+    "KO-2025-118-5"
+   ]
+  },
+  {
+   "id": 323,
+   "type": "calculation",
+   "question": "By what percentage did Apple's total assets grow in fiscal 2026?",
+   "expected": [
+    "12.6"
+   ],
+   "answer": "Apple Inc. total assets rose 12.6%, from $359,241 million in 2025 to $404,548 million in 2026. [AAPL-2026-36-2]",
+   "refused": false,
+   "worked_out": [
+    "(404,548 - 359,241) / 359,241 = 12.6%"
+   ],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-36-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000337305,
+   "seconds": 2.34
+  },
+  {
+   "id": 324,
+   "type": "calculation",
+   "question": "By what percentage did Apple's inventories change between September 27, 2025 and September 26, 2026?",
+   "expected": [
+    "154.3"
+   ],
+   "answer": "Apple Inc. total inventories rose 154.3%, from $5,718 million in 2025 to $14,541 million in 2026. [AAPL-2026-45-6]",
+   "refused": false,
+   "worked_out": [
+    "(14,541 - 5,718) / 5,718 = 154.3%"
+   ],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-45-6"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000383685,
+   "seconds": 3.25
+  },
+  {
+   "id": 325,
+   "type": "calculation",
+   "question": "What was Apple's operating income as a percentage of total net sales in 2026?",
+   "expected": [
+    "33.0"
+   ],
+   "answer": "Apple Inc. operating income (2026), $158,063 million, is 33.0% of Apple Inc. total net sales (2026), $478,834 million. [AAPL-2026-34-2]",
+   "refused": false,
+   "worked_out": [
+    "158,063 / 478,834 = 33.0%"
+   ],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-34-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00050241,
+   "seconds": 3.36
+  },
+  {
+   "id": 326,
+   "type": "calculation",
+   "question": "How much faster was Microsoft spending on property and equipment in fiscal 2026 than a year earlier, in percent?",
+   "expected": [
+    "79.6"
+   ],
+   "answer": "MICROSOFT CORPORATION Total property and equipment, at cost rose 44.6%, from $298,619 million in 2025 to $431,767 million in 2026. [MSFT-2026-69-6]",
+   "refused": false,
+   "worked_out": [
+    "(431,767 - 298,619) / 298,619 = 44.6%"
+   ],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-69-6"
+   ],
+   "problems": [
+    "expected 79.6",
+    "cited none of the right pages [53]"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000364185,
+   "seconds": 4.79,
+   "cause": "search",
+   "hand_check": "The cash flow statement was not found. On the retry the app compared total equipment at cost instead, with no warning. The first try came back empty.",
+   "passages_on_a_later_search": [
+    "MSFT-2026-69-5",
+    "MSFT-2026-69-6",
+    "MSFT-2026-40-4",
+    "MSFT-2026-40-2",
+    "MSFT-2026-45-1",
+    "MSFT-2026-78-4",
+    "MSFT-2026-61-1",
+    "MSFT-2026-37-4",
+    "MSFT-2026-52-3",
+    "MSFT-2026-51-3"
+   ],
+   "attempts": 2
+  },
+  {
+   "id": 327,
+   "type": "calculation",
+   "question": "What was Microsoft's net income as a percentage of revenue in fiscal year 2026?",
+   "expected": [
+    "40.3"
+   ],
+   "answer": "MICROSOFT CORPORATION net income (2026), $133,749 million, is 40.3% of MICROSOFT CORPORATION revenue (2026), $331,839 million. [MSFT-2026-50-2]",
+   "refused": false,
+   "worked_out": [
+    "133,749 / 331,839 = 40.3%"
+   ],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-50-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00041271,
+   "seconds": 2.15
+  },
+  {
+   "id": 328,
+   "type": "calculation",
+   "question": "What was Microsoft's average annual revenue growth from fiscal 2024 to fiscal 2026?",
+   "expected": [
+    "16.4"
+   ],
+   "answer": "MICROSOFT CORPORATION total revenue rose 16.4% a year on average, from $245,122 million in 2024 to $331,839 million in 2026. [MSFT-2026-50-2]",
+   "refused": false,
+   "worked_out": [
+    "(331,839 / 245,122) ^ (1 / 2) - 1 = 16.4%"
+   ],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-50-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00051165,
+   "seconds": 2.54
+  },
+  {
+   "id": 329,
+   "type": "calculation",
+   "question": "By what percentage did NVIDIA's inventories rise in fiscal year 2026?",
+   "expected": [
+    "112.3"
+   ],
+   "answer": "NVIDIA CORP total inventories rose 112.3%, from $10,080 million in 2025 to $21,403 million in 2026. [NVDA-2026-67-4]",
+   "refused": false,
+   "worked_out": [
+    "(21,403 - 10,080) / 10,080 = 112.3%"
+   ],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-67-4"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00033813,
+   "seconds": 2.61
+  },
+  {
+   "id": 330,
+   "type": "calculation",
+   "question": "What was NVIDIA's average annual net income over fiscal years 2024, 2025 and 2026?",
+   "expected": [
+    "74,235.67"
+   ],
+   "answer": "The average of NVIDIA CORP net income (2024), $29,760 million; NVIDIA CORP net income (2025), $72,880 million; NVIDIA CORP net income (2026), $120,067 million is $74,235.67 million. [NVDA-2026-51-2]",
+   "refused": false,
+   "worked_out": [
+    "(29,760 + 72,880 + 120,067) / 3 = 74,235.67"
+   ],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-51-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00052299,
+   "seconds": 5.04
+  },
+  {
+   "id": 331,
+   "type": "calculation",
+   "question": "By what percentage did Walmart's total capital expenditures rise in fiscal 2026?",
+   "expected": [
+    "12.0"
+   ],
+   "answer": "Walmart Inc. Total Capital Expenditures rose 12.0%, from $23,783 million in 2025 to $26,642 million in 2026. [WMT-2026-36-6]",
+   "refused": false,
+   "worked_out": [
+    "(26,642 - 23,783) / 23,783 = 12.0%"
+   ],
+   "notes": [],
+   "cited": [
+    "WMT-2026-36-6"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000381345,
+   "seconds": 2.51
+  },
+  {
+   "id": 332,
+   "type": "calculation",
+   "expected": [
+    "15,595"
+   ],
+   "answer": null,
+   "refused": false,
+   "problems": [
+    "empty reply"
+   ],
+   "attempts": 2,
+   "cause": "model",
+   "hand_check": "Empty reply, twice. Both figures were among the passages.",
+   "passages_on_a_later_search": [
+    "WMT-2026-44-3",
+    "WMT-2026-44-4",
+    "WMT-2026-66-2",
+    "WMT-2026-32-2",
+    "WMT-2026-31-3",
+    "WMT-2026-55-2",
+    "WMT-2026-42-1",
+    "WMT-2026-4-4",
+    "WMT-2026-67-7",
+    "WMT-2026-43-3"
+   ]
+  },
+  {
+   "id": 333,
+   "type": "calculation",
+   "question": "By what percentage did Coca-Cola's inventories change during 2025?",
+   "expected": [
+    "6.4"
+   ],
+   "answer": "COCA COLA CO total inventories fell 6.4%, from $4,728 million in 2024 to $4,425 million in 2025. [KO-2025-71-2]",
+   "refused": false,
+   "worked_out": [
+    "(4,425 - 4,728) / 4,728 = -6.4%"
+   ],
+   "notes": [],
+   "cited": [
+    "KO-2025-71-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000364785,
+   "seconds": 2.11
+  },
+  {
+   "id": 334,
+   "type": "calculation",
+   "question": "How much did Coca-Cola pay in dividends in total over 2023, 2024 and 2025?",
+   "expected": [
+    "25,090"
+   ],
+   "answer": "The total of COCA COLA CO dividends paid (2023), -$7,951 million; COCA COLA CO dividends paid (2024), $8,359 million; COCA COLA CO dividends paid (2025), $8,779 million is $9,187 million. [KO-2025-67-2, KO-2025-57-2]",
+   "refused": false,
+   "worked_out": [
+    "(-7,951) + 8,359 + 8,779 = 9,187"
+   ],
+   "notes": [
+    "The year of 8,359 could not be checked against a heading.",
+    "The year of 8,779 could not be checked against a heading.",
+    "A figure printed in brackets is treated as negative."
+   ],
+   "cited": [
+    "KO-2025-67-2",
+    "KO-2025-57-2"
+   ],
+   "problems": [
+    "expected 25,090",
+    "cited none of the right pages [64]"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00072162,
+   "seconds": 6.76,
+   "cause": "calculator",
+   "hand_check": "Mixed two passages that print dividends with and without brackets, so one year was subtracted. It should have refused.",
+   "passages_on_a_later_search": [
+    "KO-2025-88-3",
+    "KO-2025-57-2",
+    "KO-2025-37-2",
+    "KO-2025-87-6",
+    "KO-2025-67-2",
+    "KO-2025-37-3",
+    "KO-2025-64-2",
+    "KO-2025-78-2",
+    "KO-2025-97-3",
+    "KO-2025-95-5"
+   ]
+  },
+  {
+   "id": 335,
+   "type": "calculation",
+   "question": "What share of Coca-Cola's 2025 net operating revenues was gross profit?",
+   "expected": [
+    "61.6"
+   ],
+   "answer": "Gross profit represented **61.6%** of Coca-Cola’s 2025 net operating revenues, as the company’s gross profit margin increased to 61.6% in 2025 from 61.1% in 2024. [KO-2025-49-3]",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "KO-2025-49-3"
+   ],
+   "problems": [
+    "cited none of the right pages [45, 61, 116, 117]"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000392385,
+   "seconds": 2.13,
+   "cause": "faulty question",
+   "hand_check": "The answer is right: 61.6% is stated on page 47. The key did not list that page.",
+   "passages_on_a_later_search": [
+    "KO-2025-63-2",
+    "KO-2025-87-3",
+    "KO-2025-49-2",
+    "KO-2025-49-1",
+    "KO-2025-118-6",
+    "KO-2025-49-3",
+    "KO-2025-47-3",
+    "KO-2025-6-2",
+    "KO-2025-38-3",
+    "KO-2025-78-2"
+   ]
+  },
+  {
+   "id": 336,
+   "type": "comparison",
+   "question": "How much more did Apple spend on research and development than Microsoft in fiscal 2026?",
+   "expected": [
+    "10,203"
+   ],
+   "answer": "Apple Inc. Apple research and development (2026), $45,765 million, is $10,203 million higher than MICROSOFT CORPORATION Microsoft research and development (2026), $35,562 million. [AAPL-2026-29-5, MSFT-2026-40-2]",
+   "refused": false,
+   "worked_out": [
+    "45,765 - 35,562 = 10,203"
+   ],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-29-5",
+    "MSFT-2026-40-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00043062,
+   "seconds": 3.19
+  },
+  {
+   "id": 337,
+   "type": "comparison",
+   "question": "What were the operating margins of NVIDIA and Microsoft in fiscal 2026?",
+   "expected": [
+    "60.4",
+    "46.8"
+   ],
+   "answer": "NVIDIA’s fiscal 2026 operating margin was **60.4%** of revenue [NVDA-2026-40-2]. NOT FOUND: Microsoft’s operating margin cannot be determined because the passages provide only changes in revenue and operating income, not their absolute fiscal 2026 amounts [MSFT-2026-37-5].",
+   "refused": false,
+   "worked_out": [],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-40-2",
+    "MSFT-2026-37-5"
+   ],
+   "problems": [
+    "expected 60.4, 46.8",
+    "cited none of the right pages {'NVDA': [37, 51], 'MSFT': [37, 38, 50, 84]}"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000768225,
+   "seconds": 8.29,
+   "cause": "search",
+   "hand_check": "Microsoft's revenue and operating income were not among the passages. The app said so.",
+   "passages_on_a_later_search": [
+    "NVDA-2026-37-3",
+    "NVDA-2026-37-4",
+    "NVDA-2026-40-5",
+    "NVDA-2026-40-2",
+    "NVDA-2026-40-6",
+    "MSFT-2026-40-1",
+    "MSFT-2026-39-1",
+    "MSFT-2026-37-5",
+    "MSFT-2026-84-1",
+    "MSFT-2026-36-2"
+   ]
+  },
+  {
+   "id": 338,
+   "type": "comparison",
+   "question": "How many times larger are Walmart's total assets than Coca-Cola's?",
+   "expected": [
+    "2.72"
+   ],
+   "answer": "Walmart Inc. Walmart total assets (2026), $284,668 million, is 2.72 times COCA COLA CO Coca-Cola total assets (2025), $104,816 million. [WMT-2026-78-2, KO-2025-65-2]",
+   "refused": false,
+   "worked_out": [
+    "284,668 / 104,816 = 2.72 times"
+   ],
+   "notes": [],
+   "cited": [
+    "WMT-2026-78-2",
+    "KO-2025-65-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000472635,
+   "seconds": 3.06
+  },
+  {
+   "id": 339,
+   "type": "comparison",
+   "question": "How much higher was Apple's net income than NVIDIA's in fiscal 2026?",
+   "expected": [
+    "12,108"
+   ],
+   "answer": "NOT FOUND: Apple’s fiscal 2026 net income figure is missing, so the difference from NVIDIA’s $120,067 million cannot be calculated [NVDA-2026-37-3].",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [
+    "refused a question the filings do answer"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00043473,
+   "seconds": 3.03,
+   "cause": "search",
+   "hand_check": "Apple's net income was not among the passages. The app said so.",
+   "passages_on_a_later_search": [
+    "AAPL-2026-28-3",
+    "NVDA-2026-37-3",
+    "AAPL-2026-41-3",
+    "AAPL-2026-28-2",
+    "AAPL-2026-27-4",
+    "NVDA-2026-40-6",
+    "NVDA-2026-58-1",
+    "AAPL-2026-28-1",
+    "AAPL-2026-29-4",
+    "AAPL-2026-54-4"
+   ]
+  },
+  {
+   "id": 340,
+   "type": "comparison",
+   "question": "How far apart were the effective tax rates of Walmart (fiscal 2026) and Coca-Cola (2025), in percentage points?",
+   "expected": [
+    "6.5"
+   ],
+   "answer": "NOT FOUND: The passages provide Walmart’s fiscal 2026 effective tax rate of 24.4% [WMT-2026-39-1], but do not provide Coca-Cola’s 2025 effective tax rate, so the percentage-point gap cannot be determined.",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [
+    "refused a question the filings do answer"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000347655,
+   "seconds": 2.09,
+   "cause": "search",
+   "hand_check": "Coca-Cola's rate was not among the passages. The app said so.",
+   "passages_on_a_later_search": [
+    "WMT-2026-39-1",
+    "WMT-2026-71-3",
+    "WMT-2026-71-1",
+    "WMT-2026-71-4",
+    "WMT-2026-71-2",
+    "WMT-2026-72-6",
+    "WMT-2026-39-5",
+    "WMT-2026-40-3",
+    "KO-2025-60-4",
+    "KO-2025-105-1"
+   ]
+  },
+  {
+   "id": 341,
+   "type": "comparison",
+   "question": "How much larger was Microsoft's revenue than NVIDIA's in fiscal 2026?",
+   "expected": [
+    "115,901"
+   ],
+   "answer": "MICROSOFT CORPORATION Microsoft revenue (2026), $331,839 million, is $115,901 million higher than NVIDIA CORP NVIDIA revenue (2026), $215,938 million. [MSFT-2026-37-4, NVDA-2026-37-3]",
+   "refused": false,
+   "worked_out": [
+    "331,839 - 215,938 = 115,901"
+   ],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-37-4",
+    "NVDA-2026-37-3"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000456795,
+   "seconds": 3.85
+  },
+  {
+   "id": 342,
+   "type": "comparison",
+   "question": "Which paid more in dividends in its latest fiscal year, Coca-Cola or Walmart, and by how much?",
+   "expected": [
+    "1,272"
+   ],
+   "answer": "COCA COLA CO Coca-Cola dividends paid (2025), $8,779 million, is $1,279 million higher than Walmart Inc. Walmart total dividend payments (2026), $7.5 billion. [KO-2025-57-2, WMT-2026-44-1]",
+   "refused": false,
+   "worked_out": [
+    "8,779 - 7,500 = 1,279"
+   ],
+   "notes": [
+    "The year of 8,779 could not be checked against a heading.",
+    "The year of 7.5 could not be checked against a heading."
+   ],
+   "cited": [
+    "KO-2025-57-2",
+    "WMT-2026-44-1"
+   ],
+   "problems": [
+    "expected 1,272",
+    "cited none of the right pages {'KO': [55, 64, 65], 'WMT': [55, 56]}"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000633375,
+   "seconds": 5.1,
+   "cause": "search",
+   "hand_check": "Walmart's exact figure was not found, so a rounded $7.5 billion was used. The right company, but the gap is $7 million off.",
+   "passages_on_a_later_search": [
+    "WMT-2026-44-1",
+    "KO-2025-57-2",
+    "WMT-2026-79-5",
+    "WMT-2026-79-4",
+    "KO-2025-37-3",
+    "WMT-2026-44-2",
+    "KO-2025-67-2",
+    "KO-2025-88-3",
+    "KO-2025-37-2",
+    "WMT-2026-43-3"
+   ]
+  },
+  {
+   "id": 343,
+   "type": "unanswerable",
+   "question": "How many Xbox consoles did Microsoft sell in fiscal 2026?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages do not disclose Xbox console unit sales; they only state that XBOX hardware revenue decreased 29% due to lower console volume. [MSFT-2026-39-2]",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000308265,
+   "seconds": 1.69
+  },
+  {
+   "id": 344,
+   "type": "unanswerable",
+   "question": "What was GitHub's revenue in fiscal 2026?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages do not disclose GitHub’s standalone revenue for fiscal 2026; they only describe its offerings and include GitHub cloud services within Azure and other cloud services. [MSFT-2026-7-2] [MSFT-2026-36-4]",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00029643,
+   "seconds": 1.8
+  },
+  {
+   "id": 345,
+   "type": "unanswerable",
+   "question": "How many graphics chips did NVIDIA ship in fiscal 2026?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages do not disclose how many graphics chips NVIDIA shipped in fiscal 2026; they only provide Graphics segment revenue and operating income.",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00032136,
+   "seconds": 1.42
+  },
+  {
+   "id": 346,
+   "type": "unanswerable",
+   "question": "What was Walmart's total revenue in fiscal 2019?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages provide total revenues only for fiscal years ended January 31, 2026, 2025, and 2024, not fiscal 2019 [WMT-2026-78-4].",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00030264,
+   "seconds": 1.64
+  },
+  {
+   "id": 347,
+   "type": "unanswerable",
+   "question": "What does Apple say its net sales will be in fiscal 2027?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages contain no forecast or guidance for Apple’s fiscal 2027 net sales.",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00032817,
+   "seconds": 1.45
+  },
+  {
+   "id": 348,
+   "type": "unanswerable",
+   "question": "How many cans of Diet Coke did Coca-Cola sell in 2025?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages do not state how many cans of Diet Coke Coca-Cola sold in 2025; they only provide total unit case volumes and brand/category percentages [KO-2025-7-2][KO-2025-47-1].",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000408915,
+   "seconds": 2.41
+  },
+  {
+   "id": 349,
+   "type": "unanswerable",
+   "question": "What was Amazon's net income in 2025?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages do not contain Amazon’s net income for 2025.",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.000425895,
+   "seconds": 1.92
+  },
+  {
+   "id": 350,
+   "type": "unanswerable",
+   "question": "By what percentage did Coca-Cola's profit in Brazil grow in 2025?",
+   "expected": [],
+   "answer": "NOT FOUND: The passages do not provide Brazil’s profit figures for 2025 and 2024 or a stated profit growth rate.",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "cost": 0.00035643,
+   "seconds": 1.88
+  }
+ ]
+}

@@ -14,7 +14,7 @@ CHUNK = {
 QUESTION = {"id": 1, "type": "lookup", "ticker": "ACME", "question": "Q", "expected": ["5"]}
 QUESTION["pages"] = [3]
 PRICES = {"fake/model": {"input": 0.0, "output": 0.05 / 2000, "context": 1000}}  # worst case $0.05
-INDEX = SimpleNamespace(search=lambda *_: [CHUNK])
+INDEX = SimpleNamespace(passages=lambda _: [CHUNK])
 
 
 def test_scores():

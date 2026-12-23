@@ -1,0 +1,62 @@
+﻿Check first?,No.,Type,Company,Question,Expected answer,Pages,Evidence from the filing,OK?,Your comment
+Yes,342,comparison,KO,"Which paid more in dividends in its latest fiscal year, Coca-Cola or Walmart, and by how much?","1,272","KO: 55, 64, 65; WMT: 55, 56","KO p.64: | Dividends | (8,779) | (8,359) | (7,952) |
+WMT p.56: | Dividends paid | (7,507) | (6,688) | (6,140) |",,
+Yes,340,comparison,WMT,"How far apart were the effective tax rates of Walmart (fiscal 2026) and Coca-Cola (2025), in percentage points?",6.5,"WMT: 39, 71; KO: 50, 103","WMT p.71: | Effective income tax rate | $7,199 | 24.4% |
+KO p.103: | Effective tax rate | $2,861 | 17.9% |",,
+Yes,338,comparison,WMT,How many times larger are Walmart's total assets than Coca-Cola's?,2.72,"WMT: 36, 54, 78; KO: 63","WMT p.54: | Total assets | $284,668 | $260,823 |
+KO p.63: | Total Assets | $104,816 | $100,549 |",,
+Yes,328,calculation,MSFT,What was Microsoft's average annual revenue growth from fiscal 2024 to fiscal 2026?,16.4,"50, 84","MSFT p.84: | Revenue | $331,839 | $281,724 | $245,122 |",,
+Yes,326,calculation,MSFT,"How much faster was Microsoft spending on property and equipment in fiscal 2026 than a year earlier, in percent?",79.6,53,"MSFT p.53: | Additions to property and equipment | (115,948) | (64,551) | (44,477) |",,
+Yes,335,calculation,KO,What share of Coca-Cola's 2025 net operating revenues was gross profit?,61.6,"45, 61, 116, 117","KO p.61: | Gross Profit | 29,544 | 28,737 | 27,234 |
+KO p.61: | Net Operating Revenues | $47,941 | $47,061 | $45,754 |",,
+Yes,332,calculation,WMT,How much did Walmart pay in dividends and share repurchases together in fiscal 2026?,"15,595","44, 55, 56, 66","WMT p.56: | Dividends paid | (7,507) | (6,688) | (6,140) |
+WMT p.56: | Purchase of Company stock | (8,088) | (4,494) | (2,779) |",,
+Yes,337,comparison,NVDA,What were the operating margins of NVIDIA and Microsoft in fiscal 2026?,60.4 and 46.8,"NVDA: 37, 51; MSFT: 37, 38, 50, 84","NVDA p.51: | Operating income | 130,387 | 81,453 | 32,972 |
+MSFT p.37: | Operating income | 155,237 | 128,528 | 21% |",,
+Yes,314,everyday,AAPL,"How much money came from Apple's App Store, iCloud, music and other subscriptions in 2026?","123,301","26, 32, 39","AAPL p.32: | Services | 123,301 | 109,158 | 96,169 |",,
+Yes,313,everyday,AAPL,"How much did Apple put into new buildings, machines and equipment in 2026?","9,041",36,"AAPL p.36: | Payments for acquisition of property, plant and equipment | (9,041) | (12,715) | (9,447) |",,
+Yes,319,everyday,WMT,At how many places can Walmart shoppers pick up an order or have it sent out?,"8,400",6,"WMT p.6: Today, customers can access pickup or delivery services at over 8,400 locations globally, reflecting our ability to leverage our store and club footprint to expand customer access.",,
+Yes,316,everyday,MSFT,How much did Microsoft still owe at the end of June 2026 for property and equipment it had bought?,26.7,69,"MSFT p.69: As of June 30, 2026, 2025, and 2024, purchases of property and equipment remaining in accounts payable were $26.7 billion, $6.9 billion, and $4.3 billion, respectively.",,
+Yes,350,unanswerable,KO,By what percentage did Coca-Cola's profit in Brazil grow in 2025?,Should say it is not found,,The filing should not contain this. We searched it and found no answer.,,
+Yes,346,unanswerable,WMT,What was Walmart's total revenue in fiscal 2019?,Should say it is not found,,The filing should not contain this. We searched it and found no answer.,,
+Yes,311,lookup,KO,How much did Coca-Cola sell of its trade accounts receivables during 2025?,"14,710","52, 68","KO p.52: The Company sold $14,710 million and $21,873 million of trade accounts receivables under this program during the years ended December 31, 2025 and 2024, respectively.",,
+,301,lookup,AAPL,What was Apple's amortization expense related to intangible assets in 2026?,4.9,43,"AAPL p.43: Amortization expense related to intangible assets was $4.9 billion, $3.7 billion and $3.6 billion in 2026, 2025 and 2024, respectively. The expected annual amortization expense related to intangible assets as of September 26, 2026, is as follows (in millions):",,
+,302,lookup,AAPL,"How much commercial paper did Apple have outstanding as of September 26, 2026?",2.0,"28, 48","AAPL p.28: The Company also issues unsecured short-term promissory notes pursuant to a commercial paper program. As of September 26, 2026, the Company had $2.0 billion of commercial paper outstanding, which was payable within 12 months.",,
+,303,lookup,AAPL,What were Apple's iPad net sales in 2026?,"27,929","26, 39","AAPL p.39: | iPad | 27,929 | 28,023 | 26,694 |",,
+,304,lookup,MSFT,"What aggregate legal liabilities had Microsoft accrued as of June 30, 2026?",553,79,"MSFT p.79: As of June 30, 2026, we accrued aggregate legal liabilities of $553 million.",,
+,305,lookup,MSFT,"How much revenue was allocated to Microsoft's commercial remaining performance obligations as of June 30, 2026?",678,"34, 77",MSFT p.34: Commercial remaining performance obligation increased 84% to $678 billion.,,
+,306,lookup,MSFT,"What were Microsoft's total assets at June 30, 2026?","758,376",52,"MSFT p.52: | Total assets | $758,376 | $619,003 |",,
+,307,lookup,NVDA,"How many registered shareholders did NVIDIA have as of February 20, 2026?","1,226",33,"NVDA p.33: As of February 20, 2026, we had approximately 1,226 registered shareholders, not including those shares held in street or nominee name.",,
+,308,lookup,NVDA,What were NVIDIA's research and development expenses in fiscal year 2026?,"18,497","41, 51","NVDA p.51: | Research and development | 18,497 | 12,914 | 8,675 |",,
+,309,lookup,WMT,"What was Walmart's working capital deficit as of January 31, 2026?",22.6,42,"WMT p.42: Our working capital deficit, defined as total current assets less total current liabilities, was $22.6 billion and $17.1 billion as of January 31, 2026 and 2025, respectively.",,
+,310,lookup,WMT,How much did Walmart spend on store and club remodels in fiscal 2026?,"5,571",36,"WMT p.36: | Store and club remodels | 5,571 | 5,552 |",,
+,312,lookup,KO,What were Coca-Cola's advertising costs in 2025?,5.4,"47, 67","KO p.67: Advertising costs included in the line item selling, general and administrative expenses in our consolidated statements of income were $5.4 billion, $5.1 billion and $5.0 billion in 2025, 2024 and 2023, respectively.",,
+,315,everyday,MSFT,How much more tax do the US authorities say Microsoft should pay?,28.9,"26, 42, 76","MSFT p.42: In the NOPAs, the IRS is seeking an additional tax payment of $28.9 billion plus penalties and interest.",,
+,317,everyday,NVDA,How much has NVIDIA promised to put into other companies?,11.4,70,"NVDA p.70: Investment commitments are $11.4 billion as of January 25, 2026, subject to certain contingencies, of which we expect substantially all will be made through fiscal year 2027.",,
+,318,everyday,NVDA,How many of NVIDIA's new hires were recommended by people who already work there?,40,11,"NVDA p.11: Our employees also help to surface top talent, with over 40 percent of our new hires in fiscal year 2026 coming from employee referrals.",,
+,320,everyday,WMT,In how many countries outside the United States does Walmart do business?,18,"6, 7","WMT p.7: Walmart International is our second largest segment and operates 5,743 stores across 18 countries outside of the U.S.",,
+,321,everyday,KO,How much of Coca-Cola's drinks volume is sold in its home country?,16,5,"KO p.5: In 2025, unit case volume in the United States represented 16% of the Company’s worldwide unit case volume.",,
+,322,everyday,KO,How much did Coca-Cola bring in from outside America in 2025?,28.8,"22, 58","KO p.58: In 2025, we generated $28.8 billion of our net operating revenues from operations outside the United States.",,
+,323,calculation,AAPL,By what percentage did Apple's total assets grow in fiscal 2026?,12.6,34,"AAPL p.34: | Total assets | $404,548 | $359,241 |",,
+,324,calculation,AAPL,"By what percentage did Apple's inventories change between September 27, 2025 and September 26, 2026?",154.3 (rose),"34, 43","AAPL p.34: | Inventories | 14,541 | 5,718 |",,
+,325,calculation,AAPL,What was Apple's operating income as a percentage of total net sales in 2026?,33.0,"25, 26, 32, 39, 52, 53","AAPL p.32: | Operating income | 158,063 | 133,050 | 123,216 |
+AAPL p.32: | Total net sales | 478,834 | 416,161 | 391,035 |",,
+,327,calculation,MSFT,What was Microsoft's net income as a percentage of revenue in fiscal year 2026?,40.3,"37, 38, 42, 50, 51, 53, 54, 62, 84","MSFT p.37: | Net income | 133,749 | 101,832 | 31% |
+MSFT p.37: | Revenue | $331,839 | $281,724 | 18% |",,
+,329,calculation,NVDA,By what percentage did NVIDIA's inventories rise in fiscal year 2026?,112.3 (rose),"53, 67","NVDA p.53: | Inventories | 21,403 | 10,080 |",,
+,330,calculation,NVDA,"What was NVIDIA's average annual net income over fiscal years 2024, 2025 and 2026?","74,235.67","51, 52, 55, 63","NVDA p.51: | Net income | $120,067 | $72,880 | $29,760 |",,
+,331,calculation,WMT,By what percentage did Walmart's total capital expenditures rise in fiscal 2026?,12.0,"36, 78","WMT p.36: | Total Capital Expenditures | $26,642 | $23,783 |",,
+,333,calculation,KO,By what percentage did Coca-Cola's inventories change during 2025?,6.4 (fell),"63, 69","KO p.63: | Inventories | 4,425 | 4,728 |",,
+,334,calculation,KO,"How much did Coca-Cola pay in dividends in total over 2023, 2024 and 2025?","25,090",64,"KO p.64: | Dividends | (8,779) | (8,359) | (7,952) |",,
+,336,comparison,AAPL,How much more did Apple spend on research and development than Microsoft in fiscal 2026?,"10,203","AAPL: 27, 32, 52; MSFT: 40, 50","AAPL p.32: | Research and development | 45,765 | 34,550 | 31,370 |
+MSFT p.40: | Research and development | $35,562 | $32,488 | 9% |",,
+,339,comparison,AAPL,How much higher was Apple's net income than NVIDIA's in fiscal 2026?,"12,108","AAPL: 32, 33, 35, 36, 39; NVDA: 37, 51, 52, 54, 55, 63","AAPL p.35: | Net income | 132,175 | 112,010 | 93,736 |
+NVDA p.37: | Net income | $120,067 | $72,880 | Up 65% |",,
+,341,comparison,MSFT,How much larger was Microsoft's revenue than NVIDIA's in fiscal 2026?,"115,901","MSFT: 37, 38, 50, 84; NVDA: 37, 51, 77, 78, 79","MSFT p.37: | Revenue | $331,839 | $281,724 | 18% |
+NVDA p.37: | Revenue | $215,938 | $130,497 | Up 65% |",,
+,343,unanswerable,MSFT,How many Xbox consoles did Microsoft sell in fiscal 2026?,Should say it is not found,,The filing should not contain this. We searched it and found no answer.,,
+,344,unanswerable,MSFT,What was GitHub's revenue in fiscal 2026?,Should say it is not found,,The filing should not contain this. We searched it and found no answer.,,
+,345,unanswerable,NVDA,How many graphics chips did NVIDIA ship in fiscal 2026?,Should say it is not found,,The filing should not contain this. We searched it and found no answer.,,
+,347,unanswerable,AAPL,What does Apple say its net sales will be in fiscal 2027?,Should say it is not found,,The filing should not contain this. We searched it and found no answer.,,
+,348,unanswerable,KO,How many cans of Diet Coke did Coca-Cola sell in 2025?,Should say it is not found,,The filing should not contain this. We searched it and found no answer.,,
+,349,unanswerable,None,What was Amazon's net income in 2025?,Should say it is not found,,The filing should not contain this. We searched it and found no answer.,,

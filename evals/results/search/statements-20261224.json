@@ -1,0 +1,46 @@
+{
+ "date": "2026-12-24",
+ "what": "Is every needed figure in a passage from a right page? Keyword search only, so no cost. Before: top 10. After: per-company search plus main statements.",
+ "larger": {
+  "answerable": 42,
+  "before": 29,
+  "after": 39,
+  "still_missing": [
+   317,
+   322,
+   340
+  ]
+ },
+ "heldout": {
+  "answerable": 19,
+  "before": 12,
+  "after": 19,
+  "still_missing": []
+ },
+ "first_run_search_misses": {
+  "asked": [
+   306,
+   313,
+   316,
+   326,
+   337,
+   339,
+   340,
+   342
+  ],
+  "now_covered": [
+   306,
+   313,
+   326,
+   337,
+   339,
+   342
+  ]
+ },
+ "average_passages": 14,
+ "estimated_input_tokens": {
+  "before": 2700,
+  "after": 5200
+ },
+ "note": "Question 317 passed in the first run because search by meaning found it. The held-out questions lean towards the statements."
+}

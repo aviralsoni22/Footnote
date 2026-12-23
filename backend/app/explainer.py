@@ -116,6 +116,10 @@ def searching() -> dict:
         "places": search.PLACES,
         "places_per_search": search.PLACES // 2,
         "left_over_places": "Filled from the merged ranking.",
+        "places_per_company": search.COMPANY_PLACES,
+        "several_companies": "If the question names several companies, each is searched on its own.",
+        "statements_added": "For each company named, its latest balance sheet, income statement and "
+        "cash flow statement are added to the chunks found.",
         "company_filter": "If the question names a company or its ticker, only its filing is "
         "searched. Otherwise all filings are.",
     }
@@ -132,6 +136,8 @@ def answering() -> dict:
             "The answer cites at least one passage.",
             "Every cited passage was really given to the model.",
             "Every number in the answer appears in a cited passage.",
+            "For a calculation, every figure is printed in the passage it names.",
+            "Where a heading gives the year, the figure sits under the right one.",
         ],
         "if_a_check_fails": "The answer is shown with a warning.",
     }
@@ -201,6 +207,24 @@ def database_test(kind: str) -> dict | None:
     return result
 
 
+TYPE_NAMES = {
+    "lookup": "Plain lookups",
+    "everyday": "Everyday words",
+    "calculation": "Calculations",
+    "comparison": "Comparing two companies",
+    "unanswerable": "Should be refused",
+}
+
+
+def larger_test() -> dict | None:
+    """The newest answers to the larger question set, without the answers themselves."""
+    result = read_json(max((RESULTS / "answers").glob("larger-*.json"), default=Path()))
+    if not result:
+        return None
+    result["by_type"] = {name: result["by_type"][kind] for kind, name in TYPE_NAMES.items()}
+    return {name: value for name, value in result.items() if name != "answers"}
+
+
 def evals() -> dict:
     results = read_results()
     compared = next((item for item in results if "answer_search_model" in item[1]), None)
@@ -231,6 +255,7 @@ def evals() -> dict:
         }
     return {
         "database_tests": {kind: database_test(kind) for kind in ("real", "synthetic")},
+        "larger_test": larger_test(),
         "question_sets": [
             {
                 "file": name,

@@ -69,6 +69,25 @@ def test_company_in_the_question_limits_results(client):
     assert ids(found.search("KO revenue")) == ["KO-2026-1-1"]
 
 
+def test_named_companies_bring_their_own_passages_and_statements(client):
+    old = chunk("KO", "COCA COLA CO", 1, "Old balance sheet", 2025) | {"statement": "balance sheet"}
+    new = chunk("KO", "COCA COLA CO", 2, "Balance sheet") | {"statement": "balance sheet"}
+    load_filing(client, SETTINGS, [old], VECTORS[:1], [0])
+    load_filing(client, SETTINGS, COLA + [new], VECTORS[1:], [0, 1])
+    in_memory = SearchIndex(
+        ACME + COLA + [old, new], np.eye(5)[:, :3], range(5), lambda _: VECTORS[0]
+    )
+    for found in (open_store(client), in_memory):
+        both = ids(found.passages("Compare Acme and Coca-Cola employees"))
+        assert {"ACME-2026-1-1", "ACME-2026-1-2", "KO-2026-1-1", "KO-2026-1-2"} <= set(both)
+        assert len(both) == len(set(both))
+        assert [c["id"] for c in found.statements("ACME")] == []
+        assert ids(found.passages("employees")) == ids(found.search("employees"))
+    secret = [new | {"id": "KO-2026-9-9", "page_index": 9}]
+    load_filing(client, SETTINGS, secret, VECTORS[:1], [0], owner="user-1")
+    assert "KO-2026-9-9" not in ids(open_store(client).passages("Coca-Cola assets"))
+
+
 def test_private_chunks_are_seen_only_by_their_owner(client):
     secret = [chunk("ACME", "Secret Startup", 1, "Revenue was 777 million")]
     load_filing(client, SETTINGS, secret, VECTORS[:1], [0], owner="user-1")

@@ -1,4 +1,4 @@
-from app.chunks import TEXT_LIMIT, count_tokens, embedding_pieces, make_chunks
+from app.chunks import TEXT_LIMIT, count_tokens, embedding_pieces, make_chunks, statement_name
 
 TABLE = "|  | 2026 | 2025 |\n| --- | --- | --- |\n| Cash | $5 | $4 |"
 UNLABELLED = "|  |  |  |\n| --- | --- | --- |\n| Debt | $9 | $8 |"
@@ -81,3 +81,12 @@ def test_table_within_the_limit_is_embedded_whole():
     [piece] = embedding_pieces(chunk, 8000)
     assert "2026 2025" in piece
     assert "Cash $5 $4" in piece
+
+
+def test_main_statements_are_named_only_when_the_title_stands_alone():
+    table = "\n|  | 2026 |\n| --- | --- |\n| Total assets | 5 |"
+    assert statement_name("Acme\nCONSOLIDATED BALANCE SHEETS" + table) == "balance sheet"
+    assert statement_name("Acme\nCASH FLOWS STATEMENTS" + table) == "cash flow statement"
+    assert statement_name("Acme\nIncome Statements" + table) == "income statement"
+    assert statement_name("See the consolidated balance sheets for details." + table) is None
+    assert statement_name("Acme\nStatements of Comprehensive Income" + table) is None

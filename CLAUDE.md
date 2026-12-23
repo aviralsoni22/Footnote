@@ -21,6 +21,12 @@ is updated, run `uv run python -m app.explainer` from `backend`. It is free. A t
 file is out of date. If the work changes how something is done, also update the descriptions in
 `backend/app/explainer.py`.
 
+## Keep the README current
+
+`README.md` is for someone seeing the project for the first time. When setup, commands, results or
+limits change, update it in the same piece of work. Put results beside their limits, and leave
+decisions and history to `JOURNEY.md`.
+
 ## Working agreements
 
 - The owner commits and pushes. Do not do either unless asked.

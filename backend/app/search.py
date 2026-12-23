@@ -1,7 +1,8 @@
 """Find the chunks that best match a question, by exact words and by meaning.
 
 Build the index once, from the backend folder:  uv run python -m app.search
-Building embeds every chunk, which uses a little OpenRouter credit.
+Building embeds new or changed chunks, which uses a little OpenRouter credit. Then copy the index to
+the database, which is free:  uv run python -m app.load
 """
 
 import json
@@ -21,6 +22,7 @@ from app.llm import LLMError
 INDEX = DATA / "index"
 # "combined" merges both rankings equally. "balanced" also gives each search half the places.
 MODES = ("keyword", "meaning", "combined", "balanced")
+COMPANY_PLACES = 6  # for each company, when a question names several
 PLACES = 10  # how many chunks the model reads
 CANDIDATES = 50  # how many results each method contributes before merging
 MERGE_K = 60  # higher makes first place count for less
@@ -98,7 +100,29 @@ def share_places(rankings: list[list[int]], merged: list[int], limit: int) -> li
     return [number for number in merged if number in sure or number in extra]
 
 
-class SearchIndex:
+class Passages:
+    """What the model gets to read. Shared by the database and the in-memory search."""
+
+    def passages(self, question: str) -> list[dict]:
+        """The best chunks, plus the main financial statements of each company named.
+
+        A statement is one long table, so search ranks it low even when one of its rows is the
+        answer. Each company is searched on its own, so one cannot crowd out another.
+        """
+        named = sorted(self.tickers_named_in(question))
+        if not named:
+            return self.search(question)
+        places = PLACES if len(named) == 1 else COMPANY_PLACES
+        found = []
+        for ticker in named:
+            found += self.search(question, places, tickers={ticker})
+            statements = self.statements(ticker)
+            newest = max((chunk["fiscal_year"] for chunk in statements), default=None)
+            found += [chunk for chunk in statements if chunk["fiscal_year"] == newest]
+        return list({(chunk.get("owner"), chunk["id"]): chunk for chunk in found}.values())
+
+
+class SearchIndex(Passages):
     """Search in memory, comparing every vector. The database in store.py replaces this at scale.
 
     `vectors` has one row per embedded piece; `owners` says which chunk each row belongs to.
@@ -120,8 +144,17 @@ class SearchIndex:
                 named.add(ticker)
         return named
 
-    def search(self, question: str, limit: int = PLACES, mode: str = "balanced") -> list[dict]:
-        named = self.tickers_named_in(question)
+    def statements(self, ticker: str) -> list[dict]:
+        return [c for c in self.chunks if c["ticker"] == ticker and c.get("statement")]
+
+    def search(
+        self,
+        question: str,
+        limit: int = PLACES,
+        mode: str = "balanced",
+        tickers: set[str] | None = None,
+    ) -> list[dict]:
+        named = tickers or self.tickers_named_in(question)
         allowed = np.array([not named or chunk["ticker"] in named for chunk in self.chunks])
         rankings = []
         if mode != "meaning":

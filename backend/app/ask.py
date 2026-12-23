@@ -5,8 +5,9 @@ Usage, from the backend folder:  uv run python -m app.ask "What was Apple's net 
 
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
+from app.calculator import CalculationError, Result, calculate, plain, read_request
 from app.llm import LLMError, Reply, ask_model
 from app.search import SearchIndex, load_index
 from app.store import StoreError
@@ -22,11 +23,26 @@ Rules:
 - After each fact, cite the passage it came from by its id in square brackets, \
 like [ABCD-2020-12-3].
 - Copy figures exactly as printed, with their units, such as "1,234 million". \
-Do not calculate, round or convert.
+Never calculate, round or convert a figure yourself.
 - Check the company, the year and the column heading before you quote a figure.
 - If the passages do not contain the answer, reply with {NOT_FOUND}: and one short sentence on \
 what is missing. Do not guess.
-- Keep the answer to one to three sentences."""
+- Keep the answer to one to three sentences.
+
+If a passage already states the answer, quote it. Only if the question needs a calculation that no \
+passage states, reply with nothing but JSON in this form, and code will do the maths:
+{{"calculations": [{{"operation": "growth", "figures": [
+  {{"label": "net sales", "value": "1,234", "unit": "$ millions", "period": "2020", "id": "ABCD-2020-12-3"}},
+  {{"label": "net sales", "value": "1,100", "unit": "$ millions", "period": "2019", "id": "ABCD-2020-12-3"}}
+]}}]}}
+- Operations: growth (percent change between two years), annual_growth (average yearly growth over \
+two years or more), difference (first minus second), share (first as a percentage of second, such \
+as a margin), ratio (first divided by second), sum, average.
+- value is copied exactly as printed, with any brackets. A figure in brackets is already negative, so \
+to take it away use sum, not difference. period is the one year the figure is for. \
+id is the passage it is printed in.
+- Use one calculation for each result the question asks for.
+- If any figure is missing from the passages, reply with {NOT_FOUND}: as above."""
 
 
 @dataclass
@@ -35,6 +51,8 @@ class Answer:
     refused: bool
     sources: list[dict]
     warnings: list[str]
+    calculations: list[Result] = field(default_factory=list)
+    model_text: str = ""  # what the model itself wrote, before any calculation
 
 
 def make_message(question: str, chunks: list[dict]) -> str:
@@ -71,12 +89,52 @@ def check_answer(text: str, chunks: list[dict]) -> tuple[list[dict], list[str]]:
 
 
 def answer_question(question: str, index: SearchIndex, ask=ask_model) -> Answer:
-    chunks = index.search(question)
+    chunks = index.passages(question)
     reply = ask(INSTRUCTIONS, make_message(question, chunks))
+    return replace(read_reply(reply, chunks), model_text=reply.text)
+
+
+def read_reply(reply: Reply, chunks: list[dict]) -> Answer:
     if reply.text.startswith(NOT_FOUND):
         return Answer(reply, True, [], [])
+    try:
+        wanted = read_request(reply.text)
+    except CalculationError as error:
+        return Answer(
+            replace(reply, text="No answer: the calculation failed."),
+            False,
+            [],
+            [f"has no result, because {error}"],
+        )
+    if wanted:
+        return calculated_answer(reply, wanted, chunks)
     sources, warnings = check_answer(reply.text, chunks)
     return Answer(reply, False, sources, warnings)
+
+
+def calculated_answer(reply: Reply, wanted: list, chunks: list[dict]) -> Answer:
+    """Run the calculations the model asked for. Code writes the sentences, not the model."""
+    lines, results, warnings = [], [], []
+    for request in wanted:
+        request = request if isinstance(request, dict) else {}
+        try:
+            result = calculate(request.get("operation"), request.get("figures"), chunks)
+        except CalculationError as error:
+            lines.append("One calculation was refused.")
+            warnings.append(f"is missing a result, because {error}")
+            continue
+        ids = dict.fromkeys(figure.chunk["id"] for figure in result.figures)
+        lines.append(f"{result.sentence} [{', '.join(ids)}]")
+        results.append(result)
+        warnings += result.warnings
+    sources = {f.chunk["id"]: f.chunk for result in results for f in result.figures}
+    text = "\n".join(lines)
+    return Answer(replace(reply, text=text), False, list(sources.values()), warnings, results)
+
+
+def page_of(chunk: dict) -> str:
+    page = chunk["printed_page"]
+    return f"page {page}" if page else f"unnumbered page (sheet {chunk['page_index']})"
 
 
 def show(answer: Answer) -> str:
@@ -84,11 +142,16 @@ def show(answer: Answer) -> str:
     lines = [reply.text, ""]
     if answer.warnings:
         lines += [f"WARNING: the answer {warning}." for warning in answer.warnings] + [""]
+    for result in answer.calculations:
+        lines.append(f"Worked out by code: {result.formula}")
+        for figure in result.figures:
+            row = f', row "{min(figure.rows)}"' if figure.rows else ""
+            lines.append(f"  {plain(figure.value)}: {figure.name}, {page_of(figure.chunk)}{row}")
+        lines += [f"  Note: {note}" for note in result.notes] + [""]
     if answer.sources:
         lines.append("Sources:")
     for chunk in answer.sources:
-        page = chunk["printed_page"]
-        where = f"page {page}" if page else f"unnumbered page (sheet {chunk['page_index']})"
+        where = page_of(chunk)
         year = f"fiscal year {chunk['fiscal_year']} 10-K"
         section = chunk["section"] or "front pages"
         lines.append(f"  [{chunk['id']}] {chunk['company']}, {year}, {section}, {where}")

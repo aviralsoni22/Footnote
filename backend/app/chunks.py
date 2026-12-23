@@ -7,6 +7,11 @@ from itertools import groupby
 TEXT_LIMIT = 400  # tokens in one text chunk
 NEARBY_BLOCKS = 2  # how many blocks before a table to look at for its heading
 NEARBY_CHARACTERS = 300  # how much of each to keep
+STATEMENTS = {  # the three main financial statements, by the title printed above the table
+    "balance sheet": r"balance sheets?",
+    "income statement": r"income statements?|statements? of (?:income|operations|earnings)",
+    "cash flow statement": r"cash flows? statements?|statements? of cash flows?",
+}
 INHERITED = "(Column headings inherited from the table above.)"
 
 
@@ -89,6 +94,17 @@ def table_text(blocks: list[dict], position: int) -> str:
     return "\n".join([*nearby, table["text"]])
 
 
+def statement_name(text: str) -> str | None:
+    """Which main financial statement a table is, if its title is on a line of its own above it."""
+    titles = text.split("\n|", 1)[0].splitlines()
+    for name, title in STATEMENTS.items():
+        if any(
+            re.fullmatch(f"(?:consolidated )?(?:{title})", t.strip(), re.IGNORECASE) for t in titles
+        ):
+            return name
+    return None
+
+
 def make_chunks(filing: dict) -> list[dict]:
     blocks = [dict(block) for page in filing["pages"] for block in page["blocks"]]
     add_headings(blocks)
@@ -116,6 +132,7 @@ def make_chunks(filing: dict) -> list[dict]:
                     "ticker": filing["ticker"],
                     "fiscal_year": filing["fiscal_year"],
                     "section": section,
+                    "statement": statement_name(text) if kind == "table" else None,
                     "page_index": page["index"],
                     "printed_page": page["printed_page"],
                     "text": f"{about}, {section or 'front pages'}\n{text}",

@@ -1,6 +1,6 @@
 # FootNote: journey and decisions
 
-_Last updated: 23 Dec 2026_
+_Last updated: 24 Dec 2026_
 
 FootNote answers questions about companies' annual reports (SEC 10-K filings) and shows the page each
 answer came from.
@@ -15,17 +15,21 @@ This file records what we built, what we decided and why. It is updated with eve
 | Search and cited answers | Working from the command line |
 | Model comparison | First round done |
 | Better way to combine the two searches | Built and measured. It fixed the known failure, but tied with the old method on new questions |
-| Explainer page that keeps its own facts current | First version ready |
+| Explainer page that keeps its own facts current | In use, and covers the database |
 | Qdrant vector database, for scale | In use. Matches the old search, and faster at 50,000 made-up passages |
-| Calculator for all math | Planned |
+| README, with setup steps | First version ready |
+| Calculator: the model picks the figures, code does the maths | Works with a real model. It now refuses the kind of wrong total we found |
+| Search for the main financial statements | Built and measured for free. Not yet tried with a real model |
+| Larger question set, 50 questions | Run once: 38 of 50. Waiting for the owner to review |
 | Agent, MCP server, login and private uploads, security tests | Planned, 26-27 Dec |
-| Live demo, monitoring, automatic checks before each merge, 300-question set, FinanceBench | Planned, from 28 Dec |
-| Slack bot, chart retrieval, Terraform, README, video | Planned, by 7 Jan |
+| Live demo, monitoring, automatic checks before each merge, growing the test set to 300, FinanceBench | Planned, from 28 Dec |
+| Slack bot, chart retrieval, Terraform, video | Planned, by 7 Jan |
 
-**Latest result (23 Dec):** 12 of 12 original questions correct, and 18 of 20 new ones, at about
-$0.0004 per question. These are still small test sets.
+**Latest result (23 Dec):** 38 of 50 new questions correct, or 40 after two faulty answer keys are
+allowed for, at about $0.0004 per question. The 12 original questions are still all correct. The
+questions were written by an AI assistant and have not been reviewed by the owner yet.
 
-**Spent on OpenRouter so far:** about $0.16.
+**Spent on OpenRouter so far:** about $0.19.
 
 ## How it works
 
@@ -39,22 +43,29 @@ Parsed filings
 Saved index, copied into the Qdrant database by load.py
    |  store.py       find passages by exact words and by meaning
    v
-10 passages, half the places for each search (search.py)
+About 14 passages: the best matches, plus the main statements of each company named (search.py)
    |  ask.py         the model answers from these only, and cites them
+   |  calculator.py  if a sum is needed, check each figure and work it out
    v
 Answer, page numbers, and a warning if a figure is not in a cited passage
 ```
 
+The question takes the same route: `embeddings.py` turns it into numbers, then `store.py` searches
+Qdrant by meaning and by words at the same time, only in passages the user may see.
+
 `llm.py` and `embeddings.py` are the only files that send text to a model. `config.py` sets which
-models are used.
+models are used. The [README](README.md) has the setup steps and every command.
 
 ## Decisions
 
 Newest first. When a decision changes, we add a new row and mark the old one as replaced. Decisions
-1 to 13 were made on 22 Dec 2026, and the rest on 23 Dec.
+1 to 13 were made on 22 Dec 2026, 14 to 18 on 23 Dec, and the rest on 24 Dec.
 
 | # | Decision | Why | What we gave up |
 |---|---|---|---|
+| 20 | The calculator refuses to add, average or subtract figures when some are printed in brackets and others are not, unless one table shows how they fit together | Brackets mean a minus sign in one table and nothing special in another. It gave a wrong total for Coca-Cola | It will sometimes refuse a calculation that was fine |
+| 19 | When a question names a company, always give the model that company's latest balance sheet, income statement and cash flow statement. When it names several, search each one separately, with 6 places each. Adds to 14 | These long tables rank low in search, yet hold many of the answers. It needs no new embeddings | About twice as much text per question, so more cost, and more for the model to be distracted by |
+| 18 | The model asks for a calculation as JSON, naming one of seven operations and the figures. Code checks each figure and does the maths. Replaces 10 | The model never does arithmetic, and it works with any model, not only those with tool calling | Free-form formulas. A question needing a sum of a sum cannot be answered yet |
 | 17 | Leave int8 compression off | At 50,000 passages it was no faster, and held more memory that cannot be freed. Worth testing again when the vectors no longer fit in memory | Nothing yet |
 | 16 | Use Qdrant as the vector database, for both meaning and keyword search. Replaces 11, at the owner's request | We are building for scale. It can index our full 4,096 numbers, while pgvector stops at 2,000, or 4,000 at half precision. It also filters by company and owner on the server | Simplicity: it needs Docker running, and users and accounts will need a separate database |
 | 15 | Explain the project with a web page whose facts are read from the code and saved results | A slide deck goes out of date and has to be corrected by hand | A little more code, and one command to run after each piece of work |
@@ -62,7 +73,7 @@ Newest first. When a decision changes, we add a new row and mark the old one as 
 | 13 | Use Mistral 5 Flash for answers. This is the current default, suggested by Claude, and can be changed in settings | All four models tested got 12 of 12. It is cheap, and one host served every answer | DeepSeek V4.1 Flash was slightly cheaper and faster, but seven hosts served it |
 | 12 | Use Qwen3 Embedding 8B, through OpenRouter, for search by meaning | Tied for the best score on the harder questions, at about a twelfth of the cost of OpenAI 3-large. No download | Working offline |
 | 11 | Store the index as plain files. Replaced by 16. The files stay as the saved copy that fills the database | Enough for five filings, and easy to explain | A vector database, until size calls for one |
-| 10 | The model quotes figures and never calculates | Language models make arithmetic mistakes. A calculator comes later | Sums, growth and ratios, for now |
+| 10 | The model quotes figures and never calculates. Replaced by 18 | Language models make arithmetic mistakes. A calculator comes later | Sums, growth and ratios, for now |
 | 9 | Check every answer in code | A citation can look right and be wrong | Nothing significant |
 | 8 | Search by exact words and by meaning together. The equal merging is replaced by 14 | Each finds passages the other misses | Simplicity |
 | 7 | Never split a table, or let a passage cross a page | Numbers keep their headings, and citations stay exact | Some passages are long |
@@ -162,10 +173,10 @@ the right page is not the same as finding the right passage on it. Full results 
 [evals/results](evals/results).
 
 **Replaced the slide deck with an explainer page.** The deck was static and skipped chunking and
-indexing. The page is [docs/index.html](docs/index.html), and it opens straight from disk. One command, `app.explainer`, collects the facts
-for the page from the code, the filings, the index and the saved results. A test fails when they are
-out of date. While checking the output we found one question set showing a score based on a
-single question. A score now needs the whole set.
+indexing. The page is [docs/index.html](docs/index.html), and it opens straight from disk. One
+command, `app.explainer`, collects the facts for the page from the code, the filings, the index and
+the saved results. A test fails when they are out of date. While checking the output we found one
+question set showing a score based on a single question. A score now needs the whole set.
 
 **Built the vector database.** Qdrant will hold every passage with its meaning vector, its keyword
 weights and its owner. Company filings are public. Every search must say whose passages it may see, so
@@ -200,6 +211,93 @@ now shows them.
 searches. The made-up data holds about 25 copies of each text, and copies tie on keywords. Comparing
 the texts instead gave 98.75%.
 
+**Wrote the README and a settings example.** The app now needs Docker, a key and five downloaded
+filings, and nothing explained how to set that up.
+
+**Built the calculator.** It does growth, average yearly growth, difference, share, ratio, sum and
+average. Before any maths, code checks that each figure is printed in the passage it is said to come
+from, under the right year where the table shows one. It refuses if the figure is missing, the units
+do not mix, or growth would start from zero or a negative number. The answer shows the working and the
+page and row of each figure.
+
+**Drafted 50 new questions** before asking the app any of them: 12 plain lookups, 10 in everyday words,
+13 calculations, 7 comparing two companies and 8 with no answer in the filings. A dry run found that
+the answer key had missed some correct pages, so a right answer would have been marked wrong. We fixed
+the key. The review sheet is [evals/review_sheet.csv](evals/review_sheet.csv).
+
+**Asked the real model all 62 questions, once.** The first score, before correcting anything:
+
+| Type | Correct |
+|---|---|
+| Plain lookups | 11 of 12 |
+| Everyday words | 7 of 10 |
+| Calculations | 9 of 13 |
+| Comparing two companies | 3 of 7 |
+| Should be refused | 8 of 8 |
+| **All new questions** | **38 of 50** |
+| The 12 original questions | 12 of 12, as before |
+
+Every miss was checked by hand:
+- **Search, 8.** The figure was not among the 10 passages. Most of these needed a main financial
+  statement: the balance sheet, income statement or cash flow statement.
+- **Calculator, 1.** Coca-Cola's dividends came out as $9,187 million instead of $25,090 million. One
+  passage prints them in brackets and another does not, so one year was subtracted. It should have
+  refused.
+- **Model, 1.** It sent back an empty reply, twice.
+- **Faulty answer key, 2.** The app was right both times.
+
+The model wrote a readable request every time it asked for a calculation, 15 in all, and 12 of the
+results were right. The other three used the wrong figures. Results are in
+[evals/results/answers](evals/results/answers).
+
+**What we learned.** Correct maths on the wrong figure still looks convincing. Three wrong answers came
+with no warning, and one comparison was slightly off because it used a rounded figure.
+
+### 24 Dec 2026: fixing what the 50 questions found
+
+**Why search missed the statements.** A balance sheet is one long table. Any single row in it is a small
+part of the whole, so it matches a question weakly. By keywords, Microsoft's balance sheet ranked 27th
+and Apple's cash flow statement 112th. In comparisons, two companies also shared 10 places.
+
+**Search fix.** Code labels the three main statements from their printed titles: 15 tables in 5 filings.
+They are now always included for a company the question names. We wrote 20 new questions before
+building the fix and did not change them after seeing results. Is the needed figure on a right page the
+model is given?
+
+| Free test, keyword search only | Before | After |
+|---|---|---|
+| The 42 answerable questions of the 50 | 29 | 39 |
+| 19 new answerable questions | 12 | 19 |
+
+The new questions lean towards statements, which is what the fix adds, so 19 of 19 is flattering. Of the
+8 search misses, 6 are now covered. The other two are a Microsoft footnote (26.7 billion still owed) and
+Coca-Cola's tax rate.
+
+**Calculator fix.** The Coca-Cola dividend total of $9,187 million is now refused. The calculator also
+warns when it mixes an exact figure with a rounded one, adds a total to its own parts, or divides a
+figure in brackets by one without.
+
+**Three wrong answers had no warning.** The dividend total is now refused. The other two, about
+Microsoft, quoted a real figure that answered a different question: finance leases instead of unpaid
+bills, and the total cost of equipment instead of the year's spending. We found no general check for
+that. The statements should help with the second.
+
+**Empty replies.** The cause is not proven. An earlier test shows this model writes far more tokens than
+the words it returns, which suggests hidden reasoning. If that reaches the 2,000-token limit, the reply
+is empty. The error now says how many tokens were used, so the next one will tell us. Test runs also
+save the model's own text and token counts.
+
+**The scoring rule was loosened after we saw the first results.** The first rule wanted one exact table
+row, and marked good results as misses when the same figure was printed in another table. The looser
+rule accepts the figure on any right page. Both rules were applied to before and after alike:
+
+| Rule | The 50 questions (42 answerable) | New questions (19 answerable) |
+|---|---|---|
+| Strict, used first | 23 to 36 | 11 to 17 |
+| Looser, used above | 29 to 39 | 12 to 19 |
+
+Two answer keys in the 50 questions were corrected. The saved results of the first run are unchanged.
+
 ## Known limits
 
 - The scale test used made-up passages on one laptop, one question at a time. It says nothing about
@@ -218,15 +316,24 @@ the texts instead gave 98.75%.
   are read automatically.
 - A list that runs over several passages can be only partly found.
 - The number check can raise a false alarm. It flagged the year 2025 in a correct answer.
-- It quotes figures but cannot calculate yet.
+- The search fix has not been tried with a real model. More text could distract it.
+- Only titles standing on a line of their own are recognised as main statements. Only the latest filing's
+  are added.
+- Figures in the notes to the accounts can still be missed.
+- The model can pick the wrong row. The answer shows the row, but code cannot always catch it.
+- The model sometimes sends back an empty reply: 3 times in 64 calls. The app shows an error.
+- A year can only be checked where a table or row heading gives one. Otherwise the answer says so.
+- It cannot use one result in another calculation, such as the change in a margin.
 - The number check confirms a figure is in a cited passage, not that it is the right row or year.
-- There are only 52 test questions, all written by the AI assistant used to build this.
+- All 122 test questions were written by the AI assistant used to build this. The newest 70 have not
+  been reviewed by a person.
 - One Microsoft debt table (page 72) has ranges split across columns.
 - Filings from other companies may mark page breaks differently and need changes to the reader.
 
 ## Next
 
-Build the calculator. Come back to search when there is a larger set of questions to judge it with.
+Try both fixes with the real model on the 20 new questions and the 12 original ones, once the owner has
+approved the cost, about $0.02. After that, start on the agent.
 
 ## Words we use
 

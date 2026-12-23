@@ -7,13 +7,16 @@ Fill it from the backend folder:   uv run python -m app.load
 import re
 import zlib
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from functools import lru_cache
 from uuid import NAMESPACE_URL, uuid5
 
 import numpy as np
 from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
+from app.chunks import STATEMENTS
 from app.config import Settings
 from app.embeddings import embed
 from app.search import (
@@ -22,6 +25,7 @@ from app.search import (
     CANDIDATES,
     COMPANY_SUFFIX,
     PLACES,
+    Passages,
     choose,
     index_details,
     words,
@@ -30,7 +34,7 @@ from app.search import (
 COLLECTION = "chunks"
 PUBLIC = "public"  # owner of the company filings. A private upload will carry its user instead.
 UPLOAD_BATCH = 64
-FILTERED_FIELDS = ("ticker", "company", "section", "kind")
+FILTERED_FIELDS = ("ticker", "company", "section", "kind", "statement")
 
 
 class StoreError(Exception):
@@ -56,6 +60,14 @@ def connect(settings: Settings) -> QdrantClient:
             f"The vector database refused the request ({error.status_code})."
         ) from error
     return client
+
+
+@contextmanager
+def clear_errors() -> Iterator[None]:
+    try:
+        yield
+    except (ResponseHandlingException, UnexpectedResponse) as error:
+        raise StoreError("The vector database stopped answering. Is it running?") from error
 
 
 def matches(field: str, values: Iterable[str]) -> models.FieldCondition:
@@ -160,7 +172,7 @@ def load_filing(client, settings, chunks: list[dict], vectors, owners, owner: st
 # ---------- Searching ----------
 
 
-class Store:
+class Store(Passages):
     """Same `search` as SearchIndex, answered by the database.
 
     `owners` is whose chunks may be seen. Every query is limited to them.
@@ -173,37 +185,58 @@ class Store:
         self.client = client
         self.collection = collection
         self.visible = matches("owner", owners)
-        self.embed_question = lambda question: embed(
-            [question], question=True, settings=settings
-        ).vectors[0]
+        # A question may be searched once for each company it names, but is paid for once.
+        self.embed_question = lru_cache(maxsize=16)(
+            lambda question: embed([question], question=True, settings=settings).vectors[0]
+        )
 
-    def values(self, field: str) -> list[str]:
-        only = models.Filter(must=[self.visible])
+    def values(self, field: str, companies: Iterable[str] = ()) -> list[str]:
+        only = [self.visible, *([matches("company", companies)] if companies else [])]
         # ponytail: lists every company per question. Keep a company table past about 10,000.
-        hits = self.client.facet(self.collection, key=field, facet_filter=only, limit=10_000).hits
+        hits = self.client.facet(
+            self.collection, key=field, facet_filter=models.Filter(must=only), limit=10_000
+        ).hits
         return [hit.value for hit in hits]
 
-    def allowed(self, question: str) -> models.Filter:
-        """Only what this user may see and, if the question names companies, only theirs."""
+    def tickers_named_in(self, question: str) -> set[str]:
+        """Companies the question names, by ticker or name, among those this user may see."""
         plain = " ".join(re.findall(r"[a-z0-9]+", question.lower()))
-        tickers = [t for t in self.values("ticker") if re.search(rf"\b{re.escape(t)}\b", question)]
-        companies = []
-        for company in self.values("company"):
-            name = " ".join(re.findall(r"[a-z0-9]+", COMPANY_SUFFIX.sub("", company).lower()))
-            if name and re.search(rf"\b{name}\b", plain):
-                companies.append(company)
-        named = [matches("ticker", tickers)] if tickers else []
-        named += [matches("company", companies)] if companies else []
-        return models.Filter(must=[self.visible], should=named or None)
+        with clear_errors():
+            tickers = self.values("ticker")
+            named = {t for t in tickers if re.search(rf"\b{re.escape(t)}\b", question)}
+            companies = []
+            for company in self.values("company"):
+                name = " ".join(re.findall(r"[a-z0-9]+", COMPANY_SUFFIX.sub("", company).lower()))
+                if name and re.search(rf"\b{name}\b", plain):
+                    companies.append(company)
+            return named | set(self.values("ticker", companies)) if companies else named
 
-    def search(self, question: str, limit: int = PLACES, mode: str = "balanced") -> list[dict]:
+    def statements(self, ticker: str) -> list[dict]:
+        only = [self.visible, matches("ticker", [ticker]), matches("statement", STATEMENTS)]
+        with clear_errors():
+            points, _ = self.client.scroll(
+                self.collection, scroll_filter=models.Filter(must=only), limit=100
+            )
+        return [point.payload for point in points]
+
+    def search(
+        self,
+        question: str,
+        limit: int = PLACES,
+        mode: str = "balanced",
+        tickers: set[str] | None = None,
+    ) -> list[dict]:
+        tickers = tickers or self.tickers_named_in(question)
+        # Only what this user may see and, if companies are named, only theirs.
+        allowed = models.Filter(
+            must=[self.visible, *([matches("ticker", tickers)] if tickers else [])]
+        )
         queries = []
         if mode != "meaning":
             queries.append(("words", question_words(question)))
         if mode != "keyword":
             queries.append(("meaning", self.embed_question(question).tolist()))
-        try:
-            allowed = self.allowed(question)
+        with clear_errors():
             answers = self.client.query_batch_points(
                 self.collection,
                 [
@@ -217,8 +250,6 @@ class Store:
                     for using, query in queries
                 ],
             )
-        except (ResponseHandlingException, UnexpectedResponse) as error:
-            raise StoreError("The vector database stopped answering. Is it running?") from error
         found, rankings = {}, []
         for answer in answers:
             # Keyed by owner too: two people may upload the same filing. A long table can appear

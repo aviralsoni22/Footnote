@@ -22,7 +22,7 @@ CHUNK = {
     "text": "Acme Inc. fiscal year 2026 (In millions)\n| Revenue | $1,234 | 5.5% |",
 }
 OTHER = CHUNK | {"id": "ACME-2026-40-1", "text": "Costs were 777"}
-INDEX = SimpleNamespace(search=lambda question: [CHUNK, OTHER])
+INDEX = SimpleNamespace(passages=lambda question: [CHUNK, OTHER])
 QUESTION = {
     "id": 1,
     "type": "lookup",
@@ -88,6 +88,26 @@ def test_grading():
     assert result("Revenue was 1,234 [ACME-2026-34-2].") == []
     assert result("Growth was 5.5% [ACME-2026-34-2].") == ["expected 1,234"]
     assert result("NOT FOUND: missing.") == ["refused a question the filings do answer"]
+
+
+def test_grading_a_comparison_needs_a_page_from_each_company():
+    beta = OTHER | {"ticker": "BETA", "id": "BETA-2026-40-1"}
+    index = SimpleNamespace(passages=lambda question: [CHUNK, beta])
+    question = QUESTION | {"pages": {"ACME": [32], "BETA": [32]}, "expected": ["777"]}
+    both = "1,234 and 777, so it fell [ACME-2026-34-2, BETA-2026-40-1]."
+    one = "It fell to 777 [BETA-2026-40-1]."
+    assert grade(question, answer_question("Q", index, fake_model(both))) == []
+    assert "right pages" in grade(question, answer_question("Q", index, fake_model(one)))[0]
+    says = question | {"says": "rose"}
+    assert "say 'rose'" in grade(says, answer_question("Q", index, fake_model(both)))[0]
+
+
+def test_answers_are_saved(tmp_path):
+    path = tmp_path / "answers" / "run.json"
+    run_answers(INDEX, [QUESTION], fake_model("Revenue was 1,234 [ACME-2026-34-2]."), path)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert (saved["asked"], saved["passed"]) == (1, 1)
+    assert saved["answers"][0]["cost"] == 0.001
 
 
 def test_evaluation_stops_before_the_spending_limit(capsys):

@@ -46,11 +46,13 @@ def ask_model(
             max_tokens=MAX_REPLY_TOKENS,
         )
 
-    if not response.choices or not response.choices[0].message.content:
-        raise LLMError("The model returned an empty reply. Try again or change LLM_MODEL.")
-    if response.choices[0].finish_reason == "length":
-        raise LLMError("The model's reply was cut off before it finished.")
     usage = response.usage
+    used = f" It used {usage.completion_tokens} tokens." if usage else ""
+    # Checked first: hidden reasoning can use up the limit and leave an empty reply.
+    if response.choices and response.choices[0].finish_reason == "length":
+        raise LLMError(f"The model's reply was cut off before it finished.{used}")
+    if not response.choices or not response.choices[0].message.content:
+        raise LLMError(f"The model returned an empty reply. Try again or change LLM_MODEL.{used}")
     return Reply(
         text=response.choices[0].message.content.strip(),
         model=response.model,
