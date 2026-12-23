@@ -2,6 +2,7 @@
 
 from functools import cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,6 +29,12 @@ class Settings(BaseSettings):
         "Instruct: Given a question about a company's annual report, "
         "retrieve passages that answer it\nQuery: "
     )
+
+    # "qdrant" searches the vector database. "files" is the original in-memory search, kept to
+    # compare against.
+    search_backend: Literal["qdrant", "files"] = "qdrant"
+    qdrant_url: str = "http://127.0.0.1:6333"
+    qdrant_api_key: SecretStr = SecretStr("")  # only a hosted database needs one
 
 
 @cache

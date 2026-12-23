@@ -1,0 +1,20 @@
+{"id": 201, "type": "exact", "ticker": "AAPL", "question": "How many shareholders of record did Apple have as of October 23, 2026?", "pages": [22]}
+{"id": 202, "type": "exact", "ticker": "AAPL", "question": "What were Apple's gross unrecognized tax benefits as of September 26, 2026?", "pages": [46, 54]}
+{"id": 203, "type": "everyday", "ticker": "AAPL", "question": "How many people work at Apple?", "pages": [5]}
+{"id": 204, "type": "everyday", "ticker": "AAPL", "question": "What is Apple's court fight with the maker of Fortnite about?", "pages": [21]}
+{"id": 205, "type": "exact", "ticker": "MSFT", "question": "What was the total purchase price of Activision Blizzard?", "pages": [69]}
+{"id": 206, "type": "exact", "ticker": "MSFT", "question": "What cash dividends declared per common share did Microsoft report for fiscal year 2026?", "pages": [54, 80]}
+{"id": 207, "type": "everyday", "ticker": "MSFT", "question": "How quickly did Microsoft's main cloud platform grow in fiscal 2026?", "pages": [34, 39]}
+{"id": 208, "type": "everyday", "ticker": "MSFT", "question": "By when does Microsoft want to take more greenhouse gas out of the air than it puts in?", "pages": [5, 25]}
+{"id": 209, "type": "exact", "ticker": "NVDA", "question": "How much additional share repurchase authorization did NVIDIA's Board of Directors approve on August 26, 2025?", "pages": [33, 43, 76]}
+{"id": 210, "type": "exact", "ticker": "NVDA", "question": "Between which fiscal years do NVIDIA's operating leases for offices and data centers expire?", "pages": [79]}
+{"id": 211, "type": "everyday", "ticker": "NVDA", "question": "How many staff does NVIDIA have, and in how many nations?", "pages": [11]}
+{"id": 212, "type": "everyday", "ticker": "NVDA", "question": "Which rival chip makers does NVIDIA name?", "pages": [9]}
+{"id": 213, "type": "exact", "ticker": "WMT", "question": "How many clubs does Sam's Club U.S. operate, and in how many states?", "pages": [8]}
+{"id": 214, "type": "exact", "ticker": "WMT", "question": "What net consideration did Walmart pay for the acquisition of VIZIO?", "pages": [42]}
+{"id": 215, "type": "everyday", "ticker": "WMT", "question": "What perks do people get for paying for Walmart's yearly shopping plan?", "pages": [7]}
+{"id": 216, "type": "everyday", "ticker": "WMT", "question": "How much did Walmart sell outside America in fiscal 2026?", "pages": [7, 40, 77, 79]}
+{"id": 217, "type": "exact", "ticker": "KO", "question": "What was the final milestone payment for fairlife?", "pages": [47, 53, 55, 114]}
+{"id": 218, "type": "exact", "ticker": "KO", "question": "What are The Coca-Cola Company's five largest independent bottling partners?", "pages": [5]}
+{"id": 219, "type": "everyday", "ticker": "KO", "question": "Which coffee shop chain does Coca-Cola own?", "pages": [2, 4, 28, 36, 75]}
+{"id": 220, "type": "everyday", "ticker": "KO", "question": "How many times a day do people around the world have one of Coca-Cola's drinks?", "pages": [2, 5, 36, 66]}

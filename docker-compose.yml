@@ -1,0 +1,20 @@
+# The vector database. Start: docker compose up -d    Stop: docker compose down (keeps the data)
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    ports:
+      - "127.0.0.1:6333:6333" # only this computer can reach it, so it needs no key
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant:/qdrant/storage
+    mem_limit: 4g
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  qdrant:

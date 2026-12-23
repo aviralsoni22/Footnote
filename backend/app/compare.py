@@ -19,11 +19,11 @@ import httpx
 from app.ask import answer_question
 from app.chunks import count_tokens
 from app.config import DATA, get_settings
-from app.evaluate import grade, right_page
+from app.evaluate import EVALS, grade, read_questions, right_page
+from app.explainer import write_facts
 from app.llm import MAX_REPLY_TOKENS, LLMError, ask_model
 from app.search import build_index, load_chunks, load_index, split_pieces
 
-EVALS = DATA.parent / "evals"
 RESULTS = EVALS / "results"
 DEPTH = 50  # how far down the results to look when scoring
 PROMPT_TOKENS = 12_000  # a generous guess at one question with its passages
@@ -35,11 +35,6 @@ class Budget:
 
     def allows(self, estimate: float) -> bool:
         return self.spent + estimate <= self.limit
-
-
-def read_questions(name: str) -> list[dict]:
-    lines = (EVALS / name).read_text(encoding="utf-8").splitlines()
-    return [json.loads(line) for line in lines if line.strip()]
 
 
 def live_prices() -> dict[str, dict]:
@@ -232,7 +227,7 @@ def to_markdown(report: dict) -> str:
             lines.append(f"| {row['model']} | skipped: {row['skipped']} |")
     lines += [
         "",
-        f"## Answers (search fixed: {report['answer_search_model']}, combined)",
+        f"## Answers (search fixed: {report['answer_search_model']}, balanced)",
         "",
         (
             "| Model | Passed | Right value | Right page | Right refusals | Warnings | Errors "
@@ -258,7 +253,7 @@ def main() -> int:
 
     models = json.loads((EVALS / "compare_models.json").read_text(encoding="utf-8"))
     names = ("questions_draft.jsonl", "search_questions_draft.jsonl")
-    first, harder = (read_questions(name) for name in names)
+    first, harder = (read_questions(EVALS / name) for name in names)
     sets = {"first": [q for q in first if q["pages"]], "harder": harder}
     try:
         prices = live_prices()
@@ -294,6 +289,7 @@ def main() -> int:
     markdown = to_markdown(report)
     (RESULTS / f"{stem}.md").write_text(markdown, encoding="utf-8")
     print("\n" + markdown)
+    write_facts()
     return 0
 
 

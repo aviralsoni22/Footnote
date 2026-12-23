@@ -5,6 +5,9 @@ import re
 from itertools import groupby
 
 TEXT_LIMIT = 400  # tokens in one text chunk
+NEARBY_BLOCKS = 2  # how many blocks before a table to look at for its heading
+NEARBY_CHARACTERS = 300  # how much of each to keep
+INHERITED = "(Column headings inherited from the table above.)"
 
 
 def count_tokens(text: str) -> int:
@@ -75,14 +78,14 @@ def table_text(blocks: list[dict], position: int) -> str:
     """The table with what a reader needs beside it: nearby heading, units and headings note."""
     table = blocks[position]
     nearby = []
-    for block in reversed(blocks[max(0, position - 2) : position]):
+    for block in reversed(blocks[max(0, position - NEARBY_BLOCKS) : position]):
         if block["type"] == "table":
             break
-        nearby.insert(0, block["text"][:300])
-    if table["note"] and table["note"][:300] not in nearby:
+        nearby.insert(0, block["text"][:NEARBY_CHARACTERS])
+    if table["note"] and table["note"][:NEARBY_CHARACTERS] not in nearby:
         nearby.append(table["note"])
     if table.get("inherited"):
-        nearby.append("(Column headings inherited from the table above.)")
+        nearby.append(INHERITED)
     return "\n".join([*nearby, table["text"]])
 
 

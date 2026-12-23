@@ -9,6 +9,7 @@ dependencies = [
     "numpy>=2.5.5",
     "openai>=3.74.1",
     "pydantic-settings>=2.16.4",
+    "qdrant-client>=1.21",
     "uvicorn[standard]>=0.58.0",
 ]
 

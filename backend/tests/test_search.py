@@ -7,7 +7,7 @@ import pytest
 from app import search
 from app.config import Settings
 from app.embeddings import Embedded, embed
-from app.search import SearchIndex, merge_rankings, words
+from app.search import SearchIndex, merge_rankings, share_places, words
 
 
 def chunk(ticker, company, text, number=1):
@@ -55,6 +55,30 @@ def test_merging_rewards_agreement():
     assert merge_rankings([[7, 8], [8, 9]])[0] == 8
 
 
+def test_balanced_search_keeps_a_passage_only_one_search_found():
+    """The answer is 5th by meaning and shares no words with the question."""
+    texts = [f"stake report {n}" for n in range(30)] + ["Interest in OpenAI is 25%"]
+    chunks = [chunk("ACME", "Acme Inc.", text, n) for n, text in enumerate(texts)]
+    closeness = [0.5 - n / 100 for n in range(30)] + [0.455]  # four chunks score higher
+    vectors = np.array([[value, 0] for value in closeness], dtype=np.float32)
+    # Keyword search ranks chunks 0 to 29 in order too, so merging favours all of them.
+    found = SearchIndex(chunks, vectors, np.arange(31), lambda _: np.array([1, 0]))
+    answer, question = chunks[30], "How big a stake?"
+    assert found.search(question, 10, "meaning").index(answer) == 5
+    assert answer not in found.search(question, 10, "keyword")
+    assert answer not in found.search(question, 10, "combined")
+    assert len(found.search(question)) == 10
+
+
+def test_places_are_shared_then_filled_from_the_merged_ranking():
+    keyword, meaning = [1, 2, 3, 4, 5, 6], [11, 12, 1, 13, 14]
+    merged = merge_rankings([keyword, meaning])
+    chosen = share_places([keyword, meaning], merged, 6)
+    assert {1, 2, 3, 11, 12} < set(chosen)  # 1 is in both, so one place is left over
+    assert len(chosen) == len(set(chosen)) == 6
+    assert share_places([[], meaning], meaning, 4) == [11, 12, 1, 13]
+
+
 # ---------- Building and loading the index, with fake embeddings ----------
 
 
@@ -71,7 +95,7 @@ def project(tmp_path, monkeypatch):
     monkeypatch.setattr(
         search, "embed", lambda texts, **_: Embedded(np.ones((len(texts), 2)), 1, 0.0)
     )
-    settings = Settings(_env_file=None, embedding_model="model-one")
+    settings = Settings(_env_file=None, embedding_model="model-one", search_backend="files")
     monkeypatch.setattr(search, "get_settings", lambda: settings)
     return settings
 
@@ -80,6 +104,25 @@ def test_build_then_load_and_search(project):
     search.build_index()
     [result] = search.load_index().search("What was the revenue?")
     assert result["id"] == "ACME-2026-1-1"
+
+
+def test_rebuilding_embeds_only_new_text(project, monkeypatch, tmp_path):
+    search.build_index()
+    asked = []
+
+    def record(texts, **_):
+        asked.extend(texts)
+        return Embedded(np.ones((len(texts), 2)), 1, 0.0)
+
+    monkeypatch.setattr(search, "embed", record)
+    search.build_index()
+    assert asked == []
+    path = tmp_path / "parsed" / "acme.json"
+    other = path.read_text(encoding="utf-8").replace("ACME", "NEW")
+    (tmp_path / "parsed" / "new.json").write_text(other, encoding="utf-8")
+    search.build_index()
+    assert len(asked) == 1
+    assert "(NEW)" in asked[0]
 
 
 def test_changing_the_embedding_model_forces_a_rebuild(project):

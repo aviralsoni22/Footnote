@@ -1,0 +1,991 @@
+{
+ "date": "2026-12-23T16:01:58+00:00",
+ "questions_sha256": "38877e198e5f655ccdcdb63485040692b36311bf99309d4451a76ccbd2afccaa",
+ "search": [
+  {
+   "id": 1,
+   "type": "lookup",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 2,
+   "type": "lookup",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 2,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 3,
+   "type": "lookup",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 2
+   }
+  },
+  {
+   "id": 4,
+   "type": "lookup",
+   "found": {
+    "old, 8": 4,
+    "old, 10": 4,
+    "new, 10": 4,
+    "keyword only, 10": 3,
+    "meaning only, 10": null
+   }
+  },
+  {
+   "id": 5,
+   "type": "lookup",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 6,
+   "type": "lookup",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 7,
+   "type": "lookup",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 8,
+   "type": "lookup",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 9,
+   "type": "table",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 2,
+    "meaning only, 10": 2
+   }
+  },
+  {
+   "id": 10,
+   "type": "table",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 108,
+   "type": "known failure",
+   "found": {
+    "old, 8": null,
+    "old, 10": null,
+    "new, 10": 10,
+    "keyword only, 10": null,
+    "meaning only, 10": 5
+   }
+  },
+  {
+   "id": 201,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 202,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 203,
+   "type": "everyday",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 204,
+   "type": "everyday",
+   "found": {
+    "old, 8": 2,
+    "old, 10": 2,
+    "new, 10": 2,
+    "keyword only, 10": 2,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 205,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 206,
+   "type": "exact",
+   "found": {
+    "old, 8": 2,
+    "old, 10": 2,
+    "new, 10": 2,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 207,
+   "type": "everyday",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 6,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 208,
+   "type": "everyday",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 209,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 210,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 211,
+   "type": "everyday",
+   "found": {
+    "old, 8": null,
+    "old, 10": null,
+    "new, 10": 7,
+    "keyword only, 10": null,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 212,
+   "type": "everyday",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": null,
+    "meaning only, 10": 2
+   }
+  },
+  {
+   "id": 213,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 2
+   }
+  },
+  {
+   "id": 214,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 215,
+   "type": "everyday",
+   "found": {
+    "old, 8": 2,
+    "old, 10": 2,
+    "new, 10": null,
+    "keyword only, 10": 9,
+    "meaning only, 10": 7
+   }
+  },
+  {
+   "id": 216,
+   "type": "everyday",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 2,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 217,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 2,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 218,
+   "type": "exact",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 4
+   }
+  },
+  {
+   "id": 219,
+   "type": "everyday",
+   "found": {
+    "old, 8": 2,
+    "old, 10": 2,
+    "new, 10": 2,
+    "keyword only, 10": 2,
+    "meaning only, 10": 1
+   }
+  },
+  {
+   "id": 220,
+   "type": "everyday",
+   "found": {
+    "old, 8": 1,
+    "old, 10": 1,
+    "new, 10": 1,
+    "keyword only, 10": 1,
+    "meaning only, 10": 1
+   }
+  }
+ ],
+ "answers": [
+  {
+   "id": 1,
+   "type": "lookup",
+   "question": "What were Apple's total net sales in fiscal 2026?",
+   "answer": "Apple’s total net sales in fiscal 2026 were **$478,834 million** [AAPL-2026-41-2].",
+   "refused": false,
+   "cited": [
+    "AAPL p.39"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2392,
+    165
+   ],
+   "cost": 0.00030066,
+   "seconds": 2.6,
+   "problems": []
+  },
+  {
+   "id": 2,
+   "type": "lookup",
+   "question": "How much did Apple spend repurchasing its common stock during 2026?",
+   "answer": "Apple spent **$85.8 billion** to repurchase **297 million shares** of its common stock during fiscal year 2026. [AAPL-2026-51-5]",
+   "refused": false,
+   "cited": [
+    "AAPL p.49"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2412,
+    256
+   ],
+   "cost": 0.00033006,
+   "seconds": 2.57,
+   "problems": []
+  },
+  {
+   "id": 3,
+   "type": "lookup",
+   "question": "How many people did Microsoft employ on a full-time basis as of June 30, 2026?",
+   "answer": "Microsoft employed approximately **223,000 people** on a full-time basis as of June 30, 2026: 121,000 in the U.S. and 102,000 internationally. [MSFT-2026-9-3]",
+   "refused": false,
+   "cited": [
+    "MSFT p.9"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    1972,
+    172
+   ],
+   "cost": 0.00025866,
+   "seconds": 5.79,
+   "problems": []
+  },
+  {
+   "id": 4,
+   "type": "lookup",
+   "question": "What was Microsoft's advertising expense in fiscal year 2026?",
+   "answer": "Microsoft’s advertising expense in fiscal year 2026 was **$2.7 billion**. [MSFT-2026-58-2]",
+   "refused": false,
+   "cited": [
+    "MSFT p.58"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2019,
+    158
+   ],
+   "cost": 0.000259395,
+   "seconds": 1.95,
+   "problems": []
+  },
+  {
+   "id": 5,
+   "type": "lookup",
+   "question": "What share of NVIDIA's fiscal 2026 revenue came from its largest direct customer?",
+   "answer": "NVIDIA’s largest direct customer accounted for **22% of total revenue** in fiscal year 2026, primarily attributable to the Compute & Networking segment. [NVDA-2026-41-1]",
+   "refused": false,
+   "cited": [
+    "NVDA p.41"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2657,
+    170
+   ],
+   "cost": 0.000329985,
+   "seconds": 2.97,
+   "problems": []
+  },
+  {
+   "id": 6,
+   "type": "lookup",
+   "question": "How many associates does Walmart have worldwide?",
+   "answer": "Walmart had approximately **2.1 million associates worldwide** as of January 31, 2026. [WMT-2026-6-4]",
+   "refused": false,
+   "cited": [
+    "WMT p.6"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2522,
+    259
+   ],
+   "cost": 0.00034251,
+   "seconds": 7.46,
+   "problems": []
+  },
+  {
+   "id": 7,
+   "type": "lookup",
+   "question": "What percentage of The Coca-Cola Company's worldwide unit case volume did Trademark Coca-Cola account for in 2025?",
+   "answer": "Trademark Coca-Cola accounted for **47%** of The Coca-Cola Company’s worldwide unit case volume in 2025. [KO-2025-7-2]",
+   "refused": false,
+   "cited": [
+    "KO p.5"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2817,
+    150
+   ],
+   "cost": 0.000340785,
+   "seconds": 3.84,
+   "problems": []
+  },
+  {
+   "id": 8,
+   "type": "lookup",
+   "question": "What was Coca-Cola's net income attributable to shareowners in 2025?",
+   "answer": "Coca-Cola’s net income attributable to shareowners of The Coca-Cola Company in 2025 was **$13,107 million** [KO-2025-63-2].",
+   "refused": false,
+   "cited": [
+    "KO p.61"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3989,
+    155
+   ],
+   "cost": 0.000465345,
+   "seconds": 9.63,
+   "problems": []
+  },
+  {
+   "id": 9,
+   "type": "table",
+   "question": "What was the value of NVIDIA's finished goods inventory at January 25, 2026?",
+   "answer": "NVIDIA’s finished goods inventory was **$8,774 million** at January 25, 2026. [NVDA-2026-67-4]",
+   "refused": false,
+   "cited": [
+    "NVDA p.67"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3056,
+    134
+   ],
+   "cost": 0.00036108,
+   "seconds": 7.53,
+   "problems": []
+  },
+  {
+   "id": 10,
+   "type": "table",
+   "question": "What were Apple's net sales in Greater China in 2025?",
+   "answer": "Apple’s net sales in Greater China in 2025 were **$64,377 million** [AAPL-2026-27-3].",
+   "refused": false,
+   "cited": [
+    "AAPL p.25"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2963,
+    250
+   ],
+   "cost": 0.000386115,
+   "seconds": 2.13,
+   "problems": []
+  },
+  {
+   "id": 11,
+   "type": "unanswerable",
+   "question": "What was Tesla's total revenue in fiscal 2025?",
+   "answer": "NOT FOUND: The passages do not provide Tesla’s total revenue for fiscal 2025; Tesla is only mentioned as a company with internal SoC design teams [NVDA-2026-9-2].",
+   "refused": true,
+   "cited": [],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2802,
+    282
+   ],
+   "cost": 0.00037881,
+   "seconds": 7.21,
+   "problems": []
+  },
+  {
+   "id": 12,
+   "type": "unanswerable",
+   "question": "How many iPhone units did Apple sell in fiscal 2026?",
+   "answer": "NOT FOUND: The passages report iPhone net sales but do not state the number of iPhone units sold in fiscal 2026. [AAPL-2026-28-2]",
+   "refused": true,
+   "cited": [],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2354,
+    216
+   ],
+   "cost": 0.00031197,
+   "seconds": 2.97,
+   "problems": []
+  },
+  {
+   "id": 108,
+   "type": "known failure",
+   "question": "How big a stake does Microsoft own in the maker of ChatGPT?",
+   "answer": "Microsoft holds an **approximate 25% interest in OpenAI on an as-converted basis**, accounted for under the equity method [MSFT-2026-60-1].",
+   "refused": false,
+   "cited": [
+    "MSFT p.60"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3166,
+    211
+   ],
+   "cost": 0.00039573,
+   "seconds": 2.27
+  },
+  {
+   "id": 201,
+   "type": "exact",
+   "question": "How many shareholders of record did Apple have as of October 23, 2026?",
+   "answer": "Apple had **21,458 shareholders of record** as of October 23, 2026. [AAPL-2026-24-1]",
+   "refused": false,
+   "cited": [
+    "AAPL p.22"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2622,
+    109
+   ],
+   "cost": 0.00030801,
+   "seconds": 12.26
+  },
+  {
+   "id": 202,
+   "type": "exact",
+   "question": "What were Apple's gross unrecognized tax benefits as of September 26, 2026?",
+   "answer": "Apple’s gross unrecognized tax benefits were **$22.5 billion** as of September 26, 2026. [AAPL-2026-48-3]",
+   "refused": false,
+   "cited": [
+    "AAPL p.46"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    1866,
+    257
+   ],
+   "cost": 0.00027303,
+   "seconds": 3.63
+  },
+  {
+   "id": 203,
+   "type": "everyday",
+   "question": "How many people work at Apple?",
+   "answer": "As of September 26, 2026, Apple had approximately 167,000 full-time equivalent employees. [AAPL-2026-7-1]",
+   "refused": false,
+   "cited": [
+    "AAPL p.5"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2023,
+    164
+   ],
+   "cost": 0.000261615,
+   "seconds": 1.59
+  },
+  {
+   "id": 204,
+   "type": "everyday",
+   "question": "What is Apple's court fight with the maker of Fortnite about?",
+   "answer": "Apple’s court fight with Epic Games concerns alleged federal and state antitrust violations and violations of California’s unfair competition law arising from Apple’s operation of the App Store. [AAPL-2026-23-1][AAPL-2026-23-2] At issue are Apple’s App Review Guidelines and its ability to restrict or charge commissions on purchases made through external links outside its in-app purchase system; the Ninth Circuit upheld the 2025 injunction in part but allowed Apple to require parity in link size, form and placement and to charge some commission on link-out purchases, while the Supreme Court agreed to review the applicable legal standard for civil contempt. [AAPL-2026-23-2][AAPL-2026-23-3]",
+   "refused": false,
+   "cited": [
+    "AAPL p.21",
+    "AAPL p.21",
+    "AAPL p.21"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3391,
+    897
+   ],
+   "cost": 0.000625155,
+   "seconds": 6.28
+  },
+  {
+   "id": 205,
+   "type": "exact",
+   "question": "What was the total purchase price of Activision Blizzard?",
+   "answer": "Microsoft completed its acquisition of Activision Blizzard on October 13, 2023, for a total purchase price of **$75.4 billion**, consisting primarily of cash. [MSFT-2026-69-7]",
+   "refused": false,
+   "cited": [
+    "MSFT p.69"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3870,
+    258
+   ],
+   "cost": 0.00048375,
+   "seconds": 2.06
+  },
+  {
+   "id": 206,
+   "type": "exact",
+   "question": "What cash dividends declared per common share did Microsoft report for fiscal year 2026?",
+   "answer": "Microsoft reported cash dividends declared per common share of **$3.64** for fiscal year 2026, ended June 30, 2026. [MSFT-2026-54-2]",
+   "refused": false,
+   "cited": [
+    "MSFT p.54"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2695,
+    252
+   ],
+   "cost": 0.000358575,
+   "seconds": 1.87
+  },
+  {
+   "id": 207,
+   "type": "everyday",
+   "question": "How quickly did Microsoft's main cloud platform grow in fiscal 2026?",
+   "answer": "Microsoft’s main cloud platform, **Azure and other cloud services, grew 41%** in fiscal year 2026 compared with fiscal year 2025, driven by demand across the platform and continued growth across all workloads. [MSFT-2026-39-1]",
+   "refused": false,
+   "cited": [
+    "MSFT p.39"
+   ],
+   "warnings": [
+    "the number 2025, is not in the cited sources"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3132,
+    260
+   ],
+   "cost": 0.00040686,
+   "seconds": 5.22
+  },
+  {
+   "id": 208,
+   "type": "everyday",
+   "question": "By when does Microsoft want to take more greenhouse gas out of the air than it puts in?",
+   "answer": "Microsoft aims to become carbon negative—removing more greenhouse gas than it emits—by **2030** [MSFT-2026-5-1].",
+   "refused": false,
+   "cited": [
+    "MSFT p.5"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2840,
+    214
+   ],
+   "cost": 0.0003624,
+   "seconds": 2.73
+  },
+  {
+   "id": 209,
+   "type": "exact",
+   "question": "How much additional share repurchase authorization did NVIDIA's Board of Directors approve on August 26, 2025?",
+   "answer": "On August 26, 2025, NVIDIA’s Board of Directors approved an additional **$60.0 billion** in share repurchase authorization, without expiration. [NVDA-2026-76-4]",
+   "refused": false,
+   "cited": [
+    "NVDA p.76"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3224,
+    137
+   ],
+   "cost": 0.00037962,
+   "seconds": 1.94
+  },
+  {
+   "id": 210,
+   "type": "exact",
+   "question": "Between which fiscal years do NVIDIA's operating leases for offices and data centers expire?",
+   "answer": "NVIDIA’s operating leases for offices and data centers expire between fiscal years **2027 and 2041**. [NVDA-2026-79-5]",
+   "refused": false,
+   "cited": [
+    "NVDA p.79"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2210,
+    152
+   ],
+   "cost": 0.00027765,
+   "seconds": 1.88
+  },
+  {
+   "id": 211,
+   "type": "everyday",
+   "question": "How many staff does NVIDIA have, and in how many nations?",
+   "answer": "As of the end of fiscal year 2026, NVIDIA had approximately **42,000 employees in 38 countries**. [NVDA-2026-11-2]",
+   "refused": false,
+   "cited": [
+    "NVDA p.11"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2638,
+    248
+   ],
+   "cost": 0.00035139,
+   "seconds": 1.89
+  },
+  {
+   "id": 212,
+   "type": "everyday",
+   "question": "Which rival chip makers does NVIDIA name?",
+   "answer": "NVIDIA names **Advanced Micro Devices, Inc. (AMD), Huawei Technologies Co. Ltd. (Huawei), and Intel Corporation (Intel)** as rivals offering GPUs, custom chips, and other accelerated computing solutions, including AI solutions. [NVDA-2026-9-1]",
+   "refused": false,
+   "cited": [
+    "NVDA p.9"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2267,
+    323
+   ],
+   "cost": 0.000334935,
+   "seconds": 2.26
+  },
+  {
+   "id": 213,
+   "type": "exact",
+   "question": "How many clubs does Sam's Club U.S. operate, and in how many states?",
+   "answer": "Sam’s Club U.S. operates **601 clubs in 44 states** in the U.S. and Puerto Rico. [WMT-2026-8-2]",
+   "refused": false,
+   "cited": [
+    "WMT p.8"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2717,
+    333
+   ],
+   "cost": 0.000385185,
+   "seconds": 2.44
+  },
+  {
+   "id": 214,
+   "type": "exact",
+   "question": "What net consideration did Walmart pay for the acquisition of VIZIO?",
+   "answer": "Walmart paid **$1.9 billion** in net consideration for the acquisition of VIZIO. [WMT-2026-42-6]",
+   "refused": false,
+   "cited": [
+    "WMT p.42"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2296,
+    193
+   ],
+   "cost": 0.00029898,
+   "seconds": 1.78
+  },
+  {
+   "id": 215,
+   "type": "everyday",
+   "question": "What perks do people get for paying for Walmart's yearly shopping plan?",
+   "answer": "For Sam’s Club U.S., both the Club membership ($50 annual fee) and Plus membership ($110 annual fee) include a spouse/household card at no additional cost, and members can earn Sam’s Cash rewards on qualifying purchases to redeem for cash, use for purchases, or pay membership fees [WMT-2026-8-2]. Club members get free curbside pickup, while Plus members also receive free delivery-from-club, free shipping on orders of $50 or greater, exclusive discounts and convenience offers, and the ability to shop before regular shopping hours [WMT-2026-8-2].",
+   "refused": false,
+   "cited": [
+    "WMT p.8"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2580,
+    805
+   ],
+   "cost": 0.0005124,
+   "seconds": 4.19
+  },
+  {
+   "id": 216,
+   "type": "everyday",
+   "question": "How much did Walmart sell outside America in fiscal 2026?",
+   "answer": "Walmart International—the segment comprising operations outside the U.S.—had net sales of **$130.4 billion** for fiscal 2026 [WMT-2026-7-4][WMT-2026-76-4].",
+   "refused": false,
+   "cited": [
+    "WMT p.7",
+    "WMT p.76"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2173,
+    514
+   ],
+   "cost": 0.000382365,
+   "seconds": 3.43
+  },
+  {
+   "id": 217,
+   "type": "exact",
+   "question": "What was the final milestone payment for fairlife?",
+   "answer": "The final milestone payment for fairlife was **$6.2 billion**. [KO-2025-57-3] Of this amount, **$6.1 billion** was included in 2025 operating activities and **$104 million** in the 2025 cash outflow for other financing activities. [KO-2025-55-1] [KO-2025-57-3]",
+   "refused": false,
+   "cited": [
+    "KO p.55",
+    "KO p.53"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    2441,
+    490
+   ],
+   "cost": 0.000403305,
+   "seconds": 3.8
+  },
+  {
+   "id": 218,
+   "type": "exact",
+   "question": "What are The Coca-Cola Company's five largest independent bottling partners?",
+   "answer": "NOT FOUND: The passages refer to Coca-Cola’s five largest independent bottling partners by 2025 unit case volume but omit the complete list; only Swire Coca-Cola Limited is named, without identifying the other four [KO-2025-7-2][KO-2025-7-4].",
+   "refused": true,
+   "cited": [],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3231,
+    312
+   ],
+   "cost": 0.000432855,
+   "seconds": 2.94
+  },
+  {
+   "id": 219,
+   "type": "everyday",
+   "question": "Which coffee shop chain does Coca-Cola own?",
+   "answer": "Coca-Cola owns **Costa**, listed among its water, sports, coffee and tea brands; the filing also refers to “Costa retail stores.” [KO-2025-6-3] [KO-2025-30-2]",
+   "refused": false,
+   "cited": [
+    "KO p.4",
+    "KO p.28"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3145,
+    349
+   ],
+   "cost": 0.000434925,
+   "seconds": 7.04
+  },
+  {
+   "id": 220,
+   "type": "everyday",
+   "question": "How many times a day do people around the world have one of Coca-Cola's drinks?",
+   "answer": "People worldwide consume Coca-Cola trademark beverages at a rate of **2.2 billion servings each day**, out of an estimated 65 billion servings of all beverages consumed daily. [KO-2025-7-1] [KO-2025-4-2]",
+   "refused": false,
+   "cited": [
+    "KO p.5",
+    "KO p.2"
+   ],
+   "warnings": [],
+   "model": "mistralai/mistral-5-flash",
+   "provider": "Mistral",
+   "tokens": [
+    3220,
+    345
+   ],
+   "cost": 0.0004416,
+   "seconds": 2.77
+  }
+ ],
+ "spent": 0.01218825
+}

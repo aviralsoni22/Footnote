@@ -1,0 +1,75 @@
+{
+ "date": "2026-12-23T23:15:51",
+ "server": "Qdrant 1.21.0",
+ "passages": 50000,
+ "synthetic": true,
+ "noise": 0.6,
+ "ways": {
+  "exact scan": {
+   "recall_10": 1.0,
+   "recall_50": 1.0,
+   "p50_ms": 87.8,
+   "p95_ms": 114.6
+  },
+  "HNSW": {
+   "recall_10": 0.99,
+   "recall_50": 0.9854,
+   "p50_ms": 9.9,
+   "p95_ms": 23.0,
+   "points": 50000,
+   "indexed_vectors_count": 100000,
+   "segments": 2,
+   "memory_mb": 108,
+   "file_cache_mb": 892,
+   "disk_mb": 956
+  },
+  "HNSW with int8, re-scored": {
+   "recall_10": 1.0,
+   "recall_50": 0.9996,
+   "p50_ms": 9.8,
+   "p95_ms": 109.1,
+   "points": 50000,
+   "indexed_vectors_count": 100000,
+   "segments": 2,
+   "memory_mb": 374,
+   "file_cache_mb": 282,
+   "disk_mb": 1151
+  }
+ },
+ "before": {
+  "memory_mb": 49,
+  "file_cache_mb": 50,
+  "disk_mb": 1
+ },
+ "upload_seconds": 117.8,
+ "then_indexing_seconds": 50.4,
+ "whole_search": {
+  "all companies": {
+   "same_ids": 0.5525,
+   "same_texts": 0.9875,
+   "files": {
+    "p50_ms": 143.5,
+    "p95_ms": 197.0
+   },
+   "qdrant": {
+    "p50_ms": 43.3,
+    "p95_ms": 66.1
+   }
+  },
+  "one company named": {
+   "same_ids": 0.99,
+   "same_texts": 1.0,
+   "files": {
+    "p50_ms": 153.8,
+    "p95_ms": 231.7
+   },
+   "qdrant": {
+    "p50_ms": 35.1,
+    "p95_ms": 78.6
+   }
+  }
+ },
+ "private_passages_leaked": 0,
+ "files_memory_mb": 781,
+ "int8_rebuild_seconds": 26.3
+}

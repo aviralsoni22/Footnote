@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from app.llm import LLMError, Reply, ask_model
 from app.search import SearchIndex, load_index
+from app.store import StoreError
 
 NOT_FOUND = "NOT FOUND"
 CITATION = re.compile(r"\[([A-Z.]+-\d{4}-\d+-\d+(?:\s*[,;]\s*[A-Z.]+-\d{4}-\d+-\d+)*)\]")
@@ -69,8 +70,8 @@ def check_answer(text: str, chunks: list[dict]) -> tuple[list[dict], list[str]]:
     return sources, warnings
 
 
-def answer_question(question: str, index: SearchIndex, ask=ask_model, limit: int = 8) -> Answer:
-    chunks = index.search(question, limit)
+def answer_question(question: str, index: SearchIndex, ask=ask_model) -> Answer:
+    chunks = index.search(question)
     reply = ask(INSTRUCTIONS, make_message(question, chunks))
     if reply.text.startswith(NOT_FOUND):
         return Answer(reply, True, [], [])
@@ -106,7 +107,7 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         print(show(answer_question(sys.argv[1], load_index())))
-    except (LLMError, FileNotFoundError) as error:
+    except (LLMError, StoreError, FileNotFoundError) as error:
         print(f"Error: {error}")
         return 1
     return 0

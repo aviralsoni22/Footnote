@@ -22,7 +22,7 @@ CHUNK = {
     "text": "Acme Inc. fiscal year 2026 (In millions)\n| Revenue | $1,234 | 5.5% |",
 }
 OTHER = CHUNK | {"id": "ACME-2026-40-1", "text": "Costs were 777"}
-INDEX = SimpleNamespace(search=lambda question, limit: [CHUNK, OTHER])
+INDEX = SimpleNamespace(search=lambda question: [CHUNK, OTHER])
 QUESTION = {
     "id": 1,
     "type": "lookup",
