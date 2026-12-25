@@ -1,0 +1,21 @@
+{
+  "office": "Demo office",
+  "shared_with": "Everyone",
+  "roles": [
+    {"name": "Employee", "may_manage_reports": false},
+    {"name": "Report manager", "may_manage_reports": true},
+    {"name": "Admin", "may_manage_reports": true}
+  ],
+  "people": [
+    {"username": "employee", "role": "Employee", "groups": ["Everyone"]},
+    {"username": "manager", "role": "Report manager", "groups": ["Everyone", "Finance"]},
+    {"username": "admin", "role": "Admin", "groups": ["Everyone", "Finance", "Leadership"]}
+  ],
+  "examples": [
+    {"code": "AAPL", "period": "2026", "title": "Apple's operating margin", "several_steps": true, "question": "By how many percentage points did Apple's operating margin change from fiscal 2024 to fiscal 2026?"},
+    {"code": "MSFT", "period": "2026", "title": "Microsoft's ChatGPT stake", "several_steps": false, "question": "How big a stake does Microsoft own in OpenAI, the maker of ChatGPT?"},
+    {"code": "AAPL", "period": "2026", "title": "iPhones sold", "several_steps": false, "question": "How many iPhone units did Apple sell in fiscal 2026?"},
+    {"code": "MARKETING.BUDGET", "period": "2027", "title": "Marketing budget", "several_steps": false, "question": "What is the marketing budget for 2027?"},
+    {"code": "SALARY.REVIEW", "period": "2027", "title": "Average raise", "several_steps": false, "question": "What is the average raise in the 2027 salary review?"}
+  ]
+}

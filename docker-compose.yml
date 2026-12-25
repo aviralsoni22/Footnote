@@ -1,20 +1,22 @@
-# The vector database. Start: docker compose up -d    Stop: docker compose down (keeps the data)
+# The database. Start: docker compose up -d    Stop: docker compose down (keeps the data)
 services:
-  qdrant:
-    image: qdrant/qdrant:v1.21.0
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg18
     ports:
-      - "127.0.0.1:6333:6333" # only this computer can reach it, so it needs no key
+      - "127.0.0.1:5433:5432" # only this computer can reach it, so it needs no password
     environment:
-      QDRANT__TELEMETRY_DISABLED: "true"
+      POSTGRES_USER: footnote_owner
+      POSTGRES_DB: footnote
+      POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
-      - qdrant:/qdrant/storage
+      - postgres:/var/lib/postgresql
     mem_limit: 4g
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333"]
+      test: ["CMD", "pg_isready", "-U", "footnote_owner", "-d", "footnote"]
       interval: 10s
       timeout: 3s
       retries: 5
 
 volumes:
-  qdrant:
+  postgres:

@@ -1,0 +1,6 @@
+# Everything stays out, except what is named here.
+*
+!app
+!pyproject.toml
+!uv.lock
+**/__pycache__

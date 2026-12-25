@@ -1,22 +1,22 @@
 """The tools the agent may use: search, read a main statement, and calculate.
 
-They only read. Whose filings may be seen is fixed by the search object they are given, so the model
-cannot choose it. A tool's reply is text for the model, with filing text marked as quoted data.
+They only read. Whose reports may be seen is fixed by the search object they are given, so the model
+cannot choose it. A tool's reply is text for the model, with report text marked as quoted data.
 """
 
 from app.ask import quoted
 from app.calculator import OPERATIONS, CalculationError, Result, calculate
-from app.chunks import STATEMENTS
-from app.search import COMPANY_PLACES, Passages
+from app.rules import STATEMENTS
+from app.search import SUBJECT_PLACES, Passages
 
 TOOLS = {  # name: (what it does, what it needs)
     "search": (
-        "find passages in one company's filing",
-        {"company": "name or ticker", "query": "what to look for, in a few words"},
+        "find passages in the reports on one subject, such as a company or a department",
+        {"subject": "its name or code, as listed", "query": "what to look for, in a few words"},
     ),
     "statement": (
-        "read a whole main financial statement",
-        {"company": "name or ticker", "which": " or ".join(STATEMENTS)},
+        "read a whole main financial statement, if the report has them",
+        {"subject": "its name or code", "which": " or ".join(STATEMENTS)},
     ),
     "calculate": (
         "do one calculation. The result gets an id, such as R1, for use in later calculations",
@@ -32,7 +32,8 @@ class ToolError(Exception):
 class Tools:
     """One question's use of the tools. Remembers what was read and worked out."""
 
-    def __init__(self, index: Passages):
+    def __init__(self, index: Passages, question: str = ""):
+        self.question = question  # the years it names decide which reports are read
         self.index = index
         self.chunks: dict[str, dict] = {}
         self.results: dict[str, Result] = {}
@@ -45,28 +46,28 @@ class Tools:
             raise ToolError(f"{name} needs exactly these: {', '.join(needed)}")
         return getattr(self, name)(**given)
 
-    def company(self, name: str) -> str:
+    def subject(self, name: str) -> str:
         name = str(name)
-        found = self.index.tickers_named_in(name) or self.index.tickers_named_in(name.upper())
+        found = self.index.codes_named_in(name) or self.index.codes_named_in(name.upper())
         if len(found) != 1:
-            raise ToolError(f"no single company with a loaded filing matches '{name[:60]}'")
+            raise ToolError(f"no single subject of a loaded report matches '{name[:60]}'")
         return found.pop()
 
-    def search(self, company: str, query: str) -> str:
-        ticker = self.company(company)
+    def search(self, subject: str, query: str) -> str:
+        code = self.subject(subject)
         if not isinstance(query, str) or not query.strip():
             raise ToolError("search needs a query in words")
-        found = self.index.search(query[:300], COMPANY_PLACES, tickers={ticker})
+        years = self.index.years_to_use(code, self.question)
+        found = self.index.search(query[:300], SUBJECT_PLACES, codes={code}, years=years or None)
         return self.show(found) or "Nothing found."
 
-    def statement(self, company: str, which: str) -> str:
-        ticker = self.company(company)
+    def statement(self, subject: str, which: str) -> str:
+        code = self.subject(subject)
         if not isinstance(which, str) or which not in STATEMENTS:
             raise ToolError(f"which must be {' or '.join(STATEMENTS)}")
-        found = [c for c in self.index.statements(ticker) if c["statement"] == which]
-        newest = max((chunk["fiscal_year"] for chunk in found), default=None)
-        found = [chunk for chunk in found if chunk["fiscal_year"] == newest]
-        return self.show(found) or f"No {which} was recognised for {ticker}. Use search instead."
+        years = self.index.years_to_use(code, self.question)
+        found = [c for c in self.index.statements_for(code, years) if c["statement"] == which]
+        return self.show(found) or f"No {which} was recognised for {code}. Use search instead."
 
     def calculate(self, operation: str, figures: list[dict]) -> str:
         try:

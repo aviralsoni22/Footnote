@@ -21,7 +21,7 @@ from app.chunks import count_tokens
 from app.config import DATA, get_settings
 from app.evaluate import EVALS, grade, read_questions, right_page
 from app.explainer import write_facts
-from app.llm import MAX_REPLY_TOKENS, LLMError, ask_model
+from app.llm import LLMError, ask_model
 from app.search import build_index, load_chunks, load_index, split_pieces
 
 RESULTS = EVALS / "results"
@@ -38,7 +38,10 @@ class Budget:
 
 
 def live_prices() -> dict[str, dict]:
-    """Prices and input limits from OpenRouter's public lists. No key is sent."""
+    """Prices and input limits from OpenRouter's public lists. No key is sent.
+
+    Companies that keep nothing can cost more, so with that rule their highest price counts.
+    """
     base, found = get_settings().llm_base_url, {}
     for path in ("/models", "/embeddings/models"):
         for model in httpx.get(base + path, timeout=30).raise_for_status().json()["data"]:
@@ -47,6 +50,12 @@ def live_prices() -> dict[str, dict]:
                 "output": float(model["pricing"]["completion"]),
                 "context": model["context_length"],
             }
+    if get_settings().private_providers_only:
+        private = httpx.get(f"{base}/endpoints/zdr", timeout=30).raise_for_status().json()["data"]
+        for route in private:
+            for ours, theirs in (("input", "prompt"), ("output", "completion")):
+                if price := found.get(route["model_id"]):
+                    price[ours] = max(price[ours], float(route["pricing"][theirs]))
     return found
 
 
@@ -138,7 +147,7 @@ def compare_answer_models(models, index, questions, prices, budget) -> list[dict
     results = []
     for name in models:
         price, answers = prices[name], []
-        worst = price["input"] * PROMPT_TOKENS + price["output"] * MAX_REPLY_TOKENS
+        worst = price["input"] * PROMPT_TOKENS + price["output"] * get_settings().llm_reply_tokens
         row = {"model": name, "price_in_out": [price["input"] * 1e6, price["output"] * 1e6]}
         for question in questions:
             if not budget.allows(worst):
@@ -162,7 +171,7 @@ def compare_answer_models(models, index, questions, prices, budget) -> list[dict
                     "expected_pages": question["pages"],
                     "answer": reply.text,
                     "refused": answer.refused,
-                    "cited": [f"{c['ticker']} p.{c['printed_page']}" for c in answer.sources],
+                    "cited": [f"{c['code']} p.{c['printed_page']}" for c in answer.sources],
                     "warnings": answer.warnings,
                     "problems": grade(question, answer),
                     "model": reply.model,

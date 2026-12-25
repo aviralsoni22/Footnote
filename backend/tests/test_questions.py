@@ -1,4 +1,4 @@
-"""Check that the newer question sets match the filings they were written from."""
+"""Check that the newer question sets match the reports they were written from."""
 
 import json
 import re
@@ -19,18 +19,18 @@ def test_questions_are_complete():
         assert bool(question["evidence"]) == answerable
 
 
-def test_evidence_is_in_the_filings():
+def test_evidence_is_in_the_reports():
     path = search.INDEX / "chunks.json"
     if not path.exists():
         pytest.skip("no index on this computer")
     chunks = json.loads(path.read_text(encoding="utf-8"))
     for question in QUESTIONS:
         for evidence in question["evidence"]:
-            ticker, page, quote = re.fullmatch(r"(\w+) p\.(\d+): (.+)", evidence).groups()
+            code, page, quote = re.fullmatch(r"(\w+) p\.(\d+): (.+)", evidence).groups()
             pages = question["pages"]
-            assert int(page) in (pages[ticker] if isinstance(pages, dict) else pages)
+            assert int(page) in (pages[code] if isinstance(pages, dict) else pages)
             assert any(
                 quote in chunk["text"]
                 for chunk in chunks
-                if (chunk["ticker"], chunk["printed_page"]) == (ticker, int(page))
+                if (chunk["code"], chunk["printed_page"]) == (code, int(page))
             ), question["id"]

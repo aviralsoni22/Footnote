@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { coverOf } from './cover.ts';
+import { niceName, splitCitations, splitFigures, splitLead, splitPage } from './text.ts';
+
+const source = (id: string, page_index: number) => ({
+  id, page_index, report_id: 1, subject: 'Acme', period: '2026', report_type: '10-K',
+  printed_page: page_index, figures: [],
+});
+
+const answer = (text: string) => ({
+  text, refused: false, warnings: [], proved: [], cost: 0,
+  sources: [source('ACME-2026-3-1', 3), source('ACME-2026-3-2', 3), source('KO-2025A-4-1', 4)],
+  worked_out: [{ id: 'R1', formula: '', notes: [], sources: ['ACME-2026-3-1', 'KO-2025A-4-1'] }],
+});
+
+const pagesOf = (text: string) =>
+  splitCitations(answer(text)).map((part) => 'text' in part ? part.text : part.sources.map((s) => s.page_index));
+
+test('citations become pages, one for each page', () => {
+  assert.deepEqual(pagesOf('Up 5% [R1].'), ['Up 5%', [3, 4], '.']);
+  assert.deepEqual(pagesOf('Up [ACME-2026-3-1, ACME-2026-3-2; KO-2025A-4-1]'), ['Up', [3, 4], '']);
+  assert.deepEqual(pagesOf('Up [MADE-2026-9-9].'), ['Up', [], '.']);
+  assert.deepEqual(pagesOf('NOT FOUND: **no** [sic] [2026] unit count.'), ['no [sic] [2026] unit count.']);
+});
+
+test('reports of any kind can be cited', () => {
+  const cited = { ...answer('Up [KAWA.SÖHNE-2026Q2-4-1].'), sources: [source('KAWA.SÖHNE-2026Q2-4-1', 4)] };
+  assert.equal(splitCitations(cited).length, 3);
+});
+
+test('only whole figures are highlighted', () => {
+  assert.deepEqual(splitFigures('5,200, 15,200 and 5,200.5', ['5,200']), ['', '5,200', ', 15,200 and 5,200.5']);
+  assert.deepEqual(splitFigures('$4.5%.', ['4.5']), ['', '$4.5%', '.']);
+  assert.deepEqual(splitFigures('Marge 12,5 %', ['12,5']), ['Marge ', '12,5 %', '']);
+  assert.deepEqual(splitFigures('none', []), ['none']);
+});
+
+test('a page is split into text and tables', () => {
+  assert.deepEqual(splitPage('Title\n|  | 2026 |\n| --- | --- |\n| Sales | $5 |\nAfter'), [
+    { text: 'Title' }, { rows: [['', '2026'], ['Sales', '$5']] }, { text: 'After' },
+  ]);
+});
+
+test('names in capitals are made readable', () => {
+  assert.equal(niceName('COCA COLA CO'), 'Coca Cola Co');
+  assert.equal(niceName('Apple Inc.'), 'Apple Inc.');
+  assert.equal(niceName('ÉNERGIE ÅRE'), 'Énergie Åre');
+});
+
+test('only a long answer is cut after its first sentence', () => {
+  const first = 'Sales of Acme Inc. Services were $5.2 million in 2026 [ACME-2026-3-1].';
+  assert.deepEqual(splitLead(first), [first, '']);
+  assert.deepEqual(splitLead(`${first} ${'More. '.repeat(40)}`)[0], first);
+  assert.deepEqual(splitLead('These are the figures that were asked for, by year:\n- 2026: 5\n- 2025: 4'), [
+    'These are the figures that were asked for, by year:', '- 2026: 5\n- 2025: 4',
+  ]);
+});
+
+test('a report keeps its cover', () => {
+  assert.equal(coverOf(7), coverOf(7));
+  for (let id = 1; id < 50; id++) assert.match(coverOf(id), /^colour[0-6] pattern[0-5]$/);
+});

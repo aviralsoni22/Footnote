@@ -1,6 +1,6 @@
-"""Answer a question from the filings, with sources.
+"""Answer a question from the reports, with sources.
 
-Usage, from the backend folder:  uv run python -m app.ask "What was Apple's net income in 2026?"
+Usage, from the backend folder:  uv run python -m app.ask "your question"
 """
 
 import re
@@ -8,14 +8,17 @@ import sys
 from dataclasses import dataclass, field, replace
 
 from app.calculator import CalculationError, Result, calculate, plain, read_request, rounded
-from app.llm import LLMError, Reply, ask_model
-from app.search import SearchIndex, load_index
-from app.store import StoreError
+from app.database import StoreError, open_reports
+from app.llm import LLMError, NoReply, Reply, ask_model
+from app.numbers import NUMBER, numbers_in
+from app.rules import REPORT_TYPES
+from app.search import Passages, QuestionError
 
 NOT_FOUND = "NOT FOUND"
-CITATION = re.compile(r"\[([A-Z.]+-\d{4}-\d+-\d+(?:\s*[,;]\s*[A-Z.]+-\d{4}-\d+-\d+)*)\]")
-NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
-INSTRUCTIONS = f"""You answer questions about company 10-K filings.
+PASSAGE_ID = r"[\w.]+-\d+\w*-\d+-\d+"  # as made in chunks.py
+CITATION = re.compile(rf"\[({PASSAGE_ID}(?:\s*[,;]\s*{PASSAGE_ID})*)\]")
+NO_ANSWER = "is missing"  # the warning when the model's reply was cut off
+INSTRUCTIONS = f"""You answer questions from the reports a person chose.
 
 Rules:
 - Use only the passages in the user's message. Do not use anything you remember.
@@ -24,7 +27,7 @@ Rules:
 like [ABCD-2020-12-3].
 - Copy figures exactly as printed, with their units, such as "1,234 million". \
 Never calculate, round or convert a figure yourself.
-- Check the company, the year and the column heading before you quote a figure.
+- Check the subject, the year and the column heading before you quote a figure.
 - If the passages do not contain the answer, reply with {NOT_FOUND}: and one short sentence on \
 what is missing. Do not guess.
 - Keep the answer to one to three sentences.
@@ -39,8 +42,8 @@ passage states, reply with nothing but JSON in this form, and code will do the m
 two years or more), difference (first minus second), share (first as a percentage of second, such \
 as a margin), ratio (first divided by second), sum, average.
 - value is copied exactly as printed, with any brackets. A figure in brackets is already negative, so \
-to take it away use sum, not difference. period is the one year the figure is for. \
-id is the passage it is printed in.
+to take it away use sum, not difference. unit is the currency and scale the passage gives, such as \
+€ millions. period is the one year the figure is for. id is the passage it is printed in.
 - Use one calculation for each result the question asks for.
 - If any figure is missing from the passages, reply with {NOT_FOUND}: as above."""
 
@@ -69,10 +72,6 @@ def cited_ids(text: str) -> list[str]:
     return list(dict.fromkeys(ids))
 
 
-def numbers_in(text: str) -> set[str]:
-    return {match.replace(",", "") for match in NUMBER.findall(text)}
-
-
 def check_answer(text: str, chunks: list[dict], worked_out="") -> tuple[list[dict], list[str]]:
     """Return the cited chunks, and a warning for anything the sources do not support.
 
@@ -84,17 +83,30 @@ def check_answer(text: str, chunks: list[dict], worked_out="") -> tuple[list[dic
     warnings = [f"cites {i}, which was not retrieved" for i in ids if i not in by_id]
     if not ids:
         warnings.append("gives no source")
-    supported = numbers_in(worked_out).union(*(numbers_in(chunk["text"]) for chunk in sources))
-    claims = re.sub(r"\b10-K\b", "", CITATION.sub("", text))
+    supported = numbers_in(worked_out)
+    printed = set()
+    for chunk in sources:
+        supported |= numbers_in(chunk["text"], chunk.get("decimal_mark", ""))
+        printed |= set(NUMBER.findall(chunk["text"]))
+    claims = CITATION.sub("", text)
+    for name in {chunk["report_type"] for chunk in chunks} | set(REPORT_TYPES):
+        claims = re.sub(rf"\b{re.escape(name)}\b", "", claims)  # its digits are not a figure
     for match in dict.fromkeys(NUMBER.findall(claims)):
-        if match.replace(",", "") not in supported:
-            warnings.append(f"the number {match} is not in the cited sources")
+        claimed = numbers_in(match)
+        if match not in printed and not (claimed and claimed <= supported):
+            warnings.append(f"gives {match}, which is not in the cited sources")
     return sources, warnings
 
 
-def answer_question(question: str, index: SearchIndex, ask=ask_model) -> Answer:
+def answer_question(question: str, index: Passages, ask=ask_model) -> Answer:
     chunks = index.passages(question)
-    reply = ask(INSTRUCTIONS, make_message(question, chunks))
+    try:
+        reply = ask(INSTRUCTIONS, make_message(question, chunks))
+    except NoReply as error:
+        if not error.reply:
+            raise
+        reply = replace(error.reply, text=str(error))
+        return Answer(reply, False, [], [NO_ANSWER], model_text=error.reply.text)
     return replace(read_reply(reply, chunks), model_text=reply.text)
 
 
@@ -160,9 +172,8 @@ def show(answer: Answer) -> str:
         lines.append("Sources:")
     for chunk in answer.sources:
         where = page_of(chunk)
-        year = f"fiscal year {chunk['fiscal_year']} 10-K"
-        section = chunk["section"] or "front pages"
-        lines.append(f"  [{chunk['id']}] {chunk['company']}, {year}, {section}, {where}")
+        about = (chunk["subject"], chunk["report_type"], chunk["period"], chunk["section"], where)
+        lines.append(f"  [{chunk['id']}] {', '.join(filter(None, about))}")
     cost = "unknown" if reply.cost is None else f"${reply.cost:.6f}"
     lines.append(
         f"Model: {reply.model} | tokens: {reply.input_tokens} in, {reply.output_tokens} out | "
@@ -177,8 +188,8 @@ def main() -> int:
         return 1
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        print(show(answer_question(sys.argv[1], load_index())))
-    except (LLMError, StoreError, FileNotFoundError) as error:
+        print(show(answer_question(sys.argv[1], open_reports())))
+    except (LLMError, StoreError, QuestionError, FileNotFoundError) as error:
         print(f"Error: {error}")
         return 1
     return 0

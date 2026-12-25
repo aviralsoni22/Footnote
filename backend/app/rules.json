@@ -1,0 +1,75 @@
+{
+  "about": "What the app knows about kinds of report and about language. Add to it here: the code names none of it. A report of a type that is not listed still loads and can be searched.",
+
+  "report_types": {
+    "10-K":   {"period_name": "fiscal year", "id_mark": "", "sections": "item", "has_other_names": true, "needs_page_numbers": true,
+               "needs": ["balance sheet", "income statement", "cash flow statement"]},
+    "10-K/A": {"period_name": "fiscal year", "id_mark": "A", "sections": "item", "has_other_names": true, "label": "corrected report (10-K/A)"},
+    "10-Q":   {"period_name": "fiscal period", "id_mark": "", "has_other_names": true},
+    "10-Q/A": {"period_name": "fiscal period", "id_mark": "A", "has_other_names": true, "label": "corrected report (10-Q/A)"},
+    "Report": {"period_name": "period", "id_mark": ""}
+  },
+  "unknown_type": "Report",
+
+  "facts": {
+    "subject":     ["dei:EntityRegistrantName", "ifrs-full:NameOfReportingEntityOrOtherMeansOfIdentification"],
+    "code":        ["dei:TradingSymbol"],
+    "report_type": ["dei:DocumentType"],
+    "year":        ["dei:DocumentFiscalYearFocus"],
+    "part":        ["dei:DocumentFiscalPeriodFocus"]
+  },
+  "whole_year": "FY",
+
+  "sections": {
+    "item": {
+      "name": "Item",
+      "heading": "item\\s+(\\d{1,2})([abc]?)\\.\\s*[A-Z\\[]",
+      "before_first": "front pages",
+      "running_header": "table of contents|part [iv]+|item \\d+[abc]?(, \\d+[abc]?)*"
+    }
+  },
+
+  "statements": {
+    "balance sheet": {
+      "title": "(?:consolidated )?balance sheets?",
+      "tags": [["Assets"], ["LiabilitiesAndStockholdersEquity", "EquityAndLiabilities"]]
+    },
+    "income statement": {
+      "title": "(?:consolidated )?(?:income statements?|statements? of (?:income|operations|earnings))",
+      "tags": [["NetIncomeLoss", "ProfitLoss"], ["EarningsPerShare*", "BasicEarningsLossPerShare*"]]
+    },
+    "cash flow statement": {
+      "title": "(?:consolidated )?(?:cash flows? statements?|statements? of cash flows?)",
+      "tags": [
+        ["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"],
+        ["NetCashProvidedByUsedInInvestingActivities", "CashFlowsFromUsedInInvestingActivities"]
+      ],
+      "paid_out_rows": "^(?!.*\\b(?:proceeds|net cash|received|income|loss)\\b).*\\b(?:payments?|purchases?|repurchased?|repurchases|additions to|dividends|repayments?)\\b"
+    }
+  },
+
+  "scales": {
+    "thousand": {"size": 1000,          "short": ["k"]},
+    "lakh":     {"size": 100000,        "short": []},
+    "million":  {"size": 1000000,       "short": ["m", "mn", "mio"]},
+    "crore":    {"size": 10000000,      "short": ["cr"]},
+    "billion":  {"size": 1000000000,    "short": ["bn"]},
+    "trillion": {"size": 1000000000000, "short": ["tn"]}
+  },
+  "currencies": {
+    "$": ["usd", "dollar", "dollars"],
+    "€": ["eur", "euro", "euros"],
+    "£": ["gbp", "pound", "pounds"],
+    "¥": ["jpy", "yen"],
+    "₹": ["inr", "rupee", "rupees"],
+    "₩": ["krw", "won"],
+    "CNY": ["cny", "rmb", "yuan"],
+    "CHF": ["chf"], "SEK": ["sek"], "NOK": ["nok"], "DKK": ["dkk"], "PLN": ["pln"], "CZK": ["czk"],
+    "CAD": ["cad"], "AUD": ["aud"], "NZD": ["nzd"], "SGD": ["sgd"], "HKD": ["hkd"],
+    "BRL": ["brl"], "MXN": ["mxn"], "ZAR": ["zar"], "AED": ["aed"], "SAR": ["sar"], "TRY": ["try"]
+  },
+
+  "name_endings": ["inc", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "llc", "gmbh", "ag", "sa", "nv", "asa", "ab", "oyj", "spa"],
+  "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sept", "Sep", "Oct", "Nov", "Dec"],
+  "common_words": "a an and are as at be by did do does for from had has have how in is it its many much of on or s that the their this to was were what when which who will with"
+}

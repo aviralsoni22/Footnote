@@ -13,12 +13,13 @@ from datetime import datetime
 from functools import cache, partial
 
 from app.agent import TRACES, run_agent
-from app.ask import answer_question, numbers_in
-from app.config import DATA
+from app.ask import answer_question
+from app.config import DATA, get_settings
+from app.database import StoreError, open_reports
 from app.explainer import write_facts
 from app.llm import LLMError
-from app.search import MODES, PLACES, load_index
-from app.store import StoreError
+from app.numbers import NUMBER
+from app.search import MODES, PLACES, QuestionError
 
 EVALS = DATA.parent / "evals"
 QUESTIONS = EVALS / "questions_draft.jsonl"
@@ -40,9 +41,9 @@ def read_questions(path) -> list[dict]:
 
 def right_page(chunk: dict, question: dict) -> bool:
     pages = question["pages"]
-    if isinstance(pages, dict):  # a comparison lists pages for each company
-        return chunk["printed_page"] in pages.get(chunk["ticker"], [])
-    return chunk["ticker"] == question["ticker"] and chunk["printed_page"] in pages
+    if isinstance(pages, dict):  # a comparison lists pages for each subject
+        return chunk["printed_page"] in pages.get(chunk["code"], [])
+    return chunk["code"] == question["code"] and chunk["printed_page"] in pages
 
 
 def rank_of_right_page(index, question: dict, mode: str) -> int | None:
@@ -54,19 +55,19 @@ def rank_of_right_page(index, question: dict, mode: str) -> int | None:
 def grade(question: dict, answer) -> list[str]:
     """Return the problems with an answer. An empty list means it passed."""
     if question["type"] == "unanswerable":
-        return [] if answer.refused else ["answered a question the filings do not answer"]
+        return [] if answer.refused else ["answered a question the reports do not answer"]
     if answer.refused:
-        return ["refused a question the filings do answer"]
+        return ["refused a question the reports do answer"]
     problems = list(answer.warnings)
     expected = {value.replace(",", "") for value in question["expected"]}
     also_right = {value.replace(",", "") for value in question.get("accept", [])}
-    shown = numbers_in(answer.reply.text)
+    shown = {match.replace(",", "") for match in NUMBER.findall(answer.reply.text)}
     if not (expected <= shown or also_right & shown):
         problems.append(f"expected {', '.join(question['expected'])}")
     if question.get("says", "") not in answer.reply.text.lower():
         problems.append(f"expected it to say '{question['says']}'")
-    right = {chunk["ticker"] for chunk in answer.sources if right_page(chunk, question)}
-    needed = set(question["pages"]) if isinstance(question["pages"], dict) else {question["ticker"]}
+    right = {chunk["code"] for chunk in answer.sources if right_page(chunk, question)}
+    needed = set(question["pages"]) if isinstance(question["pages"], dict) else {question["code"]}
     if not needed <= right:
         problems.append(f"cited none of the right pages {question['pages']}")
     return problems
@@ -123,12 +124,14 @@ def run_answers(
                 "steps": getattr(answer, "steps", []),
                 "problems": problems,
                 "model": answer.reply.model,
+                "provider": answer.reply.provider,
+                "private_providers_only": get_settings().private_providers_only,
                 "tokens": [answer.reply.input_tokens, answer.reply.output_tokens],
                 "cost": answer.reply.cost,
                 "seconds": round(answer.reply.seconds, 2),
             }
         )
-        pages = [f"{c['ticker']} p.{c['printed_page']}" for c in answer.sources]
+        pages = [f"{c['code']} p.{c['printed_page']}" for c in answer.sources]
         print(f"\n{question['id']}. {question['question']}")
         print(f"   expected: {', '.join(question['expected']) or 'a refusal'}")
         print(f"   answer:   {answer.reply.text}")
@@ -151,7 +154,7 @@ def run_answers(
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        index = load_index()
+        index = open_reports()
         index.embed_question = cache(index.embed_question)  # pay for each question once
         for name, path in {"larger": LARGER, "heldout": HELDOUT, "steps": STEPS}.items():
             if f"--{name}" in sys.argv[1:]:
@@ -167,7 +170,7 @@ def main() -> int:
         for path in SEARCH_QUESTIONS:
             print(f"\n{path.name}")
             compare_search(index, read_questions(path))
-    except (LLMError, StoreError, FileNotFoundError) as error:
+    except (LLMError, StoreError, QuestionError, FileNotFoundError) as error:
         print(f"Error: {error}")
         return 1
     if "--answers" in sys.argv[1:]:

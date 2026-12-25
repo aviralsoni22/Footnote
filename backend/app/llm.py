@@ -1,23 +1,31 @@
 """The one place that talks to a language model, through OpenRouter's OpenAI-style API."""
 
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import cache
 
 import openai
 
 from app.config import get_settings
-
-MAX_REPLY_TOKENS = 2000  # includes any hidden reasoning
 
 
 class LLMError(Exception):
     """A model call failed. The message is safe to show to the user."""
 
 
+class NoProvider(LLMError):
+    """No company that may see the text is free. We wait, and never use one that keeps it."""
+
+
 class NoReply(LLMError):
     """The model answered with nothing, or was cut off. Asking again may work."""
+
+    def __init__(self, message: str, reply: "Reply | None" = None):
+        super().__init__(message)
+        self.reply = reply  # what did arrive, because it is paid for all the same
 
 
 @dataclass
@@ -36,30 +44,29 @@ def ask_model(
     message: str,
     client: openai.OpenAI | None = None,
     model: str | None = None,
-    max_tokens: int = MAX_REPLY_TOKENS,
+    max_tokens: int | None = None,
 ) -> Reply:
     model = model or get_settings().llm_model
+    max_tokens = max_tokens or get_settings().llm_reply_tokens
     client = client or make_client()
     started = time.perf_counter()
     with clear_errors(model, "LLM_MODEL"):
-        response = client.chat.completions.create(
-            model=model,
-            messages=[
-                {"role": "system", "content": instructions},
-                {"role": "user", "content": message},
-            ],
-            max_tokens=max_tokens,
+        response = in_time(
+            lambda: client.chat.completions.create(
+                model=model,
+                messages=[
+                    {"role": "system", "content": instructions},
+                    {"role": "user", "content": message},
+                ],
+                max_tokens=max_tokens,
+                extra_body=provider_rule(),
+            )
         )
 
     usage = response.usage
-    used = f" It used {usage.completion_tokens} tokens." if usage else ""
-    # Checked first: hidden reasoning can use up the limit and leave an empty reply.
-    if response.choices and response.choices[0].finish_reason == "length":
-        raise NoReply(f"The model's reply was cut off before it finished.{used}")
-    if not response.choices or not response.choices[0].message.content:
-        raise NoReply(f"The model returned an empty reply. Try again or change LLM_MODEL.{used}")
-    return Reply(
-        text=response.choices[0].message.content.strip(),
+    choice = response.choices[0] if response.choices else None
+    reply = Reply(
+        text=((choice and choice.message.content) or "").strip(),
         model=response.model,
         provider=getattr(response, "provider", None),
         input_tokens=usage.prompt_tokens if usage else 0,
@@ -67,16 +74,50 @@ def ask_model(
         cost=getattr(usage, "cost", None),
         seconds=time.perf_counter() - started,
     )
+    # Checked first: hidden reasoning can use up the limit and leave an empty reply.
+    if choice and choice.finish_reason == "length":
+        raise NoReply("The model ran out of room before it finished. Please ask again.", reply)
+    if not reply.text:
+        raise NoReply("The model sent back an empty reply. Please ask again.", reply)
+    return reply
 
 
 def make_client() -> openai.OpenAI:
     settings = get_settings()
     key = settings.openrouter_api_key.get_secret_value()
     if not key:
-        raise LLMError("OPENROUTER_API_KEY is missing. Add it to backend/.env.")
-    return openai.OpenAI(
-        api_key=key, base_url=settings.llm_base_url, timeout=settings.llm_timeout_seconds
-    )
+        raise LLMError("OPENROUTER_API_KEY is missing from the settings.")
+    return shared_client(key, settings.llm_base_url, settings.llm_timeout_seconds)
+
+
+@cache
+def shared_client(key: str, address: str, seconds: float) -> openai.OpenAI:
+    """One for all calls. The second call of a question then uses the same open connection."""
+    return openai.OpenAI(api_key=key, base_url=address, timeout=seconds)
+
+
+def provider_rule() -> dict:
+    """OpenRouter's own options. Without them, any company that runs the model may get the text.
+
+    zdr is "zero data retention". See openrouter.ai/docs/guides/routing/provider-selection
+    """
+    if not get_settings().private_providers_only:
+        return {}
+    return {"provider": {"zdr": True, "data_collection": "deny"}}
+
+
+def in_time[T](call: Callable[[], T]) -> T:
+    """Give up on a call after the time limit, whatever it is doing.
+
+    The client's own limit starts again with every retry, so one call could take three minutes.
+    """
+    runner = ThreadPoolExecutor(1)
+    try:
+        return runner.submit(call).result(get_settings().llm_timeout_seconds)
+    except TimeoutError as error:
+        raise LLMError("The model took too long to reply. Please ask again.") from error
+    finally:
+        runner.shutdown(wait=False)
 
 
 @contextmanager
@@ -89,12 +130,17 @@ def clear_errors(model: str, setting: str) -> Iterator[None]:
     except openai.APIConnectionError as error:
         raise LLMError("Could not connect. Check your internet and LLM_BASE_URL.") from error
     except openai.APIStatusError as error:
+        no_match = error.status_code == 404 and "policy" in str(error).lower()
+        if provider_rule() and (error.status_code in (429, 503) or no_match):
+            raise NoProvider(
+                f"No company that keeps nothing is free to run '{model}'. Wait a moment and try again."
+            ) from error
         raise LLMError(explain(error, model, setting)) from error
 
 
 def explain(error: openai.APIStatusError, model: str, setting: str) -> str:
     known = {
-        401: "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in backend/.env.",
+        401: "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in the settings.",
         402: "Your OpenRouter account is out of credits.",
         404: f"OpenRouter has no available model called '{model}'. Check {setting}.",
         429: "Too many requests. Wait a moment and try again.",

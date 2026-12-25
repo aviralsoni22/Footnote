@@ -21,7 +21,7 @@ def same(facts):
         assert saved.get(name) == fresh[name], f"{STALE} ({name} changed)"
 
 
-def test_page_matches_the_code_saved_results_and_journey():
+def test_page_matches_the_code_and_saved_results():
     same(explainer.facts_from_git())
 
 
@@ -44,14 +44,9 @@ def test_every_value_the_page_shows_exists():
 
 
 def test_database_results_the_page_reads():
-    tests = saved_facts()["evals"]["database_tests"]
-    assert 50 < tests["real"]["nearest"]["HNSW forced"]["recall_10"] <= 100  # a percentage
-    assert tests["synthetic"]["passages"] >= 50_000
-    searches = [tests["real"]["modes"]["balanced"], *tests["synthetic"]["whole_search"].values()]
-    assert len(searches) == 3
-    for row in searches:
-        assert row["files"]["p50_ms"] > 0
-        assert row["qdrant"]["p50_ms"] > 0
+    test = saved_facts()["evals"]["database_test"]
+    for row in (*test["whole_search"].values(), test["one_report_chosen"], test["twenty_at_once"]):
+        assert row["p50_ms"] > 0
 
 
 def test_page_holds_no_key_or_local_path():

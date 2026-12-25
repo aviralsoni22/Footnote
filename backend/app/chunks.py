@@ -1,17 +1,14 @@
-"""Split parsed filings into chunks: short passages of text, or one whole table each."""
+"""Split parsed reports into chunks: short passages of text, or one whole table each."""
 
 import math
 import re
 from itertools import groupby
 
+from app.rules import RULES, STATEMENTS, rules_for
+
 TEXT_LIMIT = 400  # tokens in one text chunk
 NEARBY_BLOCKS = 2  # how many blocks before a table to look at for its heading
 NEARBY_CHARACTERS = 300  # how much of each to keep
-STATEMENTS = {  # the three main financial statements, by the title printed above the table
-    "balance sheet": r"balance sheets?",
-    "income statement": r"income statements?|statements? of (?:income|operations|earnings)",
-    "cash flow statement": r"cash flows? statements?|statements? of cash flows?",
-}
 INHERITED = "(Column headings inherited from the table above.)"
 
 
@@ -63,7 +60,7 @@ def has_headings(table: str) -> bool:
 def add_headings(tables_and_text: list[dict]) -> None:
     """Give a table without headings the headings and units of the table directly above.
 
-    Only when both have the same number of columns. Works through the whole filing in
+    Only when both have the same number of columns. Works through the whole report in
     order, so it also covers tables that continue on the next page. Any text in between
     means it is a separate table.
     """
@@ -95,47 +92,65 @@ def table_text(blocks: list[dict], position: int) -> str:
 
 
 def statement_name(text: str) -> str | None:
-    """Which main financial statement a table is, if its title is on a line of its own above it."""
+    """Which main statement a table is, if its title is on a line of its own above it."""
     titles = text.split("\n|", 1)[0].splitlines()
-    for name, title in STATEMENTS.items():
-        if any(
-            re.fullmatch(f"(?:consolidated )?(?:{title})", t.strip(), re.IGNORECASE) for t in titles
-        ):
+    for name, rule in STATEMENTS.items():
+        if any(re.fullmatch(rule["title"], title.strip(), re.IGNORECASE) for title in titles):
             return name
     return None
 
 
-def make_chunks(filing: dict) -> list[dict]:
-    blocks = [dict(block) for page in filing["pages"] for block in page["blocks"]]
+def make_chunks(report: dict) -> list[dict]:
+    blocks = [dict(block) for page in report["pages"] for block in page["blocks"]]
+    tagged = {block.get("statement") for block in blocks}
+    rules = rules_for(report["report_type"])
+    sections = RULES["sections"].get(rules.get("sections"), {})
+    period = report["period"]
+    about = [
+        f"{report['subject']} ({report['code']})",
+        period and f"{rules['period_name']} {period}",
+        rules.get("label"),
+    ]
+    # Such as 2026, 2026Q2 or 2026A for a corrected report, so that no two reports share an id.
+    dated = f"{''.join(re.findall(r'\w', period)) or 0}{rules['id_mark']}"
     add_headings(blocks)
     remaining = iter(blocks)
     chunks = []
-    for page in filing["pages"]:
+    for page in report["pages"]:
         page_blocks = [next(remaining) for _ in page["blocks"]]
-        found = []  # (kind, section, text) in reading order
+        found = []  # (kind, section, text, statement) in reading order
         positions = range(len(page_blocks))
         for (kind, section), group in groupby(
             positions, key=lambda i: (page_blocks[i]["type"], page_blocks[i]["section"])
         ):
             if kind == "table":
-                found += [(kind, section, table_text(page_blocks, i)) for i in group]
+                found += [
+                    (kind, section, table_text(page_blocks, i), page_blocks[i].get("statement"))
+                    for i in group
+                ]
             else:
                 paragraphs = [page_blocks[i]["text"] for i in group]
-                found += [(kind, section, text) for text in join_paragraphs(paragraphs)]
-        for number, (kind, section, text) in enumerate(found, start=1):
-            about = f"{filing['company']} ({filing['ticker']}), fiscal year {filing['fiscal_year']}"
+                found += [(kind, section, text, None) for text in join_paragraphs(paragraphs)]
+        for number, (kind, section, text, statement) in enumerate(found, start=1):
+            if kind == "table" and not statement:
+                # Without tags, the printed title decides.
+                by_title = statement_name(text)
+                statement = by_title if by_title not in tagged else None
+            first_line = ", ".join(filter(None, [*about, section or sections.get("before_first")]))
             chunks.append(
                 {
-                    "id": f"{filing['ticker']}-{filing['fiscal_year']}-{page['index']}-{number}",
+                    "id": f"{report['code']}-{dated}-{page['index']}-{number}",
                     "kind": kind,
-                    "company": filing["company"],
-                    "ticker": filing["ticker"],
-                    "fiscal_year": filing["fiscal_year"],
+                    "subject": report["subject"],
+                    "code": report["code"],
+                    "year": report["year"],
+                    "period": period,
+                    "report_type": report["report_type"],
                     "section": section,
-                    "statement": statement_name(text) if kind == "table" else None,
+                    "statement": statement,
                     "page_index": page["index"],
                     "printed_page": page["printed_page"],
-                    "text": f"{about}, {section or 'front pages'}\n{text}",
+                    "text": f"{first_line}\n{text}",
                 }
             )
     return chunks

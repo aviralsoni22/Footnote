@@ -1,54 +1,202 @@
-"""Fill the vector database from the saved index. Free: nothing is embedded again.
+"""Fill the database from the saved index. Free: nothing is embedded again.
 
 From the backend folder:
-  uv run python -m app.load           add or update every filing
-  uv run python -m app.load NVDA      only this company's filings
-  uv run python -m app.load --fresh   delete everything in the database first
+  uv run python -m app.load           add or replace every report
+  uv run python -m app.load CODE      only the reports with this code
+  uv run python -m app.load --fresh   delete everything in the database first, people included
 """
 
+import json
 import sys
+from collections import Counter
+from pathlib import Path
 
 import numpy as np
+import psycopg
 
-from app.config import get_settings
-from app.search import read_index
-from app.store import COLLECTION, StoreError, check, connect, create, load_filing
+from app.config import Settings, get_settings
+from app.database import StoreError, clear_errors, shorten, vector_text
+from app.migrate import migrate
+from app.numbers import decimal_mark
+from app.search import read_index, words
+
+DEMO = json.loads(Path(__file__).with_name("demo.json").read_text(encoding="utf-8"))
 
 
-def load(client, settings, tickers: set[str] = frozenset(), fresh: bool = False) -> int:
+# Not the vector add-on: on a hosted database we may not be allowed to put that back.
+DELETE_EVERYTHING = """
+do $$ declare ours text; begin
+    for ours in select format('drop table if exists %s cascade', oid::regclass) from pg_class
+        where relnamespace = 'public'::regnamespace and relkind = 'r'
+    loop execute ours; end loop;
+    for ours in select format('drop function if exists %s cascade', oid::regprocedure) from pg_proc
+        where pronamespace = 'public'::regnamespace and not exists
+            (select from pg_depend where objid = pg_proc.oid and deptype = 'e')
+    loop execute ours; end loop;
+end $$"""
+
+
+def add_demo(connection: psycopg.Connection) -> None:
+    """The office, roles and ready-made accounts in demo.json."""
+    connection.execute("insert into offices (name) values (%s)", [DEMO["office"]])
+    cursor = connection.cursor()
+    cursor.executemany("insert into roles values (%(name)s, %(may_manage_reports)s)", DEMO["roles"])
+    groups = dict.fromkeys(name for person in DEMO["people"] for name in person["groups"])
+    cursor.executemany(
+        "insert into groups (office_id, name) select id, %s from offices", [[g] for g in groups]
+    )
+    cursor.executemany(
+        "insert into users (office_id, username, role) "
+        "select id, %(username)s, %(role)s from offices",
+        DEMO["people"],
+    )
+    cursor.executemany(
+        "insert into user_groups select users.id, groups.id from users, groups "
+        "where username = %(username)s and groups.name = any(%(groups)s)",
+        DEMO["people"],
+    )
+
+
+def start_report(connection: psycopg.Connection, office_id: int, file_name: str) -> int:
+    return connection.execute(
+        "insert into reports (office_id, file_name, state) values (%s, %s, 'Loading') returning id",
+        [office_id, file_name],
+    ).fetchone()[0]
+
+
+def load_report(
+    connection: psycopg.Connection,
+    settings: Settings,
+    chunks: list[dict],
+    vectors: np.ndarray,
+    owners: list[int],
+    group: str = DEMO["shared_with"],
+    office: str = DEMO["office"],
+    report_id: int | None = None,
+) -> int:
+    """Add one report, or replace it if it is already there. Returns its id.
+
+    An upload already has a row, `report_id`, which said Loading until now.
+
+    All or nothing: until the new one is complete, people keep getting the old one.
+    `vectors` and `owners` are as in SearchIndex, for this report's chunks.
+    """
+    about = chunks[0]
+    with connection.transaction():
+        [office_id] = connection.execute(
+            "select id from offices where name = %s", [office]
+        ).fetchone()
+        connection.execute(
+            "delete from reports where (office_id, code, period, report_type) = (%s, %s, %s, %s)",
+            [office_id, about["code"], about["period"], about["report_type"]],
+        )
+        report_id = report_id or start_report(connection, office_id, "saved index")
+        connection.execute(
+            "update reports set state = 'Ready', note = null, subject = %s, code = %s, "
+            "year = %s, period = %s, report_type = %s, decimal_mark = %s, embedding_model = %s "
+            "where id = %s",
+            [
+                about["subject"],
+                about["code"],
+                about["year"],
+                about["period"],
+                about["report_type"],
+                decimal_mark(chunk["text"] for chunk in chunks),
+                settings.embedding_model,
+                report_id,
+            ],
+        )
+        shared = connection.execute(
+            "insert into report_groups select %s, id from groups where (office_id, name) = (%s, %s) "
+            "on conflict (report_id, group_id) do update set group_id = excluded.group_id",
+            [report_id, office_id, group],
+        )
+        if shared.rowcount != 1:
+            raise StoreError(f"There is no group called {group}.")
+
+        for example in DEMO["examples"]:
+            if (example["code"], example["period"]) == (about["code"], about["period"]):
+                connection.execute(
+                    "insert into examples values (%s, %s, %s, %s)",
+                    [report_id, example["title"], example["question"], example["several_steps"]],
+                )
+
+        counts = [Counter(words(chunk["text"])) for chunk in chunks]
+        passage_ids = [
+            connection.execute(
+                "insert into passages (report_id, label, kind, section, statement, page_index, "
+                "printed_page, word_count, text) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "returning id",
+                [
+                    report_id,
+                    chunk["id"],
+                    chunk["kind"],
+                    chunk["section"],
+                    chunk["statement"],
+                    chunk["page_index"],
+                    chunk["printed_page"],
+                    count.total(),
+                    chunk["text"],
+                ],
+            ).fetchone()[0]
+            for chunk, count in zip(chunks, counts, strict=True)
+        ]
+        cursor = connection.cursor()
+        with cursor.copy("copy words (report_id, word, passage_id, times) from stdin") as copy:
+            for passage_id, count in zip(passage_ids, counts, strict=True):
+                for word, times in count.items():
+                    copy.write_row((report_id, word, passage_id, times))
+        pieces = Counter()
+        with cursor.copy(
+            "copy vectors (passage_id, piece, report_id, embedding) from stdin"
+        ) as copy:
+            for vector, number in zip(shorten(vectors), owners, strict=True):
+                copy.write_row(
+                    (passage_ids[number], pieces[number], report_id, vector_text(vector))
+                )
+                pieces[number] += 1
+    return report_id
+
+
+def load(connection, settings, codes: set[str] = frozenset(), fresh: bool = False) -> int:
+    """Returns how many reports the database holds."""
     chunks, vectors, owners = read_index(settings=settings)
-    unknown = tickers - {chunk["ticker"] for chunk in chunks}
+    unknown = codes - {chunk["code"] for chunk in chunks}
     if unknown:
         raise StoreError(f"Not in the saved index: {', '.join(sorted(unknown))}")
-    if fresh and client.collection_exists(COLLECTION):
-        client.delete_collection(COLLECTION)
-    if not client.collection_exists(COLLECTION):
-        create(client, settings, vectors.shape[1], chunks)
-    check(client, settings)
-    filings = dict.fromkeys((chunk["ticker"], chunk["fiscal_year"]) for chunk in chunks)
-    for ticker, year in filings:
-        if tickers and ticker not in tickers:
+    if fresh:
+        connection.execute(DELETE_EVERYTHING)
+    migrate(connection)
+    if not connection.execute("select 1 from offices").fetchone():
+        add_demo(connection)
+    kinds = [(c["code"], c["period"], c["report_type"]) for c in chunks]
+    for kind in dict.fromkeys(kinds):
+        code, period, report_type = kind
+        if codes and code not in codes:
             continue
-        numbers = [
-            n for n, c in enumerate(chunks) if (c["ticker"], c["fiscal_year"]) == (ticker, year)
-        ]
+        numbers = [number for number, other in enumerate(kinds) if other == kind]
         rows = np.isin(owners, numbers)
-        own_numbers = np.searchsorted(numbers, owners[rows])  # counted within this filing
+        own_numbers = np.searchsorted(numbers, owners[rows])  # counted within this report
         own_chunks = [chunks[n] for n in numbers]
-        load_filing(client, settings, own_chunks, vectors[rows], own_numbers)
-        print(f"{ticker} {year}: {len(numbers)} chunks")
-    return client.count(COLLECTION).count
+        load_report(connection, settings, own_chunks, vectors[rows], own_numbers.tolist())
+        print(f"{code} {period} {report_type}: {len(numbers)} passages")
+    return connection.execute("select count(*) from reports").fetchone()[0]
 
 
 def main() -> int:
     names = set(sys.argv[1:])
     settings = get_settings()
+    owner = settings.database_owner_url.get_secret_value()
     try:
-        total = load(connect(settings), settings, names - {"--fresh"}, "--fresh" in names)
+        # One transaction: if anything fails, the database stays as it was.
+        with clear_errors(), psycopg.connect(owner, connect_timeout=5) as connection:
+            total = load(connection, settings, names - {"--fresh"}, "--fresh" in names)
+        with psycopg.connect(owner, autocommit=True) as connection:
+            connection.execute("vacuum analyze")
     except (StoreError, FileNotFoundError) as error:
         print(f"Error: {error}")
         return 1
-    print(f"The database holds {total} vectors.")
+    print(f"The database holds {total} reports.")
     return 0
 
 

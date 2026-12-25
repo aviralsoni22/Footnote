@@ -7,13 +7,14 @@ from app.llm import LLMError, Reply
 test_index.__test__ = False  # an app function, not a test
 CHUNK = {
     "id": "ACME-2026-1-1",
-    "ticker": "ACME",
+    "code": "ACME",
     "printed_page": 3,
+    "report_type": "10-K",
     "text": "Revenue was 5",
 }
-QUESTION = {"id": 1, "type": "lookup", "ticker": "ACME", "question": "Q", "expected": ["5"]}
+QUESTION = {"id": 1, "type": "lookup", "code": "ACME", "question": "Q", "expected": ["5"]}
 QUESTION["pages"] = [3]
-PRICES = {"fake/model": {"input": 0.0, "output": 0.05 / 2000, "context": 1000}}  # worst case $0.05
+PRICES = {"fake/model": {"input": 0.0, "output": 0.05 / 4000, "context": 1000}}  # worst case $0.05
 INDEX = SimpleNamespace(passages=lambda _: [CHUNK])
 
 

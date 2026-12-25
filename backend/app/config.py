@@ -2,9 +2,8 @@
 
 from functools import cache
 from pathlib import Path
-from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND = Path(__file__).resolve().parent.parent
@@ -13,14 +12,22 @@ DATA = BACKEND.parent / "data"
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=BACKEND / ".env", env_file_encoding="utf-8-sig", extra="ignore"
+        env_file=BACKEND / ".env",
+        env_file_encoding="utf-8-sig",
+        extra="ignore",
+        hide_input_in_errors=True,  # an error about one setting would print them all, key included
     )
 
     openrouter_api_key: SecretStr = SecretStr("")  # SecretStr prints as ***, so logs stay safe
     llm_base_url: str = "https://openrouter.ai/api/v1"
     llm_model: str = "mistralai/mistral-5-flash"
-    llm_timeout_seconds: float = 60
+    # Send text only to companies that neither keep it nor train on it. These are OpenRouter's own
+    # options, so turn it off for another service.
+    private_providers_only: bool = True
+    llm_timeout_seconds: float = 45  # for one call, tries again included
+    llm_reply_tokens: int = 4000  # includes any hidden reasoning, which can be most of it
 
+    # The wording below is the one measured. Changing it would make old scores and vectors stale.
     # Changing the embedding model means rebuilding the index. The question prefix is the wording
     # this model expects, and a model with a short input limit needs a smaller piece size.
     embedding_model: str = "qwen/qwen3-embedding-8b"
@@ -38,11 +45,54 @@ class Settings(BaseSettings):
     agent_max_cost: float = 0.01  # US dollars
     agent_max_seconds: float = 120
 
-    # "qdrant" searches the vector database. "files" is the original in-memory search, kept to
-    # compare against.
-    search_backend: Literal["qdrant", "files"] = "qdrant"
-    qdrant_url: str = "http://127.0.0.1:6333"
-    qdrant_api_key: SecretStr = SecretStr("")  # only a hosted database needs one
+    # Each subject named in a question adds about 9 passages for the model to read.
+    max_subjects: int = 5
+
+    upload_megabytes: int = 50
+    upload_tries: int = 3  # if the server stops or the model service is away
+    question_characters: int = 1000
+    daily_spending_limit: float = 0.25  # US dollars for each office, starting again at midnight UTC
+
+    daily_limit_per_person: float = 0.05  # so that one person cannot use up the whole amount
+    # For each address, on a server that strangers can reach. See page_secret.
+    logins_per_minute: int = 10
+    questions_per_minute: int = 10
+
+    # Turn off where strangers can log in, so that nobody can remove the reports.
+    allow_changes: bool = True
+
+    command_line_user: str = "admin"  # whose reports the commands use, as there is no sign-in
+
+    # Let a visitor pick a role with no password. Turn it off wherever a report is private.
+    demo_login: bool = True
+    # Signs the login cookie. If empty, a new one is made at each start and everyone logs in again.
+    session_secret: SecretStr = SecretStr("")
+    session_https_only: bool = False  # turn on wherever the site uses https
+    # The same long random text as on the web page's side. With it, the server answers only the page,
+    # and believes what the page says about a visitor's address. Needed wherever strangers can reach
+    # the server.
+    page_secret: SecretStr = SecretStr("")
+
+    # The app reads as footnote_app, which sees only what the current person may see. The
+    # owner is used only to set up the database, and to add and remove reports. The local database
+    # accepts this computer alone, so it needs no password. A hosted one does: put its full address
+    # in .env.
+    database_url: SecretStr = SecretStr("postgresql://footnote_app@127.0.0.1:5433/footnote")
+    database_owner_url: SecretStr = SecretStr("postgresql://footnote_owner@127.0.0.1:5433/footnote")
+    database_connections: int = 10
+    database_seconds: int = 15  # the longest one query may take
+
+    @model_validator(mode="after")
+    def check_public_server(self):
+        """Refuse to start half protected."""
+        secrets = [self.page_secret.get_secret_value(), self.session_secret.get_secret_value()]
+        if secrets[0] and (min(map(len, secrets)) < 32 or secrets[0] == secrets[1]):
+            raise ValueError(
+                "PAGE_SECRET and SESSION_SECRET must differ and have 32 letters or more."
+            )
+        if secrets[0] and not self.session_https_only:
+            raise ValueError("With PAGE_SECRET, also set SESSION_HTTPS_ONLY=true.")
+        return self
 
 
 @cache

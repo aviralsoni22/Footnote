@@ -9,6 +9,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -18,31 +19,38 @@ from app.chunks import embedding_pieces, make_chunks
 from app.config import DATA, Settings, get_settings
 from app.embeddings import embed
 from app.llm import LLMError
+from app.numbers import decimal_mark
+from app.rules import NAME_ENDING, RULES
 
 INDEX = DATA / "index"
 # "combined" merges both rankings equally. "balanced" also gives each search half the places.
 MODES = ("keyword", "meaning", "combined", "balanced")
-COMPANY_PLACES = 6  # for each company, when a question names several
+SUBJECT_PLACES = 6  # for each one, when a question names several subjects
 PLACES = 10  # how many chunks the model reads
 CANDIDATES = 50  # how many results each method contributes before merging
+YEAR = re.compile(r"\b(?:19|20)\d\d\b")
 MERGE_K = 60  # higher makes first place count for less
 BM25_K1 = 1.5  # how much repeating a word still adds
 BM25_B = 0.75  # how strongly long chunks are marked down
-COMPANY_SUFFIX = re.compile(r"\b(inc|corp|corporation|co|company|ltd|plc)\b\.?", re.IGNORECASE)
-COMMON_WORDS = """
-a an and are as at be by did do does for from had has have how in is it its many much of on or
-s that the their this to was were what when which who will with
-"""
+IGNORED = set(RULES["common_words"].split())
 
 
-IGNORED = set(COMMON_WORDS.split())
+def fold(text: str) -> str:
+    """Lower case without accents, so "Société" is found by typing "societe"."""
+    letters = unicodedata.normalize("NFD", text.lower())
+    return "".join(letter for letter in letters if not unicodedata.combining(letter))
 
 
 def words(text: str) -> list[str]:
-    """Lower-case search words. "331,839" stays one word, and plurals lose their "s"."""
-    found = re.findall(r"\d[\d,]*(?:\.\d+)?|[a-z]+", text.lower())
+    """Search words. "331,839" stays one word, and plurals lose their "s"."""
+    found = re.findall(r"\d[\d,]*(?:\.\d+)?|[^\W\d_]+", fold(text))
     found = [w.replace(",", "") for w in found if w not in IGNORED]
     return [w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in found]
+
+
+def plain_words(text: str) -> str:
+    """Folded, with one space between words and nothing else. Names are compared like this."""
+    return " ".join(re.findall(r"[^\W_]+", fold(text)))
 
 
 class KeywordSearch:
@@ -100,30 +108,86 @@ def share_places(rankings: list[list[int]], merged: list[int], limit: int) -> li
     return [number for number in merged if number in sure or number in extra]
 
 
+class QuestionError(Exception):
+    """The question cannot be answered as asked. The message says why and is safe to show."""
+
+
 class Passages:
     """What the model gets to read. Shared by the database and the in-memory search."""
 
+    # A report's subject is what it is about: a company, a department or a topic. Its code is short
+    # for it, such as the letters a company trades under, and is the same for all reports on that subject.
+    other_names: tuple[tuple[str, str], ...] = ()  # (code, what else people call the subject)
+    max_subjects = Settings.model_fields["max_subjects"].default
+
+    def codes_named_in(self, question: str) -> set[str]:
+        """The codes of the subjects a question names, by code or name, among the reports in use."""
+        plain = plain_words(question)
+        named = {c for c, name in self.other_names if re.search(rf"\b{name}\b", plain)}
+        for code, subject, _ in self.loaded():
+            name = plain_words(NAME_ENDING.sub("", subject))
+            by_name = name and re.search(rf"\b{name}\b", plain)
+            if by_name or re.search(rf"\b{re.escape(code)}\b", question):
+                named.add(code)
+        return named
+
+    def years(self, code: str) -> list[int]:
+        """The years of the reports in use for a subject. A report may have none."""
+        return sorted({year for c, _, year in self.loaded() if c == code and year})
+
+    def years_to_use(self, code: str, question: str) -> set[int]:
+        """Which years' reports a question needs, among those in use for a subject.
+
+        For each year it names, that year's report, or else the next one, which prints earlier
+        years beside its own. Empty if it names none, or only later ones.
+        """
+        years = self.years(code)
+        later = [[y for y in years if y >= int(named)] for named in YEAR.findall(question)]
+        return {found[0] for found in later if found}
+
+    def describe(self, code: str) -> str:
+        """Which reports are in use for a subject, such as "Budget 2025, Budget 2026"."""
+        kinds = {(r["period"], r["report_type"]) for r in self.about() if r["code"] == code}
+        return ", ".join(f"{kind} {period}".strip() for period, kind in sorted(kinds))
+
+    def subjects_to_compare(self, question: str) -> list[str]:
+        """The subjects a question names. Each one adds text for the model to read, so there is
+        a limit, checked before anything is spent."""
+        named = sorted(self.codes_named_in(question))
+        if len(named) > self.max_subjects:
+            raise QuestionError(
+                f"The question compares {len(named)} names. "
+                f"One question can compare up to {self.max_subjects}."
+            )
+        return named
+
     def passages(self, question: str) -> list[dict]:
-        """The best chunks, plus the main financial statements of each company named.
+        """The best chunks, plus the main statements of each subject named.
 
         A statement is one long table, so search ranks it low even when one of its rows is the
-        answer. Each company is searched on its own, so one cannot crowd out another.
+        answer. Each subject is searched on its own, so one cannot crowd out another.
         """
-        named = sorted(self.tickers_named_in(question))
+        named = self.subjects_to_compare(question)
         if not named:
             return self.search(question)
-        places = PLACES if len(named) == 1 else COMPANY_PLACES
+        places = PLACES if len(named) == 1 else SUBJECT_PLACES
         found = []
-        for ticker in named:
-            found += self.search(question, places, tickers={ticker})
-            statements = self.statements(ticker)
-            newest = max((chunk["fiscal_year"] for chunk in statements), default=None)
-            found += [chunk for chunk in statements if chunk["fiscal_year"] == newest]
-        return list({(chunk.get("owner"), chunk["id"]): chunk for chunk in found}.values())
+        for code in named:
+            years = self.years_to_use(code, question)
+            found += self.search(question, places, codes={code}, years=years or None)
+            found += self.statements_for(code, years)
+        return list({(chunk.get("report_id"), chunk["id"]): chunk for chunk in found}.values())
+
+    def statements_for(self, code: str, years: set[int]) -> list[dict]:
+        """A subject's main statements for these years, or for the newest year if there are none."""
+        statements = self.statements(code)
+        years = years or {max((chunk["year"] or 0 for chunk in statements), default=0)}
+        return [chunk for chunk in statements if (chunk["year"] or 0) in years]
 
 
 class SearchIndex(Passages):
-    """Search in memory, comparing every vector. The database in store.py replaces this at scale.
+    """Search in memory, comparing every vector. For tests and for comparing models: the app uses
+    database.py, which also knows who may see what.
 
     `vectors` has one row per embedded piece; `owners` says which chunk each row belongs to.
     """
@@ -134,32 +198,39 @@ class SearchIndex(Passages):
         self.owners = owners
         self.embed_question = embed_question
         self.keywords = KeywordSearch([chunk["text"] for chunk in chunks])
+        reports = defaultdict(list)
+        for chunk in chunks:
+            reports[chunk["code"], chunk.get("period")].append(chunk)
+        for report in reports.values():
+            mark = decimal_mark(chunk["text"] for chunk in report)
+            for chunk in report:
+                chunk.setdefault("decimal_mark", mark)
 
-    def tickers_named_in(self, question: str) -> set[str]:
-        plain = " ".join(re.findall(r"[a-z0-9]+", question.lower()))
-        named = set()
-        for ticker, company in {(c["ticker"], c["company"]) for c in self.chunks}:
-            name = " ".join(re.findall(r"[a-z0-9]+", COMPANY_SUFFIX.sub("", company).lower()))
-            if re.search(rf"\b{name}\b", plain) or re.search(rf"\b{ticker}\b", question):
-                named.add(ticker)
-        return named
+    def loaded(self) -> set[tuple[str, str, int]]:
+        return {(c["code"], c["subject"], c["year"]) for c in self.chunks}
 
-    def years(self, ticker: str) -> list[int]:
-        """The fiscal years of the filings held for a company."""
-        return sorted({c["fiscal_year"] for c in self.chunks if c["ticker"] == ticker})
+    def about(self) -> list[dict]:
+        return self.chunks
 
-    def statements(self, ticker: str) -> list[dict]:
-        return [c for c in self.chunks if c["ticker"] == ticker and c.get("statement")]
+    def statements(self, code: str) -> list[dict]:
+        return [c for c in self.chunks if c["code"] == code and c.get("statement")]
 
     def search(
         self,
         question: str,
         limit: int = PLACES,
         mode: str = "balanced",
-        tickers: set[str] | None = None,
+        codes: set[str] | None = None,
+        years: set[int] | None = None,
     ) -> list[dict]:
-        named = tickers or self.tickers_named_in(question)
-        allowed = np.array([not named or chunk["ticker"] in named for chunk in self.chunks])
+        if codes is None:
+            codes = self.codes_named_in(question) or None
+        allowed = np.array(
+            [
+                (codes is None or c["code"] in codes) and (years is None or c["year"] in years)
+                for c in self.chunks
+            ]
+        )
         rankings = []
         if mode != "meaning":
             rankings.append(self.best(self.keywords.scores(question), allowed, above=0))
@@ -172,7 +243,8 @@ class SearchIndex(Passages):
 
     @staticmethod
     def best(scores, allowed, above) -> list[int]:
-        order = np.argsort(-scores, kind="stable")
+        # Rounded, so that equal scores stay equal whatever order their parts were added in.
+        order = np.argsort(-np.round(scores, 9), kind="stable")
         return [int(n) for n in order if allowed[n] and scores[n] > above][:CANDIDATES]
 
 
@@ -184,13 +256,9 @@ def index_details(settings: Settings) -> dict:
     }
 
 
-def load_index(folder: Path | None = None, settings: Settings | None = None):
-    """The search the app uses. Naming a folder always gives the in-memory search of its files."""
+def load_index(folder: Path | None = None, settings: Settings | None = None) -> SearchIndex:
+    """The in-memory search of a saved index."""
     settings = settings or get_settings()
-    if not folder and settings.search_backend == "qdrant":
-        from app.store import Store, connect  # store.py builds on this file
-
-        return Store(connect(settings), settings)
     chunks, vectors, owners = read_index(folder, settings)
     return SearchIndex(
         chunks,
@@ -219,7 +287,7 @@ def read_index(folder: Path | None = None, settings: Settings | None = None):
 
 
 def load_chunks() -> list[dict]:
-    """Make chunks from every parsed filing."""
+    """Make chunks from every parsed report."""
     paths = sorted((DATA / "parsed").glob("*.json"))
     return [
         chunk
@@ -241,12 +309,12 @@ def split_pieces(chunks: list[dict], limit: int) -> tuple[list[str], list[int]]:
 def build_index(folder: Path | None = None, settings: Settings | None = None) -> dict:
     """Embed new or changed chunks, save the index and return its details, including the cost.
 
-    Vectors already saved for the same text are reused, so adding a filing costs only that filing.
+    Vectors already saved for the same text are reused, so adding a report costs only that report.
     """
     folder, settings = folder or INDEX, settings or get_settings()
     chunks = load_chunks()
     if not chunks:
-        raise FileNotFoundError("No parsed filings. Run: uv run python -m app.filings <folder>")
+        raise FileNotFoundError("No parsed reports. Run: uv run python -m app.reports <folder>")
     pieces, owners = split_pieces(chunks, settings.embedding_piece_tokens)
     known = {}
     try:

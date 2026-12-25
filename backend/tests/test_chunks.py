@@ -1,3 +1,4 @@
+from app.ask import cited_ids
 from app.chunks import TEXT_LIMIT, count_tokens, embedding_pieces, make_chunks, statement_name
 
 TABLE = "|  | 2026 | 2025 |\n| --- | --- | --- |\n| Cash | $5 | $4 |"
@@ -12,12 +13,14 @@ def table(value, note=None):
     return {"type": "table", "text": value, "note": note, "section": "Item 8"}
 
 
-def chunks_of(*pages):
+def chunks_of(*pages, report_type="10-K"):
     return make_chunks(
         {
-            "company": "Acme Inc.",
-            "ticker": "ACME",
-            "fiscal_year": 2026,
+            "subject": "Acme Inc.",
+            "code": "ACME",
+            "year": 2026,
+            "period": "2026",
+            "report_type": report_type,
             "pages": [
                 {"index": i, "printed_page": i + 10, "blocks": blocks}
                 for i, blocks in enumerate(pages, start=1)
@@ -27,7 +30,7 @@ def chunks_of(*pages):
 
 
 def test_text_chunks_stay_short_and_on_one_page():
-    long = "The company sells many different things. " * 120
+    long = "The subject sells many different things. " * 120
     chunks = chunks_of([text(long)], [text("Next page.")])
     assert len(chunks) > 2
     assert all(count_tokens(c["text"].split("\n", 1)[1]) <= TEXT_LIMIT for c in chunks)
@@ -90,3 +93,21 @@ def test_main_statements_are_named_only_when_the_title_stands_alone():
     assert statement_name("Acme\nIncome Statements" + table) == "income statement"
     assert statement_name("See the consolidated balance sheets for details." + table) is None
     assert statement_name("Acme\nStatements of Comprehensive Income" + table) is None
+
+
+def test_tags_decide_the_statement_and_titles_are_only_a_fallback():
+    tagged = table(TABLE) | {"statement": "balance sheet"}
+    chunks = chunks_of(
+        [text("Statements of Financial Position"), tagged],
+        [text("Balance sheets"), table(TABLE)],  # a second table with the usual title
+        [text("Income statements"), table(TABLE)],  # no table was tagged as this one
+    )
+    found = [c["statement"] for c in chunks if c["kind"] == "table"]
+    assert found == ["balance sheet", None, "income statement"]
+
+
+def test_a_corrected_report_has_its_own_ids_and_says_what_it_is():
+    [chunk] = chunks_of([text("Risks.", "Item 1A")], report_type="10-K/A")
+    assert (chunk["id"], chunk["report_type"]) == ("ACME-2026A-1-1", "10-K/A")
+    assert "corrected report (10-K/A)" in chunk["text"]
+    assert cited_ids(f"True [{chunk['id']}, ACME-2026-1-1].") == ["ACME-2026A-1-1", "ACME-2026-1-1"]

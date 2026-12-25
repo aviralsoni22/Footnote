@@ -1,0 +1,45 @@
+{
+ "date": "2026-12-25",
+ "passages": 1957,
+ "numbers_kept": 2000,
+ "same_as_qdrant": {
+  "keyword_places": [
+   1216,
+   1220
+  ],
+  "full_passages": [
+   370,
+   399
+  ]
+ },
+ "right_page": {
+  "keyword": {
+   "questions": 111,
+   "qdrant": 87,
+   "postgres": 87
+  },
+  "full": {
+   "questions": 29,
+   "qdrant": 29,
+   "postgres": 29
+  }
+ },
+ "whole_search": {
+  "qdrant": {
+   "p50_ms": 22.1,
+   "p95_ms": 56.8
+  },
+  "postgres": {
+   "p50_ms": 15.9,
+   "p95_ms": 18.9
+  }
+ },
+ "one_report_chosen": {
+  "p50_ms": 16.0,
+  "p95_ms": 27.3
+ },
+ "twenty_at_once": {
+  "p50_ms": 97.7,
+  "p95_ms": 289.4
+ }
+}

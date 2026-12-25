@@ -1,0 +1,579 @@
+"""The web server: log in, list reports, ask, read a cited page, add and remove reports.
+
+From the backend folder:  uv run uvicorn app.server:app
+Then open http://127.0.0.1:8000/docs to try each route.
+
+Every route works through a Library, which holds only what the logged-in person may see.
+"""
+
+import hmac
+import json
+import logging
+import secrets
+import time
+import traceback
+from collections.abc import Callable, Iterator
+from contextlib import asynccontextmanager
+from contextvars import ContextVar, copy_context
+from ipaddress import ip_address, ip_network
+from pathlib import Path
+from queue import SimpleQueue
+from threading import Event, Thread
+from typing import Annotated
+from urllib.parse import unquote
+
+import psycopg
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel
+from starlette.middleware.sessions import SessionMiddleware
+
+from app.agent import run_agent
+from app.ask import CITATION, NO_ANSWER, Answer, answer_question
+from app.calculator import YEAR
+from app.config import get_settings
+from app.database import (
+    ChosenReports,
+    Library,
+    NotAllowed,
+    StoreError,
+    clear_errors,
+    connect,
+    count_attempt,
+)
+from app.embeddings import embed
+from app.llm import LLMError, NoProvider, ask_model
+from app.load import DEMO
+from app.numbers import NUMBER, numbers_in, read_number
+from app.rules import DATE
+from app.search import QuestionError
+from app.upload import begin_report, load_next, remove_report
+
+log = logging.getLogger("footnote")
+NOT_WORKING = "FootNote cannot reach its reports right now. Please try again in a minute."
+MODEL_NOT_WORKING = "The model did not answer. Please ask again."
+NO_PROVIDER = (
+    "The AI service that keeps nothing you send is busy right now. FootNote does not use one that "
+    "keeps your text, so please try again in a minute."
+)
+WENT_WRONG = "Something went wrong. Please try again."
+
+
+MOST_REQUEST_BYTES = 100_000  # for everything but an uploaded file
+FILE_TYPES = [".html", ".htm"]  # what app/reports.py can read
+CHECK_UPLOADS_SECONDS = 10  # how often to look for an upload another server left unfinished
+
+request_id: ContextVar[str] = ContextVar("request_id", default="-")
+
+
+class WithRequestId(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.request_id = request_id.get()
+        return True
+
+
+def set_up_logs() -> None:
+    """One line for each event. Questions, answers, file names and report text are never logged."""
+    handler = logging.StreamHandler()
+    handler.addFilter(WithRequestId())
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s [%(request_id)s] %(message)s")
+    )
+    log.handlers, log.propagate = [handler], False
+    log.setLevel(logging.INFO)
+
+
+def log_failure(what: str, error: Exception) -> None:
+    """Where it failed, but not the error's own message, which can quote a report."""
+    places = "".join(traceback.format_tb(error.__traceback__)[-4:])
+    log.error("%s: %s\n%s", what, type(error).__name__, places)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    set_up_logs()
+    app.state.settings = get_settings()
+    app.state.pool = connect(app.state.settings)
+    app.state.new_upload, app.state.stopping = Event(), Event()
+    if app.state.settings.allow_changes:  # looking for uploads would keep a hosted database awake
+        Thread(target=load_uploads, args=[app.state], daemon=True).start()
+    yield
+    app.state.stopping.set()
+    app.state.new_upload.set()
+    app.state.pool.close()
+
+
+app = FastAPI(title="FootNote", lifespan=lifespan)
+app.add_middleware(  # keeps the login in a signed cookie, which the page's scripts cannot read
+    SessionMiddleware,
+    secret_key=get_settings().session_secret.get_secret_value() or secrets.token_hex(),
+    max_age=12 * 60 * 60,
+    https_only=get_settings().session_https_only,
+)
+
+
+def owner_connection(settings) -> psycopg.Connection:
+    """For adding and removing reports. Questions never use it."""
+    with clear_errors():
+        address = settings.database_owner_url.get_secret_value()
+        return psycopg.connect(address, connect_timeout=5, autocommit=True)
+
+
+# ---------- Messages people see when something fails ----------
+
+
+@app.exception_handler(NotAllowed)
+def not_allowed(request: Request, error: NotAllowed):
+    return JSONResponse({"detail": str(error)}, 403)
+
+
+@app.exception_handler(StoreError)
+def database_failed(request: Request, error: StoreError):
+    log.error("%s", error)  # the message is for the person who runs the server
+    return JSONResponse({"detail": NOT_WORKING}, 503)
+
+
+@app.exception_handler(QuestionError)
+def bad_question(request: Request, error: QuestionError):
+    return JSONResponse({"detail": str(error)}, 400)
+
+
+@app.exception_handler(RequestValidationError)
+def bad_request(request: Request, error: RequestValidationError):
+    problems = [f"{item['loc'][-1]}: {item['msg']}" for item in error.errors()]
+    return JSONResponse({"detail": "; ".join(problems)}, 422)
+
+
+@app.middleware("http")
+async def log_request(request: Request, call_next):
+    """Give each request an id, so that all its log lines can be found together."""
+    request_id.set(secrets.token_hex(4))
+    started = time.perf_counter()
+    try:
+        response = refuse(request) or await call_next(request)
+    except Exception as error:  # noqa: BLE001
+        log_failure("A request failed", error)
+        response = JSONResponse({"detail": WENT_WRONG}, 500)
+    milliseconds = (time.perf_counter() - started) * 1000
+    log.info(
+        "%s %s %s, %.0f ms", request.method, request.url.path, response.status_code, milliseconds
+    )
+    response.headers["X-Request-Id"] = request_id.get()
+    return response
+
+
+# ---------- Strangers ----------
+
+
+def refuse(request: Request) -> JSONResponse | None:
+    """Turn away what does not come from our page, or is too large to be a question."""
+    settings, path = request.app.state.settings, request.url.path
+    secret = settings.page_secret.get_secret_value()
+    given = request.headers.get("x-page-secret", "")
+    if secret and path != "/health" and not hmac.compare_digest(secret.encode(), given.encode()):
+        return JSONResponse({"detail": "Please use the web page."}, 403)
+    is_file = request.method == "POST" and path == "/reports"
+    if "transfer-encoding" in request.headers and not is_file:
+        return JSONResponse({"detail": "Please say how long the request is."}, 411)
+    if int(request.headers.get("content-length") or 0) > MOST_REQUEST_BYTES and not is_file:
+        return JSONResponse({"detail": "The request is too long."}, 413)
+    return None
+
+
+def visitor_of(request: Request) -> str:
+    """Who is calling, by a scrambled address. Empty if the page did not vouch for one.
+
+    Clearing cookies does not change it. One home often has a whole /64 of new-style addresses, so
+    those count as one.
+    """
+    settings = request.app.state.settings
+    if not settings.page_secret.get_secret_value():
+        return ""
+    try:
+        address = ip_address(request.headers.get("x-visitor-address", ""))
+        address = getattr(address, "ipv4_mapped", None) or address
+        home = str(ip_network(f"{address}/{64 if address.version == 6 else 32}", strict=False))
+    except ValueError:
+        home = "unknown"  # all of these share one limit
+    key = settings.session_secret.get_secret_value().encode()
+    return hmac.new(key, home.encode(), "sha256").hexdigest()[:16]
+
+
+def limit(request: Request, kind: str, most: int) -> None:
+    """Stop someone who logs in or asks again and again."""
+    visitor = visitor_of(request)
+    if visitor and count_attempt(request.app.state.pool, visitor, kind) > most:
+        raise HTTPException(
+            429, "That was a lot in one minute. Please wait a minute and try again."
+        )
+
+
+# ---------- Logging in ----------
+
+
+class Login(BaseModel):
+    username: str
+
+
+def library_of(request: Request) -> Library:
+    """The reports of whoever is logged in."""
+    username = request.session.get("username")
+    if not username:
+        raise HTTPException(401, "Please log in.")
+    try:
+        library = Library(request.app.state.pool, username, request.app.state.settings)
+    except NotAllowed as error:  # the account was removed after they logged in
+        raise HTTPException(401, "Please log in.") from error
+    library.spender = visitor_of(request) or request.session["visitor"]
+    library.may_manage_reports &= library.settings.allow_changes
+    return library
+
+
+MyLibrary = Annotated[Library, Depends(library_of)]
+
+
+@app.get("/health")
+def health(request: Request):
+    with clear_errors(), request.app.state.pool.connection() as connection:
+        connection.execute("select from reports limit 0")
+    return {"status": "ok"}
+
+
+@app.get("/demo-accounts")
+def demo_accounts(request: Request) -> list[dict]:
+    """The roles a visitor can pick from. Empty when the demo login is off."""
+    settings = request.app.state.settings
+    if not settings.demo_login:
+        return []
+    managers = {role["name"] for role in DEMO["roles"] if role["may_manage_reports"]}
+    return [
+        person | {"may_manage_reports": person["role"] in managers and settings.allow_changes}
+        for person in DEMO["people"]
+    ]
+
+
+@app.post("/login")
+def login(wanted: Login, request: Request) -> dict:
+    limit(request, "login", request.app.state.settings.logins_per_minute)
+    # ponytail: no passwords, only the demo accounts. Real accounts come before private files.
+    if wanted.username not in {account["username"] for account in demo_accounts(request)}:
+        raise HTTPException(403, "There is no such demo account.")
+    request.session["username"] = wanted.username
+    # Kept when they switch roles, so that does not start their daily limit again.
+    # Clearing cookies does, unless the page says which address they come from (page_secret).
+    request.session.setdefault("visitor", secrets.token_hex(8))
+    return me(library_of(request))
+
+
+@app.post("/logout", status_code=204)
+def logout(request: Request) -> None:
+    request.session.pop("username", None)
+
+
+@app.get("/me")
+def me(library: MyLibrary) -> dict:
+    return {
+        "username": library.username,
+        "role": library.role,
+        "may_manage_reports": library.may_manage_reports,
+        "groups": library.groups(),
+        "file_types": FILE_TYPES,
+        "upload_megabytes": library.settings.upload_megabytes,
+    }
+
+
+# ---------- Reading ----------
+
+
+@app.get("/reports")
+def reports(library: MyLibrary) -> list[dict]:
+    hidden = {"embedding_model"}
+    return [{k: v for k, v in r.items() if k not in hidden} for r in library.reports()]
+
+
+@app.get("/examples")
+def examples(library: MyLibrary) -> list[dict]:
+    return library.examples()
+
+
+@app.get("/reports/{report_id}/pages/{page_index}")
+def page(report_id: int, page_index: int, library: MyLibrary) -> dict:
+    """The text and tables of one page, to show beside the answer that cites it."""
+    passages = library.page(report_id, page_index)
+    if not passages:
+        raise HTTPException(404, "There is no such page.")
+    about = ("report_id", "subject", "period", "report_type", "page_index", "printed_page")
+    return {name: passages[0][name] for name in about} | {"passages": as_printed(passages)}
+
+
+def as_printed(passages: list[dict]) -> list[dict]:
+    """The passages without the lines we added or repeated to help the search."""
+    shown, before = [], []
+    for passage in passages:
+        lines = passage["text"].splitlines()[1:]  # the first says which report and section it is
+        if passage["kind"] == "table":  # a table repeats the lines just above it
+            lines = [line for line in lines if line.startswith("|") or line not in before]
+        before = lines
+        shown.append({"id": passage["id"], "text": "\n".join(lines)})
+    return shown
+
+
+# ---------- Asking ----------
+
+
+class Question(BaseModel):
+    question: str
+    report_ids: list[int]
+    several_steps: bool = False  # use the agent, which is slower and costs more
+
+
+@app.post("/ask")
+def ask(asked: Question, library: MyLibrary, request: Request) -> StreamingResponse:
+    """Answer from the chosen reports only.
+
+    Sends one JSON object on each line as things happen: first {"reports": [ids]}, then
+    {"step": "..."} for each step, and last either {"answer": {...}} or {"error": "..."}.
+    """
+    limit(request, "question", library.settings.questions_per_minute)
+    most = library.settings.question_characters
+    question = asked.question.strip()
+    if not question or len(question) > most:
+        raise QuestionError(f"Please ask a question of up to {most} characters.")
+    chosen = library.choose(asked.report_ids)
+    set_aside(library)
+    return StreamingResponse(
+        events(lambda say: answer(question, chosen, asked.several_steps, say), chosen),
+        media_type="application/x-ndjson",
+    )
+
+
+def answer(
+    question: str, chosen: ChosenReports, several_steps: bool, say: Callable[[str], None]
+) -> dict:
+    settings, cost = chosen.library.settings, None
+    try:
+        if several_steps:
+
+            def think(instructions: str, message: str):
+                return ask_model(instructions, message, max_tokens=settings.agent_reply_tokens)
+
+            found = run_agent(question, chosen, think, settings, on_step=say)
+        else:
+
+            def write(instructions: str, message: str):
+                say("Reading what was found")
+                return ask_model(instructions, message)
+
+            say("Searching the chosen reports")
+            found = answer_question(question, chosen, write)
+        cost = found.reply.cost
+        if found.warnings == [NO_ANSWER]:
+            raise QuestionError(found.reply.text)  # it says to ask again
+        return as_json(found)
+    except NoProvider:
+        cost = 0  # nothing ran, so trying again must not use up their share
+        raise
+    finally:
+        settle(chosen.library, cost)
+
+
+def events(work: Callable[[Callable[[str], None]], dict], chosen: ChosenReports) -> Iterator[str]:
+    """Run the work in a thread, and pass on each event as it comes.
+
+    The work goes on to the end even if the person leaves, so its cost is always counted.
+    """
+    waiting = SimpleQueue()
+
+    def run() -> None:
+        try:
+            last = {"answer": work(lambda step: waiting.put({"step": step}))}
+        except QuestionError as error:
+            last = {"error": str(error)}
+        except LLMError as error:
+            log.warning("%s", error)
+            last = {"error": NO_PROVIDER if isinstance(error, NoProvider) else MODEL_NOT_WORKING}
+        except StoreError as error:
+            log.error("%s", error)
+            last = {"error": NOT_WORKING}
+        except Exception as error:  # noqa: BLE001
+            log_failure("A question failed", error)
+            last = {"error": WENT_WRONG}
+        waiting.put(last)
+
+    Thread(target=copy_context().run, args=[run], daemon=True).start()
+    event = {"reports": chosen.ids()}
+    yield json.dumps(event) + "\n"
+    while "answer" not in event and "error" not in event:
+        event = waiting.get()
+        yield json.dumps(event, ensure_ascii=False) + "\n"
+
+
+def as_json(found: Answer) -> dict:
+    about = ("id", "report_id", "subject", "period", "report_type", "section")
+    return {
+        "text": found.reply.text,
+        "refused": found.refused,
+        "warnings": found.warnings,
+        "proved": proved_figures(found),
+        "worked_out": [
+            {
+                "id": r.id,
+                "formula": r.formula,
+                "notes": r.notes,
+                "sources": [c["id"] for c in r.sources],
+            }
+            for r in found.calculations
+        ],
+        "sources": [
+            {name: chunk[name] for name in (*about, "page_index", "printed_page")}
+            | {"figures": figures_used(found, chunk)}
+            for chunk in found.sources
+        ],
+        "model": found.reply.model,
+        "provider": found.reply.provider,
+        "cost": found.reply.cost,
+        "seconds": round(found.reply.seconds, 1),
+    }
+
+
+def proved_figures(found: Answer) -> list[str]:
+    """The figures in the answer that the page may mark as proved.
+
+    Every number was checked against its page, or worked out from numbers that were. One failed
+    check is a warning, and then nothing is marked.
+    """
+    if found.refused or found.warnings:
+        return []
+    text = DATE.sub("", CITATION.sub("", found.reply.text))
+    for name in {chunk["report_type"] for chunk in found.sources}:
+        text = text.replace(name, "")  # its digits are not a figure
+    figures = dict.fromkeys(NUMBER.findall(text))
+    return [figure for figure in figures if len(figure) > 1 and not YEAR.fullmatch(figure)]
+
+
+def figures_used(found: Answer, chunk: dict) -> list[str]:
+    """The numbers behind the answer, as this passage prints them, for the page to highlight."""
+    answer, mark, text = CITATION.sub("", found.reply.text), chunk["decimal_mark"], chunk["text"]
+    without_dates = DATE.sub("", answer)
+    if found.calculations or numbers_in(without_dates):  # else a date is itself the answer
+        answer, text = without_dates, DATE.sub("", text)
+    claims = numbers_in(answer)
+    claims = {claim for claim in claims if claim >= 10 or claim % 1}  # not the 3 of "3 years"
+    for result in found.calculations:
+        for figure in result.figures:
+            if not figure.result and figure.chunk["id"] == chunk["id"]:
+                claims.add(abs(figure.value))
+    copied = {text for text in NUMBER.findall(answer) if len(text) > 1}
+    printed = dict.fromkeys(NUMBER.findall(text))
+    return [
+        text
+        for text in printed
+        if (text in copied or read_number(text, mark) in claims) and not YEAR.fullmatch(text)
+    ]
+
+
+# ---------- The daily spending limits ----------
+
+
+def set_aside(library: Library) -> None:
+    """Count the most a question may cost before asking it, so many at once cannot pass the limit."""
+    settings = library.settings
+    office, person = library.spend(settings.agent_max_cost)
+    if office > settings.daily_spending_limit:
+        problem = "Today's budget for questions is used up."
+    elif person > settings.daily_limit_per_person:
+        problem = "You have used your share of today's budget."
+    else:
+        return
+    library.spend(-settings.agent_max_cost)
+    raise HTTPException(429, f"{problem} It starts again at midnight UTC.")
+
+
+def settle(library: Library, cost: float | None) -> None:
+    """Replace the amount set aside with the real cost. If that is unknown, the amount stays."""
+    if cost is None:
+        return
+    try:
+        library.spend(cost - library.settings.agent_max_cost)
+    except StoreError as error:  # the answer is ready, so do not lose it over this
+        log.error("The cost was not saved: %s", error)
+
+
+# ---------- Adding and removing reports ----------
+
+
+@app.post("/reports", status_code=202)
+async def add(
+    request: Request,
+    library: MyLibrary,
+    x_file_name: Annotated[str, Header()],
+    x_group: Annotated[str, Header()],
+) -> dict:
+    """The body is the file itself. Loading goes on afterwards: /reports shows how it went.
+
+    Both headers are percent-encoded. A person's right to add reports is checked before the file
+    is read, and reading stops as soon as the file is too large.
+    """
+    if not library.may_manage_reports:
+        raise NotAllowed("You cannot add reports here.")
+    name = Path(unquote(x_file_name).replace("\\", "/")).name[:200]
+    if Path(name).suffix.lower() not in FILE_TYPES:
+        raise HTTPException(400, f"Only these files can be read for now: {', '.join(FILE_TYPES)}.")
+    settings, state = library.settings, request.app.state
+    file = bytearray()
+    async for part in request.stream():
+        file += part
+        if len(file) > settings.upload_megabytes * 1_000_000:
+            raise HTTPException(413, f"The file is larger than {settings.upload_megabytes} MB.")
+    return await run_in_threadpool(save_upload, library, state, name, unquote(x_group), bytes(file))
+
+
+def save_upload(library: Library, state, name: str, group: str, file: bytes) -> dict:
+    set_aside(library)
+    is_new = False
+    try:
+        with owner_connection(library.settings) as connection:
+            report_id, is_new = begin_report(
+                connection, library.settings, library.username, name, group, file, library.spender
+            )
+    finally:
+        if not is_new:
+            settle(library, 0)
+    state.new_upload.set()
+    return {"id": report_id, "is_new": is_new}
+
+
+def load_uploads(state) -> None:
+    """Load waiting files one at a time, for as long as the server runs.
+
+    ponytail: one at a time for each server. Start more servers if files wait too long.
+    """
+
+    def pay(username: str, spender: str, cost: float | None) -> None:
+        library = Library(state.pool, username, state.settings)
+        library.spender = spender
+        settle(library, cost)
+
+    while not state.stopping.is_set():
+        state.new_upload.clear()
+        try:
+            with owner_connection(state.settings) as connection:
+                was_busy = load_next(connection, state.settings, pay, embed, ask_model)
+        except StoreError as error:  # /health says what is wrong
+            log.warning("%s", error)
+            was_busy = False
+        except Exception as error:  # noqa: BLE001
+            log_failure("Loading a report failed", error)
+            was_busy = False
+        if not was_busy:
+            state.new_upload.wait(CHECK_UPLOADS_SECONDS)
+
+
+@app.delete("/reports/{report_id}", status_code=204)
+def remove(report_id: int, library: MyLibrary) -> None:
+    if not library.may_manage_reports:
+        raise NotAllowed("You cannot remove reports here.")
+    with owner_connection(library.settings) as connection:
+        remove_report(connection, library.username, report_id)

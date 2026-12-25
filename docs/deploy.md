@@ -1,0 +1,117 @@
+# Put FootNote online
+
+Three parts: a Postgres database, the server (`backend`) and the web page (`frontend`). They can be with
+different hosts. Visitors only ever open the page. The page passes their questions to the server, so logins
+work even when the two have different addresses.
+
+**This is for a public demo with public reports.** There are no passwords, so do not load private files yet.
+
+**Not tried yet (25 Dec 2026):** the `Dockerfile` has never been built, and `vector` 0.8.7 is not tested.
+
+## What each host needs
+
+| Part | It must have |
+|---|---|
+| Database | Postgres with the `vector` add-on. We tested Postgres 18 with `vector` 1.0.0 |
+| Server | Runs a Dockerfile, uses https, and allows a request to last two minutes |
+| Page | Runs Next.js 16 on Node.js 22, uses https, and adds the visitor's address to `X-Forwarded-For` |
+
+## 1. Protect the OpenRouter account
+
+- **Privacy:** at [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy), switch on zero data
+  retention and choose "ZDR only". The app asks for this with every call. The account setting is a second lock.
+  Do this before any private file is loaded.
+- **A key of its own:** make a new key for the demo, with a small credit limit. If all else fails, this is the
+  most that can be spent.
+
+## 2. Set up the database
+
+Run these as the database owner, in the host's SQL window. Choose your own long password.
+
+```sql
+create extension if not exists vector;
+create role footnote_app login password 'choose-a-long-password';
+```
+
+If the first line is refused, turn on `vector` in the host's settings. The owner needs no superuser rights.
+
+Then fill the database from your computer, in the `backend` folder. This step is free: it uses the index you
+already built. The addresses count only in this window, so close it afterwards.
+
+```powershell
+$env:DATABASE_OWNER_URL = "postgresql://OWNER:PASSWORD@HOST/DATABASE?sslmode=require"
+$env:DATABASE_URL = "postgresql://footnote_app:PASSWORD@HOST/DATABASE?sslmode=require"
+uv run python -m app.load
+```
+
+The three roles show a difference only if the two made-up private files are there too. Add them in the same
+window. This costs far less than a cent:
+
+```powershell
+uv run python -m app.upload ../samples/department-budget.html Finance
+uv run python -m app.upload ../samples/salary-review.html Leadership
+```
+
+If the host offers a "pooled" and a "direct" address, use the direct one for the owner.
+
+## 3. Start the server
+
+Make two different secrets. Run this twice:
+
+```powershell
+uv run python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Give the host the `backend` folder, which holds the `Dockerfile`, and these settings:
+
+| Setting | Value |
+|---|---|
+| `OPENROUTER_API_KEY` | The demo's own key |
+| `DATABASE_URL` | The `footnote_app` address |
+| `SESSION_SECRET` | The first secret. It signs the login cookies |
+| `PAGE_SECRET` | The second secret. The server then answers only your page |
+| `SESSION_HTTPS_ONLY` | `true` |
+| `ALLOW_CHANGES` | `false`, so visitors cannot add or remove reports |
+| `DAILY_SPENDING_LIMIT` | US dollars a day for everyone together. The default is 0.25 |
+| `DAILY_LIMIT_PER_PERSON` | US dollars a day for each address. The default is 0.05 |
+
+Leave `DATABASE_OWNER_URL` out while `ALLOW_CHANGES` is `false`. Then the server cannot change a report, even
+if someone breaks in. The server will not start if a secret is missing, short, or used twice.
+
+Open `/health` on the server's address. It should say `ok`. Everything else should say "Please use the web page."
+
+## 4. Start the page
+
+Give the host the `frontend` folder and two settings. Set them **before** it builds:
+
+| Setting | Value |
+|---|---|
+| `BACKEND_URL` | The server's https address, with no `/` at the end |
+| `PAGE_SECRET` | The same as on the server |
+
+## 5. Check it
+
+1. Log in as each role. Admin should list seven reports, Report manager six and Employee five.
+2. Ask one of the example questions.
+3. Look for "Upload a report". It should not be there.
+4. Log in 11 times within one minute. The last try should be refused.
+5. Look at the cost on OpenRouter.
+
+## If you allow uploads
+
+- **Set** `ALLOW_CHANGES=true` and `DATABASE_OWNER_URL`. Only do this where you trust everyone who can log in.
+- **Keep one server always running, with its processor on between requests.** Reports are read in the background.
+  A host that stops idle machines also stops that work.
+- **Nothing is lost if it stops.** The file waits in the database, and the next server to start reads it from the
+  beginning. The report says "Reading the file" until then. After three stops it says "Needs attention".
+- The server looks for waiting files every 10 seconds, so a database that sleeps when idle will stay awake.
+- Some page hosts allow only small files, whatever `UPLOAD_MEGABYTES` says. If you change it, set it on both sides.
+
+## Updating later
+
+Run `uv run python -m app.migrate` with the owner's address first, then start the new server. Reports stay.
+
+## What a stranger can still do
+
+- Use up the day's budget from many addresses. The demo then stops until midnight UTC, and costs no more.
+- Pick any role, because there are no passwords. Load only what everyone may read.

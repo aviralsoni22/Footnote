@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-25",
+ "what": "Search by meaning only, over made-up passages. Not the whole search, and not a test of answers.",
+ "origin": "A separate trial on another computer with 4 cores, before the move. The script is not in the repo.",
+ "server": "PostgreSQL 18 with pgvector 1.0.0",
+ "synthetic": true,
+ "reports": 100,
+ "passages": 40000,
+ "passages_the_person_may_see": 36000,
+ "all_visible_ms": 35,
+ "one_to_five_reports_ms": [1, 3],
+ "twenty_at_once_p50_ms": 270
+}

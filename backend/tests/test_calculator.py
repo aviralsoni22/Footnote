@@ -8,10 +8,11 @@ import pytest
 
 from app import search
 from app.ask import answer_question, show
-from app.calculator import CalculationError, calculate, read_request
+from app.calculator import CalculationError, about, calculate, read_request
 from app.llm import Reply
 
-BASE = {"company": "Acme Inc.", "ticker": "ACME", "fiscal_year": 2026, "section": "Item 7"}
+BASE = {"subject": "Acme Inc.", "code": "ACME", "year": 2026, "section": "Item 7"}
+BASE |= {"period": "2026", "report_type": "10-K", "decimal_mark": "."}
 TABLE = BASE | {
     "id": "ACME-2026-10-1",
     "page_index": 10,
@@ -33,7 +34,7 @@ PROSE = BASE | {
     "text": "Acme Inc. (ACME), fiscal year 2026, Item 7\nWe returned $1.5 billion in 2026.\n"
     "We employ 6,000 people.",
 }
-OTHER = TABLE | {"id": "BETA-2026-1-1", "company": "Beta Corp", "ticker": "BETA"}
+OTHER = TABLE | {"id": "BETA-2026-1-1", "subject": "Beta Corp", "code": "BETA"}
 EXACT = PROSE | {"id": "ACME-2026-11-2", "text": "We returned $1.500 billion in 2026."}
 CHUNKS = [TABLE, PROSE, OTHER, EXACT]
 
@@ -64,7 +65,14 @@ OLD_MARGIN = figure("20.0", "2025", "gross margin", "percent")
         ("difference", [REVENUE, BEFORE], "200", "is $200 million higher than"),
         ("difference", [OLD_MARGIN, MARGIN], "-5", "is 5 percentage points lower than"),
         ("share", [figure("900", label="costs"), REVENUE], "75.0", "is 75.0% of"),
-        ("ratio", [REVENUE, figure("900", label="costs")], "1.33", "is 1.33 times"),
+        ("ratio", [REVENUE, figure("900", label="costs")], "1.33", "is 1.33 times costs"),
+        # A part of a whole is also given as a percentage: 0.75 times
+        (
+            "ratio",
+            [figure("900", label="costs"), REVENUE],
+            "0.75",
+            "is 0.75 times (75.00%) revenue",
+        ),
         ("sum", [REVENUE, BEFORE, figure("800", "2023")], "3000", "is $3,000 million"),
         ("average", [REVENUE, BEFORE, figure("900", label="costs")], "1033.33", "$1,033.33 mill"),
         ("average", [MARGIN, OLD_MARGIN], "22.5", "is 22.5%"),
@@ -97,6 +105,49 @@ def test_operations(operation, figures, value, says):
     assert result.warnings == []
 
 
+@pytest.mark.parametrize(
+    ("subject", "label", "name"),
+    [
+        ("MICROSOFT CORPORATION", "Microsoft total assets", "MICROSOFT CORPORATION total assets"),
+        ("COCA COLA CO", "Coca-Cola inventories", "COCA COLA CO inventories"),
+        ("Acme Inc.", "Acme Inc.'s costs", "Acme Inc. costs"),
+        ("Acme Inc.", "the Acme costs", "Acme Inc. costs"),
+        # Nothing is dropped unless the whole name is there
+        ("General Motors Co", "General expenses", "General Motors Co General expenses"),
+        ("Acme Inc.", "Acmeville costs", "Acme Inc. Acmeville costs"),
+        ("Acme Inc.", "income of Acme", "Acme Inc. income of Acme"),
+        ("Acme Inc.", "Acme", "Acme Inc. Acme"),
+        ("Company", "Company costs", "Company Company costs"),
+    ],
+)
+def test_a_subject_is_named_once(subject, label, name):
+    assert about(subject, label) == name
+
+
+def test_a_shared_subject_is_said_once_and_others_never_dropped():
+    other = TABLE | {"id": "OTHER", "subject": "Acme Inc. Holdings"}
+    theirs = figure("900", label="costs", source=other)
+    one = calculate("ratio", [REVENUE, figure("900", label="costs")], [TABLE]).sentence
+    two = calculate("ratio", [REVENUE, theirs], [TABLE, other]).sentence
+    assert (one.count("Acme Inc."), two.count("Acme Inc. Holdings costs")) == (1, 1)
+
+
+def test_taking_away_says_minus():
+    text = (
+        "| $ millions | 2026 |\n|---|---|\n| Cash in | 900 |\n| Equipment | (250) |\n| Tax | (50) |"
+    )
+    chunk = TABLE | {"text": text}
+    cash, equipment = figure("900", label="cash in"), figure("(250)", label="equipment")
+    tax = figure("(50)", label="tax")
+    result = calculate("sum", [equipment, cash, tax], [chunk])
+    assert result.value == 600
+    assert result.formula == "900 - 250 - 50 = 600"
+    assert result.sentence == (
+        "Acme Inc. cash in (2026), $900 million, minus equipment (2026), $250 million, "
+        "minus tax (2026), $50 million, is $600 million."
+    )
+
+
 def test_halves_round_up_once_at_the_end():
     text = TABLE["text"].replace("$1,200", "$1,002.5").replace("$1,000", "$1,000.0")
     chunk = TABLE | {"text": text}
@@ -118,7 +169,7 @@ def test_halves_round_up_once_at_the_end():
         ("growth", [REVENUE, REVENUE], "same figure is used twice"),
         ("growth", [REVENUE, figure("900", label="costs")], "both figures are for 2026"),
         ("growth", [REVENUE, figure("1,000", "last year")], "needs the year"),
-        ("growth", [REVENUE, figure("1,000", "2025", source=OTHER)], "different companies"),
+        ("growth", [REVENUE, figure("1,000", "2025", source=OTHER)], "different subjects"),
         ("growth", [figure("(50)", label="other"), figure("40", "2025", "other")], "no clear"),
         ("growth", [figure("(50)", label="other"), figure("0", "2023", "other")], "no clear"),
         ("growth", [MARGIN, OLD_MARGIN], "percentage points"),
@@ -202,7 +253,7 @@ def test_rounded_figures_and_double_counting_are_warned_about():
 def test_doubts_are_shown():
     people = figure("6,000", label="staff", unit="people", source=PROSE)
     result = calculate("ratio", [REVENUE, people], CHUNKS)
-    assert "mixes figures in dollars" in result.warnings[0]
+    assert "mixes amounts of money" in result.warnings[0]
     assert "year of 6,000 could not be checked" in result.notes[0]
     rows = calculate("growth", [REVENUE, figure("800", "2025", "costs")], CHUNKS)
     assert "two different rows" in rows.warnings[0]
@@ -255,9 +306,9 @@ def test_ordinary_answers_are_not_touched():
     assert (found.reply.text, found.calculations, found.warnings) == (text, [], [])
 
 
-# ---------- Real filings ----------
+# ---------- Real reports ----------
 
-REAL = [  # worked out by hand from the raw filings
+REAL = [  # worked out by hand from the raw reports
     ("growth", "AAPL", "Total net sales", [("478,834", 2026), ("416,161", 2025)], "15.1"),
     ("annual_growth", "MSFT", "Net income", [("133,749", 2026), ("88,136", 2024)], "23.2"),
     ("difference", "NVDA", "Net income", [("120,067", 2026), ("72,880", 2025)], "47187"),
@@ -266,15 +317,15 @@ REAL = [  # worked out by hand from the raw filings
 ]
 
 
-@pytest.mark.parametrize(("operation", "ticker", "row", "figures", "value"), REAL)
-def test_real_figures(operation, ticker, row, figures, value):
+@pytest.mark.parametrize(("operation", "code", "row", "figures", "value"), REAL)
+def test_real_figures(operation, code, row, figures, value):
     path = search.INDEX / "chunks.json"
     if not path.exists():
         pytest.skip("no index on this computer")
-    chunks = json.loads(path.read_text(encoding="utf-8"))
+    chunks = search.SearchIndex(json.loads(path.read_text(encoding="utf-8"))).chunks
     chunk = next(
         c for c in chunks
-        if c["ticker"] == ticker and c["kind"] == "table" and "million" in c["text"].lower()
+        if c["code"] == code and c["kind"] == "table" and "million" in c["text"].lower()
         and f"| {row}".lower() in c["text"].lower() and all(v in c["text"] for v, _ in figures)
     )  # fmt: skip
     given = [figure(v, str(year), row, source=chunk) for v, year in figures]

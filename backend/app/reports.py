@@ -1,26 +1,33 @@
-"""Read saved 10-K filings (inline XBRL .htm/.html files) into pages of text and tables.
+"""Read report files (.htm/.html, with official data tags or without) into pages of text and tables.
 
-Usage, from the backend folder:  uv run python -m app.filings ../data/filings
-Writes one JSON file per filing to data/parsed/ and prints a health line for each.
+Usage, from the backend folder:  uv run python -m app.reports ../data/reports
+Writes one JSON file per report to data/parsed/ and prints a health line for each.
 """
 
+import hashlib
 import json
 import re
 import sys
+import unicodedata
 from itertools import pairwise
 from pathlib import Path
 
 from lxml import etree
 
+from app.rules import (
+    CURRENCY_SIGN,
+    RULES,
+    STATEMENTS,
+    UNITS_NOTE,
+    UNKNOWN_TYPE,
+    rules_for,
+)
+
 BLOCK_TAGS = {"div", "p", "li", "ul", "ol", "hr", "h1", "h2", "h3", "h4", "h5", "h6"}
 FOOTNOTE_MARK = re.compile(r"\(?(\d{1,2}(\s*,\s*\d{1,2})*|[A-Za-z])\)?")
-ITEM_HEADING = re.compile(r"item\s+(\d{1,2})([abc]?)\.\s*[A-Z\[]", re.IGNORECASE)
 PAGE_FOOTER = re.compile(r"(?:.*\|\s*)?(\d{1,3})")
-RUNNING_HEADER = re.compile(
-    r"table of contents|part [iv]+|item \d+[abc]?(, \d+[abc]?)*", re.IGNORECASE
-)
-UNITS_NOTE = re.compile(r"\bin (thousands|millions|billions)\b", re.IGNORECASE)
-OPENING_SYMBOL = re.compile(r"[$€£¥(\s]+")
+PART_OF_YEAR = re.compile(r"\b(?:Q[1-4]|H[12])\b")
+OPENING_SYMBOL = re.compile(rf"(?:{CURRENCY_SIGN}|[(\s])+")
 CLOSING_SYMBOL = re.compile(r"[)%\s]+|\[[^\]]+\]")
 YEAR_OR_DATE = re.compile(r"(\d{1,2}/\d{1,2}/)?(19|20)\d\d(\s*[–-]\s*(19|20)\d\d)?")
 BULLET = re.compile(r"[•◦▪●·*–-]")
@@ -123,7 +130,9 @@ def is_value(text: str) -> bool:
     text = re.sub(r"\[[^\]]+\]", "", text).strip()
     if YEAR_OR_DATE.fullmatch(text) or re.search(r"[A-Za-z]", text):
         return False
-    return bool(re.search(r"\d", text)) or bool(re.fullmatch(r"[$\s]*[—–-]\s*%?", text))
+    return bool(re.search(r"\d", text)) or bool(
+        re.fullmatch(rf"(?:{CURRENCY_SIGN}|\s)*[—–-]\s*%?", text)
+    )
 
 
 def find_columns(rows) -> list[tuple[int, int]]:
@@ -189,13 +198,16 @@ def read_table(table) -> list[dict]:
     is_list = all(BULLET.fullmatch(row[0][2]) for row in rows)
     if len(rows) <= 1 or is_list:
         return [{"type": "text", "text": " ".join(c[2] for c in row)} for row in rows]
-    return [{"type": "table", "text": table_to_markdown(rows)}]
+    # The official (XBRL) name of every figure. mark_statements uses them, then drops them.
+    tags = {tag.get("name", "").split(":")[-1] for tag in table.iter("{*}nonFraction")}
+    return [{"type": "table", "text": table_to_markdown(rows), "tags": tags}]
 
 
 # ---------- Pages ----------
 
 
-def read_pages(body) -> list[dict]:
+def read_pages(body, sections: dict | None = None) -> list[dict]:
+    """`sections` says how this kind of report marks its sections, if we know."""
     pages, blocks, text = [], [], ""
 
     def end_text():
@@ -207,7 +219,7 @@ def read_pages(body) -> list[dict]:
     def end_page():
         nonlocal blocks
         end_text()
-        pages.append(finish_page(len(pages) + 1, blocks))
+        pages.append(finish_page(len(pages) + 1, blocks, sections))
         blocks = []
 
     for kind, value in walk(body):
@@ -223,18 +235,20 @@ def read_pages(body) -> list[dict]:
     end_text()
     if blocks:
         end_page()
-    add_sections(pages)
+    add_sections(pages, sections)
+    mark_statements(pages)
     return pages
 
 
-def finish_page(index: int, blocks: list[dict]) -> dict:
+def finish_page(index: int, blocks: list[dict], sections: dict | None) -> dict:
     """Take the printed number from the footer, drop running headers, attach units notes."""
     printed = None
     last_text = blocks[-1]["text"] if blocks and blocks[-1]["type"] == "text" else ""
     if footer := PAGE_FOOTER.fullmatch(last_text):
         printed = int(footer[1])
         blocks = blocks[:-1]
-    while blocks and blocks[0]["type"] == "text" and RUNNING_HEADER.fullmatch(blocks[0]["text"]):
+    header = sections and re.compile(sections["running_header"], re.IGNORECASE)
+    while header and blocks and blocks[0]["type"] == "text" and header.fullmatch(blocks[0]["text"]):
         blocks = blocks[1:]
     for i, block in enumerate(blocks):
         if block["type"] == "table":
@@ -248,74 +262,149 @@ def finish_page(index: int, blocks: list[dict]) -> dict:
     return {"index": index, "printed_page": printed, "blocks": blocks}
 
 
-def add_sections(pages: list[dict]) -> None:
-    """Label each block with the latest "Item N." heading. Items only move forward."""
+def add_sections(pages: list[dict], sections: dict | None) -> None:
+    """Label each block with the latest numbered heading. Sections only move forward."""
     section, position = None, (0, "")
+    numbered = sections and re.compile(sections["heading"], re.IGNORECASE)
     for page in pages:
         for block in page["blocks"]:
-            heading = block["type"] == "text" and ITEM_HEADING.match(block["text"])
+            heading = numbered and block["type"] == "text" and numbered.match(block["text"])
             if heading and len(block["text"]) < 250:
                 found = (int(heading[1]), heading[2].upper())
                 if found > position:
-                    section, position = f"Item {found[0]}{found[1]}", found
+                    section, position = f"{sections['name']} {found[0]}{found[1]}", found
             block["section"] = section
 
 
-# ---------- Whole filing ----------
+def mark_statements(pages: list[dict]) -> None:
+    """Name the main statements by the official tags on their figures, not by their titles.
+
+    Notes repeat some of the same figures, so the matching table with the most tags is the one.
+    """
+    tables = [(b, b.pop("tags")) for page in pages for b in page["blocks"] if "tags" in b]
+    for statement, rule in STATEMENTS.items():
+        found = [(len(tags), block) for block, tags in tables if has_tags(tags, rule["tags"])]
+        if found:
+            max(found, key=lambda pair: pair[0])[1]["statement"] = statement
+
+
+def has_tags(tags: set[str], needed: list[list[str]]) -> bool:
+    """Every group needs one of its tags. A star at the end of a tag stands for any ending."""
+
+    def has(wanted: str) -> bool:
+        if wanted.endswith("*"):
+            return any(tag.startswith(wanted[:-1]) for tag in tags)
+        return wanted in tags
+
+    return all(any(map(has, group)) for group in needed)
+
+
+# ---------- Whole report ----------
 
 
 def read_facts(root) -> dict:
-    """Company details from the filing's own XBRL "dei" tags."""
+    """What the report is about, from its own data tags where it has them, or else its title.
+
+    The subject is a company, a department or a topic: whatever the report names.
+    """
     tags = {}
     for element in root.iter("{*}nonNumeric"):
-        name = element.get("name", "")
-        if name.startswith("dei:"):
-            tags.setdefault(name[4:], element)
+        tags.setdefault(element.get("name", ""), element)
 
-    def value(name):
-        return clean("".join(tags[name].itertext())) if name in tags else None
+    def tagged(fact):
+        return next((tags[name] for name in RULES["facts"][fact] if name in tags), None)
+
+    def value(fact):
+        return clean("".join(tagged(fact).itertext())) if tagged(fact) is not None else ""
 
     period_end = None
-    # The context behind DocumentType holds the reporting period as ISO dates.
-    if "DocumentType" in tags:
+    # The context behind the report type holds the reporting period as ISO dates.
+    if tagged("report_type") is not None:
         for context in root.iter("{*}context"):
-            if context.get("id") == tags["DocumentType"].get("contextRef"):
+            if context.get("id") == tagged("report_type").get("contextRef"):
                 period_end = clean(context.findtext(".//{*}endDate") or "") or None
-    year = value("DocumentFiscalYearFocus")
+    subject, report_type, year, part = map(value, ("subject", "report_type", "year", "part"))
+    if not report_type:  # no data tags, so the title has to say what it is
+        report_type = UNKNOWN_TYPE
+        title = clean(root.findtext("{*}head/{*}title") or "")
+        years, parts = re.findall(r"\b(?:19|20)\d\d\b", title), PART_OF_YEAR.findall(title)
+        year, part = years[-1] if years else "", parts[-1] if parts else ""
+        for found in filter(None, (year, part)):
+            title = re.sub(rf"\b{found}\b", "", title)
+        subject = subject or clean(title).strip(" ,-–—:")
+    if year:
+        period = f"{year} {part}" if part and part != RULES["whole_year"] else year
+    else:
+        period = period_end or ""
     return {
-        "company": value("EntityRegistrantName"),
-        "ticker": value("TradingSymbol"),
-        "form_type": value("DocumentType"),
-        "fiscal_year": int(year) if year else None,
+        "subject": subject or None,
+        "code": short_code(value("code") or subject) or None,
+        "report_type": report_type,
+        "year": int(period[:4]) if period else None,
+        "period": period,  # such as 2026, 2026 Q2 or 2026-05-14, or "" if it gives none
         "period_end": period_end,
     }
 
 
-def read_filing(path: Path) -> dict:
-    """Read one filing. Raises lxml.etree.XMLSyntaxError if the file is cut off or malformed."""
+def short_code(name: str) -> str:
+    """The official short code, or one made from the name: "Travel policy" becomes TRAVEL.POLICY.
+
+    Letters, digits and dots only, because it becomes part of every citation.
+    """
+    code = ".".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFC", name).upper()))
+    if len(code) <= 20:
+        return code
+    # Two long names can start alike, and one report must not replace the other.
+    return f"{code[:15].strip('.')}.{hashlib.sha256(code.encode()).hexdigest()[:4].upper()}"
+
+
+def read_report(name: str, content: bytes) -> dict:
+    """Read one report. Raises lxml.etree.XMLSyntaxError if the file is cut off or malformed."""
     parser = etree.XMLParser(huge_tree=True, resolve_entities=False, no_network=True)
-    root = etree.parse(str(path), parser).getroot()
+    root = etree.fromstring(content, parser)
     body = root.find("{*}body")
     if body is None:
         raise ValueError("no <body> found")
-    return {"source": path.name, **read_facts(root), "pages": read_pages(body)}
+    facts = read_facts(root)
+    sections = RULES["sections"].get(rules_for(facts["report_type"]).get("sections"))
+    return {"source": name, **facts, "pages": read_pages(body, sections)}
 
 
-def find_warnings(filing: dict) -> list[str]:
-    warnings = [f"no {key}" for key, value in filing.items() if value is None]
-    if filing["form_type"] not in (None, "10-K"):
-        warnings.append(f"form type is {filing['form_type']}")
-    printed = [p["printed_page"] for p in filing["pages"] if p["printed_page"] is not None]
+def missing_statements(report: dict) -> list[str]:
+    """The statements this kind of report must have, but in which no table has their tags."""
+    marked = {block.get("statement") for page in report["pages"] for block in page["blocks"]}
+    needed = rules_for(report["report_type"]).get("needs", [])
+    return [name for name in needed if name not in marked]
+
+
+def find_problems(report: dict) -> list[str]:
+    """Reasons not to use a report for answers. Unlike a warning, one is enough to hold it back."""
+    problems = [] if report["subject"] else ["it does not say a company or title"]
+    if not any(page["blocks"] for page in report["pages"]):
+        problems.append("it has no text")
+    has_numbers = any(page["printed_page"] for page in report["pages"])
+    if rules_for(report["report_type"]).get("needs_page_numbers") and not has_numbers:
+        problems.append("no page numbers were found")
+    if missing := missing_statements(report):
+        problems.append(f"no {' or '.join(missing)} was found")
+    return problems
+
+
+def find_warnings(report: dict) -> list[str]:
+    warnings = [f"no {key.replace('_', ' ')}" for key, value in report.items() if not value]
+    printed = [p["printed_page"] for p in report["pages"] if p["printed_page"] is not None]
     for before, after in pairwise(printed):
         if after != before + 1:
             warnings.append(f"printed page jumps from {before} to {after}")
-    if not any(b["section"] for p in filing["pages"] for b in p["blocks"]):
-        warnings.append("no Item headings found")
+    warnings += [f"no {name} found by its tags" for name in missing_statements(report)]
+    has_sections = any(b["section"] for p in report["pages"] for b in p["blocks"])
+    if rules_for(report["report_type"]).get("sections") and not has_sections:
+        warnings.append("no section headings found")
     return warnings
 
 
-def health_line(filing: dict) -> str:
-    pages = filing["pages"]
+def health_line(report: dict) -> str:
+    pages = report["pages"]
     numbered = sum(p["printed_page"] is not None for p in pages)
     tables = sum(b["type"] == "table" for p in pages for b in p["blocks"])
     unlabelled = sum(
@@ -324,9 +413,9 @@ def health_line(filing: dict) -> str:
         for b in p["blocks"]
     )
     empty = sum(not p["blocks"] for p in pages)
-    warnings = "; ".join(find_warnings(filing)) or "none"
+    warnings = "; ".join(find_warnings(report)) or "none"
     return (
-        f"{filing['ticker']} {filing['period_end']}: {len(pages)} pages, {numbered} numbered, "
+        f"{report['code']} {report['period_end'] or report['period']}: {len(pages)} pages, {numbered} numbered, "
         f"{tables} tables ({unlabelled} without column headings), {empty} empty pages, warnings: {warnings}"
     )
 
@@ -341,20 +430,24 @@ def main(folder: Path) -> int:
     failed = 0
     for path in paths:
         try:
-            filing = read_filing(path)
+            report = read_report(path.name, path.read_bytes())
         except (etree.XMLSyntaxError, ValueError) as error:
             print(f"{path.name}: FAILED, {error}")
             failed = 1
             continue
-        name = f"{filing['ticker'] or path.stem}-{filing['period_end'] or 'unknown'}.json".lower()
-        (output / name).write_text(
-            json.dumps(filing, ensure_ascii=False, indent=1), encoding="utf-8"
+        parts = [report["code"] or path.stem, report["period_end"] or report["period"]]
+        parts.append(
+            rules_for(report["report_type"])["id_mark"]
+        )  # a corrected one is kept beside it
+        name = "-".join(filter(None, parts)).lower()
+        (output / f"{name}.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
         )
-        print(health_line(filing))
+        print(health_line(report))
     return failed
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("Usage: python -m app.filings <folder of filings>")
+        sys.exit("Usage: python -m app.reports <folder of files>")
     sys.exit(main(Path(sys.argv[1])))

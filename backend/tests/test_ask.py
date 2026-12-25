@@ -9,13 +9,16 @@ from app import llm
 from app.ask import answer_question, check_answer, make_message, show
 from app.config import Settings
 from app.evaluate import grade, run_answers
-from app.llm import LLMError, Reply, ask_model
+from app.llm import LLMError, NoProvider, Reply, ask_model
 
 CHUNK = {
     "id": "ACME-2026-34-2",
-    "ticker": "ACME",
-    "company": "Acme Inc.",
-    "fiscal_year": 2026,
+    "code": "ACME",
+    "subject": "Acme Inc.",
+    "year": 2026,
+    "period": "2026",
+    "report_type": "10-K",
+    "decimal_mark": ".",
     "section": "Item 8",
     "page_index": 34,
     "printed_page": 32,
@@ -26,7 +29,7 @@ INDEX = SimpleNamespace(passages=lambda question: [CHUNK, OTHER])
 QUESTION = {
     "id": 1,
     "type": "lookup",
-    "ticker": "ACME",
+    "code": "ACME",
     "question": "Revenue?",
     "expected": ["1,234"],
     "pages": [32],
@@ -37,12 +40,12 @@ def fake_model(text, cost=0.001):
     return lambda instructions, message: Reply(text, "fake/model", "fake", 100, 20, cost, 0.5)
 
 
-def test_supported_answer_shows_company_page_and_cost():
+def test_supported_answer_shows_subject_page_and_cost():
     good = "Revenue was $1,234 million in the 2026 10-K [ACME-2026-34-2]."
     answer = answer_question("Revenue?", INDEX, fake_model(good))
     assert answer.warnings == []
     output = show(answer)
-    assert "Acme Inc., fiscal year 2026 10-K, Item 8, page 32" in output
+    assert "Acme Inc., 10-K, 2026, Item 8, page 32" in output
     assert "$0.001000" in output
     assert "WARNING" not in output
 
@@ -50,8 +53,8 @@ def test_supported_answer_shows_company_page_and_cost():
 @pytest.mark.parametrize(
     ("text", "warning"),
     [
-        ("Revenue was 1,235 [ACME-2026-34-2].", "number 1,235 is not in the cited"),
-        ("Costs were 777 [ACME-2026-34-2].", "number 777 is not in the cited"),
+        ("Revenue was 1,235 [ACME-2026-34-2].", "gives 1,235, which is not in the cited"),
+        ("Costs were 777 [ACME-2026-34-2].", "gives 777, which is not in the cited"),
         ("Revenue was 1,234 [ACME-2026-99-9].", "cites ACME-2026-99-9, which was not"),
         ("Revenue was 1,234.", "gives no source"),
     ],
@@ -87,11 +90,11 @@ def test_grading():
 
     assert result("Revenue was 1,234 [ACME-2026-34-2].") == []
     assert result("Growth was 5.5% [ACME-2026-34-2].") == ["expected 1,234"]
-    assert result("NOT FOUND: missing.") == ["refused a question the filings do answer"]
+    assert result("NOT FOUND: missing.") == ["refused a question the reports do answer"]
 
 
-def test_grading_a_comparison_needs_a_page_from_each_company():
-    beta = OTHER | {"ticker": "BETA", "id": "BETA-2026-40-1"}
+def test_grading_a_comparison_needs_a_page_from_each_subject():
+    beta = OTHER | {"code": "BETA", "id": "BETA-2026-40-1"}
     index = SimpleNamespace(passages=lambda question: [CHUNK, beta])
     question = QUESTION | {"pages": {"ACME": [32], "BETA": [32]}, "expected": ["777"]}
     both = "1,234 and 777, so it fell [ACME-2026-34-2, BETA-2026-40-1]."
@@ -172,9 +175,62 @@ def test_clear_errors(status, message, expected):
         ask_model("rules", "hello", client)
 
 
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [(503, "No provider"), (429, "Busy"), (404, "No endpoints found matching your data policy")],
+)
+def test_text_never_goes_to_a_company_that_keeps_it(status, message):
+    sent = []
+
+    def respond(request):
+        sent.append(json.loads(request.content)["provider"])
+        return httpx.Response(status, json={"error": {"code": status, "message": message}})
+
+    client = openai.OpenAI(
+        api_key="x",
+        base_url="http://fake",
+        max_retries=0,
+        http_client=httpx.Client(transport=httpx.MockTransport(respond)),
+    )
+    with pytest.raises(NoProvider, match="keeps nothing"):
+        ask_model("rules", "hello", client)
+    assert sent == [{"zdr": True, "data_collection": "deny"}]  # asked once, with the rule on
+
+
 def test_error_inside_a_successful_response():
     with pytest.raises(LLMError, match="empty reply"):
         ask_model("rules", "hello", client_returning(200, {"error": {"code": 502}}))
+
+
+def test_cut_off_reply_is_a_plain_message():
+    body = {
+        "id": "1",
+        "object": "chat.completion",
+        "created": 1,
+        "model": "fake/model",
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "length",
+                "message": {"role": "assistant", "content": "Net sales were"},
+            }
+        ],
+        "usage": {
+            "prompt_tokens": 9,
+            "completion_tokens": 4000,
+            "total_tokens": 4009,
+            "cost": 0.002,
+        },
+    }
+
+    def ask(instructions, message):
+        return ask_model(instructions, message, client_returning(200, body))
+
+    answer = answer_question("What were net sales?", INDEX, ask)
+    assert "Please ask again" in answer.reply.text
+    assert answer.model_text == "Net sales were"
+    assert answer.reply.cost == 0.002
+    assert answer.warnings
 
 
 def test_missing_key(settings, monkeypatch):
@@ -187,3 +243,11 @@ def test_missing_key(settings, monkeypatch):
 def test_settings_never_print_the_key(settings):
     assert "test-key" not in repr(settings)
     assert "test-key" not in json.dumps(settings.model_dump(mode="json"))
+
+
+def test_calls_share_one_connection(settings, monkeypatch):
+    first = llm.make_client()
+    assert llm.make_client() is first
+    other = Settings(_env_file=None, openrouter_api_key="another-key")
+    monkeypatch.setattr(llm, "get_settings", lambda: other)
+    assert llm.make_client() is not first

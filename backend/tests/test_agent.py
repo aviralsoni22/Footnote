@@ -15,12 +15,15 @@ from app.search import SearchIndex
 from app.tools import TOOLS, ToolError, Tools
 
 
-def chunk(ticker, company, page, text, statement=None):
+def chunk(code, subject, page, text, statement=None):
     return {
-        "id": f"{ticker}-2026-{page}-1",
-        "ticker": ticker,
-        "company": company,
-        "fiscal_year": 2026,
+        "id": f"{code}-2026-{page}-1",
+        "code": code,
+        "subject": subject,
+        "year": 2026,
+        "period": "2026",
+        "report_type": "10-K",
+        "decimal_mark": ".",
         "section": "Item 8",
         "page_index": page,
         "printed_page": page,
@@ -75,8 +78,8 @@ def tools(*requests):
     return json.dumps({"tools": requests})
 
 
-def read(company="Acme", which="income statement"):
-    return {"tool": "statement", "company": company, "which": which}
+def read(subject="Acme", which="income statement"):
+    return {"tool": "statement", "subject": subject, "which": which}
 
 
 def final(text):
@@ -114,7 +117,7 @@ def test_chained_calculation_from_question_to_pages(tmp_path):
     assert found.warnings == []
     assert found.sources == [ACME]
     assert not found.stopped
-    assert "ACME: 10-K for fiscal 2026" in seen[0]
+    assert "ACME: 10-K 2026" in seen[0]
     output = show_steps(found)
     assert "1. Read the income statement of Acme" in output
     assert "Worked out by code (R3): 30.77 - 27.27 = 3.5" in output
@@ -126,15 +129,15 @@ def test_chained_calculation_from_question_to_pages(tmp_path):
 
 def test_chaining_uses_the_unrounded_result():
     box = Tools(make_index())
-    box.run("statement", {"company": "Beta", "which": "income statement"})
-    box.run("statement", {"company": "ACME", "which": "income statement"})
+    box.run("statement", {"subject": "Beta", "which": "income statement"})
+    box.run("statement", {"subject": "ACME", "which": "income statement"})
     for request in (share("100", "900", "2026", BETA), share("400", "1,300", "2026")):
         request.pop("tool")
         box.run("calculate", request)
     change = calculate("difference", [result("R2"), result("R1")], [], box.results)
     # 30.769 - 11.111 = 19.658. The rounded results, 30.8 and 11.1, would give 19.7.
     assert change.value == Decimal("19.66")
-    assert {c["ticker"] for c in change.sources} == {"ACME", "BETA"}
+    assert {c["code"] for c in change.sources} == {"ACME", "BETA"}
     with pytest.raises(CalculationError, match="R1 is for 2026, not 2025"):
         calculate("difference", [result("R1") | {"period": "2025"}, result("R2")], [], box.results)
 
@@ -145,7 +148,7 @@ def test_made_up_figures_and_results_are_refused():
         assert found.calculations == []
         assert "Refused: " in seen[2]
     made_up, _ = run(tools(read()), final("Sales were 9,999 [ACME-2026-10-1]."))
-    assert "number 9,999 is not in the cited" in made_up.warnings[0]
+    assert "gives 9,999, which is not in the cited" in made_up.warnings[0]
     no_such, _ = run(tools(read()), final("It rose [R4]."))
     assert any("cites R4, which does not exist" in warning for warning in no_such.warnings)
 
@@ -190,7 +193,7 @@ def test_repeated_calls_are_not_run_again_and_then_end_the_run():
 def test_a_passage_is_sent_in_full_only_once():
     _, seen = run(
         tools(read()),
-        tools({"tool": "search", "company": "ACME", "query": "sales"}),
+        tools({"tool": "search", "subject": "ACME", "query": "sales"}),
         final("NOT FOUND: x"),
     )
     assert seen[2].count("Net sales") == 1
@@ -218,8 +221,8 @@ def test_one_chance_to_correct_a_bad_request(bad):
     assert len(seen) <= 3
 
 
-def test_filing_text_stays_quoted_and_cannot_add_tools():
-    search_acme = {"tool": "search", "company": "ACME", "query": "rules"}
+def test_report_text_stays_quoted_and_cannot_add_tools():
+    search_acme = {"tool": "search", "subject": "ACME", "query": "rules"}
     found, seen = run(
         tools(search_acme),
         tools({"tool": "delete_everything"}),
@@ -235,13 +238,13 @@ def test_filing_text_stays_quoted_and_cannot_add_tools():
 def test_a_missing_year_is_pointed_out():
     question = "What were the sales of Acme in 2019?"
     found, seen = run(tools(read()), final("Sales: 1,300 [ACME-2026-10-1]."), question=question)
-    assert "No other years' filings are loaded" in seen[0]
+    assert "No others are loaded" in seen[0]
     assert any("does not cover 2019" in warning for warning in found.warnings)
 
 
 def test_a_failed_model_call_keeps_what_was_worked_out():
     found, _ = run(tools(read()), MARGINS, LLMError("down"))
-    assert "the model call failed: down" in found.stopped
+    assert "the model could not be reached" in found.stopped
     assert "27.3%" in found.reply.text
 
 
@@ -255,10 +258,10 @@ def test_one_empty_reply_is_asked_again():
 
 def test_owner_is_not_the_models_choice():
     with pytest.raises(ToolError, match="exactly these"):
-        Tools(make_index()).run("search", {"company": "ACME", "query": "x", "tickers": ["BETA"]})
+        Tools(make_index()).run("search", {"subject": "ACME", "query": "x", "codes": ["BETA"]})
 
 
-# ---------- Real filings, with answers worked out by hand ----------
+# ---------- Real reports, with answers worked out by hand ----------
 
 
 @pytest.fixture(scope="module")
@@ -288,7 +291,7 @@ def calculation(operation, *figures):
     return {"tool": "calculate", "operation": operation, "figures": list(figures)}
 
 
-def test_real_margins_of_two_companies_over_time(real_index):
+def test_real_margins_of_two_subjects_over_time(real_index):
     apple, microsoft = "AAPL-2026-34-2", "MSFT-2026-50-2"
     rows = [
         ("158,063", "478,834", 2026, apple),  # 33.0100%

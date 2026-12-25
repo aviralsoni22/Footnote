@@ -1,0 +1,69 @@
+// Field names match the server's JSON exactly, so a search for one finds both sides.
+
+export interface DemoAccount {
+  username: string;
+  role: string;
+  may_manage_reports: boolean;
+  groups: string[];
+}
+
+export interface Account extends DemoAccount {
+  file_types: string[]; // that the server can read, such as .html
+  upload_megabytes: number;
+}
+
+export interface Report {
+  id: number;
+  subject: string | null; // what it is about, null until the file has been read
+  period: string; // such as 2026 or 2026 Q2, or empty if it gives none
+  report_type: string | null;
+  file_name: string;
+  state: 'Loading' | 'Ready' | 'Needs attention';
+  note: string | null;
+  groups: string[];
+}
+
+export interface Example {
+  report_id: number;
+  title: string;
+  question: string;
+  several_steps: boolean;
+}
+
+export interface Source {
+  id: string;
+  report_id: number;
+  subject: string;
+  period: string;
+  report_type: string;
+  page_index: number;
+  printed_page: number | null;
+  figures: string[]; // the numbers to highlight, as the page prints them
+}
+
+export interface Calculation {
+  id: string; // such as R1, or empty if the answer does not refer to it
+  formula: string;
+  notes: string[];
+  sources: string[];
+}
+
+export interface Answer {
+  text: string;
+  refused: boolean;
+  warnings: string[];
+  proved: string[]; // the figures in the text that passed every check, as they are written there
+  worked_out: Calculation[];
+  sources: Source[];
+  cost: number | null;
+}
+
+export type AskEvent =
+  | { reports: number[] }
+  | { step: string }
+  | { answer: Answer }
+  | { error: string };
+
+export interface ReportPage {
+  passages: { id: string; text: string }[];
+}

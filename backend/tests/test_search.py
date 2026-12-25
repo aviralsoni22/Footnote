@@ -10,8 +10,16 @@ from app.embeddings import Embedded, embed
 from app.search import SearchIndex, merge_rankings, share_places, words
 
 
-def chunk(ticker, company, text, number=1):
-    return {"id": f"{ticker}-2026-1-{number}", "ticker": ticker, "company": company, "text": text}
+def chunk(code, subject, text, number=1):
+    return {
+        "id": f"{code}-2026-1-{number}",
+        "code": code,
+        "subject": subject,
+        "year": 2026,
+        "period": "2026",
+        "report_type": "10-K",
+        "text": text,
+    }
 
 
 CHUNKS = [
@@ -37,11 +45,11 @@ def test_keyword_search_finds_a_number():
     assert index().search("331,839", mode="keyword") == [CHUNKS[0]]
 
 
-def test_company_named_in_the_question_limits_results():
+def test_subject_named_in_the_question_limits_results():
     found = index()
-    assert found.tickers_named_in("What was Coca-Cola's revenue?") == {"KO"}
-    assert found.tickers_named_in("KO revenue") == {"KO"}
-    assert found.tickers_named_in("What was Tesla's revenue?") == set()
+    assert found.codes_named_in("What was Coca-Cola's revenue?") == {"KO"}
+    assert found.codes_named_in("KO revenue") == {"KO"}
+    assert found.codes_named_in("What was Tesla's revenue?") == set()
     assert found.search("What was Coca-Cola's revenue?") == [CHUNKS[2]]
 
 
@@ -84,12 +92,19 @@ def test_places_are_shared_then_filled_from_the_merged_ranking():
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    """A data folder with one parsed filing, and an embedder that needs no network."""
+    """A data folder with one parsed report, and an embedder that needs no network."""
     page = {"index": 1, "printed_page": 1, "blocks": []}
     page["blocks"] = [{"type": "text", "text": "Revenue was 5.", "section": "Item 7"}]
-    filing = {"company": "Acme Inc.", "ticker": "ACME", "fiscal_year": 2026, "pages": [page]}
+    report = {
+        "subject": "Acme Inc.",
+        "code": "ACME",
+        "year": 2026,
+        "period": "2026",
+        "report_type": "10-K",
+        "pages": [page],
+    }
     (tmp_path / "parsed").mkdir()
-    (tmp_path / "parsed" / "acme.json").write_text(json.dumps(filing), encoding="utf-8")
+    (tmp_path / "parsed" / "acme.json").write_text(json.dumps(report), encoding="utf-8")
     monkeypatch.setattr(search, "DATA", tmp_path)
     monkeypatch.setattr(search, "INDEX", tmp_path / "index")
     monkeypatch.setattr(
@@ -140,7 +155,8 @@ def test_missing_index_says_what_to_run(project):
 def test_embeddings_are_batched_ordered_and_costed():
     calls = []
 
-    def create(model, input, encoding_format):
+    def create(model, input, encoding_format, extra_body):
+        assert extra_body == {"provider": {"zdr": True, "data_collection": "deny"}}
         calls.append(input)
         items = [SimpleNamespace(index=i, embedding=[3.0, 4.0 * i]) for i in range(len(input))]
         usage = SimpleNamespace(prompt_tokens=10, cost=0.001)

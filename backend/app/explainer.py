@@ -1,7 +1,7 @@
 """Write docs/data.js: the facts shown on the explainer page, read from the project itself.
 
 From the backend folder:  uv run python -m app.explainer
-Free: it calls no model. Numbers come from the code's settings, the filings, the index and
+Free: it calls no model. Numbers come from the code's settings, the reports, the index and
 evals/results. Anything that cannot be read is null. Settings are the defaults in config.py, so
 backend/.env is never opened.
 """
@@ -13,9 +13,11 @@ from pathlib import Path
 
 import numpy as np
 
-from app import ask, chunks, search, store
+from app import ask, chunks, database, search
 from app.config import DATA, Settings
-from app.llm import MAX_REPLY_TOKENS
+from app.load import DEMO
+from app.migrate import MIGRATIONS
+from app.rules import STATEMENTS
 from app.tools import TOOLS
 
 ROOT = DATA.parent
@@ -24,7 +26,7 @@ OUTPUT = ROOT / "docs" / "data.js"
 START = "window.FOOTNOTE = "
 BUCKET = 100  # tokens in one bar of the size chart
 SNIPPET = 200  # characters
-EXAMPLES = (108, 9, 12)  # question ids: found by meaning, found in a table, not in the filings
+EXAMPLES = (108, 9, 12)  # question ids: found by meaning, found in a table, not in the reports
 
 
 def default(setting: str):
@@ -48,7 +50,7 @@ def read_question_sets() -> dict[str, list[dict]]:
     }
 
 
-# ---------- Facts from files in Git: code settings, saved results and JOURNEY.md ----------
+# ---------- Facts from files in Git: code settings and saved results ----------
 
 
 def chunking() -> dict:
@@ -59,8 +61,8 @@ def chunking() -> dict:
         "token_count": "Our own estimate, set slightly high: about 1 token per word plus 1 for "
         "every 8 letters, 1 per 2 digits and 1 per symbol.",
         "long_paragraphs": "Split between sentences, or between words if one sentence is too long.",
-        "boundaries": "A chunk never crosses a page or a 10-K section, so it has one page to cite.",
-        "added_to_front": ["company", "ticker", "fiscal year", "section"],
+        "boundaries": "A chunk never crosses a page or a section of the report, so it has one page to cite.",
+        "added_to_front": ["subject", "short code", "period", "section, if the report has them"],
         "tables": f"Never cut. Up to {chunks.NEARBY_BLOCKS} pieces of text just before the table "
         f"({chunks.NEARBY_CHARACTERS} characters each) and its units note are kept with it.",
         "tables_without_headings": "Take the headings of the table directly above, if both have "
@@ -70,12 +72,13 @@ def chunking() -> dict:
 
 def indexing() -> dict:
     example = "Net sales of 331,839 million"
+    schema = "\n".join(path.read_text(encoding="utf-8") for path in MIGRATIONS.glob("*.sql"))
     compose = ROOT / "docker-compose.yml"
     server = compose.exists() and re.search(r"image: (\S+)", compose.read_text(encoding="utf-8"))
     return {
         "keyword": {
             "method": "BM25",
-            "code": "Our own words and weights, in backend/app/search.py and store.py.",
+            "code": "Our own words and weights, in backend/app/search.py and database.py.",
             "k1": search.BM25_K1,
             "b": search.BM25_B,
             "words": "Lower case. Common words are dropped, a plural loses its s, and a number "
@@ -87,24 +90,20 @@ def indexing() -> dict:
             "piece_limit_tokens": default("embedding_piece_tokens"),
             "question_prefix": default("embedding_question_prefix"),
             "similarity": "Cosine, as a dot product of vectors of length 1.",
-            "search": "Qdrant: an HNSW index, which skips most vectors and can miss a few. Small "
-            "groups, such as one company's filing, are compared exactly. Files: always exact.",
+            "numbers_kept": database.VECTOR_SIZE,
+            "search": "Exact. Every passage of the reports being searched is compared, so none is "
+            "missed.",
             "tables_over_limit": "Embedded in groups of rows that all point to the whole table.",
         },
-        "backend_in_use": default("search_backend"),
-        "storage": "The Qdrant vector database. Plain files keep a saved copy that fills it, and can be "
-        "searched in memory for comparison.",
+        "storage": "Postgres, with the pgvector add-on. Plain files keep a saved copy that fills it.",
         "database": {
-            "name": "Qdrant",
+            "name": "Postgres",
             "server": server[1] if server else None,
-            "collection": store.COLLECTION,
-            "vectors_per_chunk": "One for meaning and one sparse vector of BM25 word weights. "
-            "Qdrant adds how rare each word is.",
-            "filtered_fields": [*store.FILTERED_FIELDS, "fiscal_year", "owner"],
-            "owner_filter": "Every search is limited to chunks whose owner the user may see. "
-            f"Company filings belong to '{store.PUBLIC}'.",
-            "average_length": "Fixed when the collection is made, so filings added later are "
-            "scored on the same scale.",
+            "tables": re.findall(r"^create table (\w+)", schema, re.MULTILINE),
+            "order": "Find what the person may see, keep only the reports they chose, then search.",
+            "access": "Postgres adds the person's own limit to every query (row-level security). "
+            "If our code forgot to filter, hidden reports would still not come back.",
+            "word_rarity": "Counted in the chosen reports only, so nothing outside them is read.",
         },
     }
 
@@ -117,12 +116,15 @@ def searching() -> dict:
         "places": search.PLACES,
         "places_per_search": search.PLACES // 2,
         "left_over_places": "Filled from the merged ranking.",
-        "places_per_company": search.COMPANY_PLACES,
-        "several_companies": "If the question names several companies, each is searched on its own.",
-        "statements_added": "For each company named, its latest balance sheet, income statement and "
-        "cash flow statement are added to the chunks found.",
-        "company_filter": "If the question names a company or its ticker, only its filing is "
-        "searched. Otherwise all filings are.",
+        "places_per_subject": search.SUBJECT_PLACES,
+        "several_subjects": "If the question names several subjects, each is searched on its own.",
+        "statements_added": f"For each subject named, its {', '.join(STATEMENTS)} are added to the "
+        "chunks found, if its reports have them: for the years in the question, or else the newest.",
+        "statements_found_by": "The official data tags on their figures, listed in rules.json. The "
+        "printed title is used only if no table has the tags.",
+        "most_subjects": default("max_subjects"),
+        "subject_filter": "If the question names a subject, such as a company, or its short code, "
+        "only the reports on it are searched. Otherwise all the chosen reports are.",
     }
 
 
@@ -131,15 +133,17 @@ def answering() -> dict:
         "model": default("llm_model"),
         "temperature": None,
         "temperature_note": "Not set, so the model's own default applies.",
-        "max_reply_tokens": MAX_REPLY_TOKENS,
+        "max_reply_tokens": Settings.model_fields["llm_reply_tokens"].default,
         "prompt_rules": re.findall(r"^- (.+)$", ask.INSTRUCTIONS, re.MULTILINE),
         "code_checks": [
             "The answer cites at least one passage.",
             "Every cited passage was really given to the model.",
             "Every number in the answer appears in a cited passage.",
             "For a calculation, every figure is printed in the passage it names.",
+            "Numbers are read the way the report prints them. An unclear one is not used in a sum.",
             "Where a heading gives the year, the figure sits under the right one.",
         ],
+        "private_providers_only": default("private_providers_only"),
         "if_a_check_fails": "The answer is shown with a warning.",
     }
 
@@ -199,13 +203,27 @@ def latest_score(questions: list[dict], results: list[tuple[str, dict]]) -> dict
     return score
 
 
-def database_test(kind: str) -> dict | None:
-    """The newest saved benchmark, with recall as a percentage."""
-    result = read_json(max((RESULTS / "database").glob(f"{kind}-*.json"), default=Path()))
-    for way in (result or {}).get("nearest" if kind == "real" else "ways", {}).values():
-        for name in ("recall_10", "recall_50"):
-            way[name] = round(way[name] * 100, 2)
-    return result
+def access() -> dict:
+    """Who may do and see what in the demo, and the limits on uploads and spending."""
+    managers = {role["name"] for role in DEMO["roles"] if role["may_manage_reports"]}
+    return {
+        "people": [
+            {
+                "role": person["role"],
+                "may_manage_reports": person["role"] in managers,
+                "groups": person["groups"],
+            }
+            for person in DEMO["people"]
+        ],
+        "upload_megabytes": default("upload_megabytes"),
+        "daily_spending_limit": default("daily_spending_limit"),
+        "daily_limit_per_person": default("daily_limit_per_person"),
+    }
+
+
+def database_test() -> dict | None:
+    """The newest saved comparison of Postgres with the search it replaced."""
+    return read_json(max((RESULTS / "database").glob("postgres-*.json"), default=Path()))
 
 
 TYPE_NAMES = {
@@ -231,7 +249,7 @@ def stepping() -> dict:
         "message, until the model answers or a limit is reached.",
         "chained_results": "Each result gets an id. A later calculation uses its exact value, and "
         "the answer still points to the pages behind it.",
-        "when_used": "Only when asked for with its own command. Simple questions use one pass.",
+        "when_used": "Only when the person asks for several steps. Simple questions use one pass.",
         "tried_with_a_real_model": answer_test("steps") is not None,
     }
 
@@ -278,7 +296,10 @@ def evals() -> dict:
             ],
         }
     return {
-        "database_tests": {kind: database_test(kind) for kind in ("real", "synthetic")},
+        "database_test": database_test(),
+        "made_up_database_test": read_json(
+            max((RESULTS / "database").glob("synthetic-postgres-*.json"), default=Path())
+        ),
         "larger_test": answer_test("larger"),
         "heldout_test": answer_test("heldout"),
         "agent_test": answer_test("steps"),
@@ -296,35 +317,21 @@ def evals() -> dict:
     }
 
 
-def journey() -> dict:
-    path = ROOT / "JOURNEY.md"
-    text = path.read_text(encoding="utf-8") if path.exists() else ""
-    part = re.search(r"^## Where things stand\n(.*?)^## ", text, re.MULTILINE | re.DOTALL)
-    rows = re.findall(r"^\| (.+?) \| (.+?) \|$", part[1], re.MULTILINE) if part else []
-    latest = re.search(r"^\*\*Latest result.*?:\*\* (.+?)\n\n", text, re.MULTILINE | re.DOTALL)
-    spent = re.search(r"^\*\*Spent on OpenRouter so far:\*\* (.+)$", text, re.MULTILINE)
-    return {
-        "status": [{"piece": piece, "status": status} for piece, status in rows[1:]] or None,
-        "latest_result": " ".join(latest[1].split()) if latest else None,
-        "total_spent": spent[1].rstrip(".") if spent else None,
-    }
-
-
 # ---------- Facts from the data folder, which is not in Git ----------
 
 
-def filings() -> list[dict] | None:
+def reports() -> list[dict] | None:
     made = read_json(search.INDEX / "chunks.json") or []
     rows = []
     for path in sorted((DATA / "parsed").glob("*.json")):
-        filing = read_json(path)
-        blocks = [block for page in filing["pages"] for block in page["blocks"]]
+        report = read_json(path)
+        blocks = [block for page in report["pages"] for block in page["blocks"]]
         rows.append(
-            {key: filing[key] for key in ("company", "ticker", "fiscal_year", "period_end")}
+            {key: report[key] for key in ("subject", "code", "period", "period_end")}
             | {
-                "pages": len(filing["pages"]),
+                "pages": len(report["pages"]),
                 "tables": sum(block["type"] == "table" for block in blocks),
-                "chunks": sum(chunk["ticker"] == filing["ticker"] for chunk in made) or None,
+                "chunks": sum(chunk["code"] == report["code"] for chunk in made) or None,
             }
         )
     return rows or None
@@ -405,7 +412,7 @@ def examples() -> list[dict]:
                     {
                         "rank": rank,
                         "id": chunk["id"],
-                        "company": chunk["company"],
+                        "subject": chunk["subject"],
                         "page": chunk["printed_page"],
                         "kind": chunk["kind"],
                         "snippet": " ".join(chunk["text"].split("\n", 1)[1].split())[: SNIPPET - 1],
@@ -438,14 +445,14 @@ def facts_from_git() -> dict:
         "search": searching(),
         "answering": answering(),
         "agent": stepping(),
+        "access": access(),
         "evals": evals(),
-        "journey": journey(),
     }
 
 
 def facts_from_data() -> dict:
     return {
-        "filings": filings(),
+        "reports": reports(),
         "chunk_sizes": chunk_sizes(),
         "index_files": index_files(),
         "examples": examples(),

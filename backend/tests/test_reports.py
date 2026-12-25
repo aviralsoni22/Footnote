@@ -1,18 +1,19 @@
-"""Tests use small made-up HTML, so they run without the real filings."""
+"""Tests use small made-up HTML, so they run without the real reports."""
 
 import json
 
 import pytest
 from lxml import etree
 
-from app.filings import main, read_filing, read_pages, read_table
+from app.reports import main, read_pages, read_report, read_table
+from app.rules import RULES
 
 PAGE_BREAK = '<hr style="page-break-after:always"/>'
 RAISED = 'style="font-size:6pt;position:relative;top:-3.5pt"'
 
 
 def pages_of(html):
-    return read_pages(etree.fromstring(f"<body>{html}</body>"))
+    return read_pages(etree.fromstring(f"<body>{html}</body>"), RULES["sections"]["item"])
 
 
 def table_lines(rows):
@@ -129,7 +130,7 @@ def test_hidden_content_is_skipped():
     assert [b["text"] for b in page["blocks"]] == ["shown"]
 
 
-FILING = """<html xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
+REPORT = """<html xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
  xmlns:xbrli="http://www.xbrl.org/2003/instance"><body>
 <div style="display:none"><ix:header>
 <ix:nonNumeric name="dei:DocumentFiscalYearFocus" contextRef="c1">2026</ix:nonNumeric>
@@ -141,37 +142,72 @@ FILING = """<html xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl
 </body></html>"""
 
 
-def test_company_details_come_from_xbrl_not_the_file_name(tmp_path):
+def test_subject_details_come_from_xbrl_not_the_file_name(tmp_path):
     path = tmp_path / "10-K.html"
-    path.write_text(FILING, encoding="utf-8")
-    filing = read_filing(path)
-    pages = filing.pop("pages")
-    assert filing == {
+    path.write_text(REPORT, encoding="utf-8")
+    report = read_report(path.name, path.read_bytes())
+    pages = report.pop("pages")
+    assert report == {
         "source": "10-K.html",
-        "company": "Acme Inc.",
-        "ticker": "ACME",
-        "form_type": "10-K",
-        "fiscal_year": 2026,
+        "subject": "Acme Inc.",
+        "code": "ACME",
+        "report_type": "10-K",
+        "year": 2026,
+        "period": "2026",
         "period_end": "2026-06-30",
     }
     assert pages[0]["blocks"][0]["text"] == "Form 10-K"
 
 
 def test_command_writes_json_and_reports_a_cut_off_file(tmp_path, capsys):
-    folder = tmp_path / "filings"
+    folder = tmp_path / "reports"
     folder.mkdir()
-    (folder / "good.htm").write_text(FILING, encoding="utf-8")
-    (folder / "cut.htm").write_text(FILING[:-40], encoding="utf-8")
+    (folder / "good.htm").write_text(REPORT, encoding="utf-8")
+    (folder / "cut.htm").write_text(REPORT[:-40], encoding="utf-8")
     assert main(folder) == 1
     output = capsys.readouterr().out
     assert "cut.htm: FAILED" in output
     assert "ACME 2026-06-30: 1 pages" in output
     saved = json.loads((tmp_path / "parsed" / "acme-2026-06-30.json").read_text(encoding="utf-8"))
-    assert saved["company"] == "Acme Inc."
+    assert saved["subject"] == "Acme Inc."
 
 
 def test_truncated_file_raises(tmp_path):
     path = tmp_path / "cut.htm"
-    path.write_text(FILING[:-40], encoding="utf-8")
+    path.write_text(REPORT[:-40], encoding="utf-8")
     with pytest.raises(etree.XMLSyntaxError):
-        read_filing(path)
+        read_report(path.name, path.read_bytes())
+
+
+def tagged_table(*names):
+    rows = "".join(
+        f'<tr><td>Row</td><td><nonFraction name="g:{n}">5</nonFraction></td></tr>' for n in names
+    )
+    return f"<table><tr><td></td><td>2026</td></tr>{rows}</table>"
+
+
+def test_statements_are_found_by_official_tags_whatever_their_titles():
+    pages = pages_of(
+        "<div>Statements of Operations and Comprehensive Loss</div>"
+        + tagged_table("Revenues", "NetIncomeLoss", "EarningsPerShareBasicAndDiluted")
+        + "<div>Statements of Financial Position</div>"
+        + tagged_table("Assets", "LiabilitiesAndStockholdersEquity")
+        + "<div>Earnings per share, a note that repeats two figures</div>"
+        + tagged_table("NetIncomeLoss", "EarningsPerShareBasicAndDiluted")
+    )
+    tables = [b for p in pages for b in p["blocks"] if b["type"] == "table"]
+    assert [b.get("statement") for b in tables] == ["income statement", "balance sheet", None]
+    assert all("tags" not in block for block in tables)
+
+
+def test_a_corrected_report_does_not_overwrite_the_original(tmp_path, capsys):
+    folder = tmp_path / "reports"
+    folder.mkdir()
+    (folder / "a.htm").write_text(REPORT, encoding="utf-8")
+    (folder / "b.htm").write_text(REPORT.replace(">10-K<", ">10-K/A<"), encoding="utf-8")
+    assert main(folder) == 0
+    saved = sorted(path.name for path in (tmp_path / "parsed").iterdir())
+    assert saved == ["acme-2026-06-30-a.json", "acme-2026-06-30.json"]
+    lines = capsys.readouterr().out.splitlines()
+    assert "no balance sheet found by its tags" in lines[0]
+    assert "by its tags" not in lines[1]

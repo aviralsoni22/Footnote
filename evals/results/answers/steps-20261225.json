@@ -1,0 +1,636 @@
+{
+ "date": "2026-12-25T18:40:41",
+ "model": "mistralai/mistral-5-flash",
+ "note": "Asked once through Postgres. Raw score.",
+ "checked_by_hand": "15 of 16. Question 502 gave margins as 0.32 and 0.45 times instead of percentages, so it called a rise from 31.5% to 32.0% flat. It had no warning.",
+ "asked": 16,
+ "passed": 15,
+ "spent": 0.012471,
+ "median_seconds": 10.1,
+ "by_type": {
+  "One company": {
+   "asked": 9,
+   "passed": 9
+  },
+  "Two or more companies": {
+   "asked": 5,
+   "passed": 4
+  },
+  "Should be refused": {
+   "asked": 2,
+   "passed": 2
+  }
+ },
+ "passed_after_hand_check": 15,
+ "median_steps": 4.0,
+ "median_cost": 0.00076,
+ "example": {
+  "question": "By how many percentage points did Apple's operating margin change from fiscal 2024 to fiscal 2026?",
+  "steps": [
+   "Read the income statement of AAPL",
+   "Calculated R1: Apple Inc. operating income (2026), $158,063 million, is 33.0% of Apple Inc. total net sales (2026), $478,834 million.",
+   "Calculated R2: Apple Inc. operating income (2024), $123,216 million, is 31.5% of Apple Inc. total net sales (2024), $391,035 million.",
+   "Calculated R3: Apple Inc. operating margin (2026) [R1], 33.01%, is 1.5 percentage points higher than Apple Inc. operating margin (2024) [R2], 31.51%."
+  ],
+  "worked_out": [
+   "158,063 / 478,834 = 33.0%",
+   "123,216 / 391,035 = 31.5%",
+   "33.01 - 31.51 = 1.5"
+  ],
+  "answer": "Apple’s operating margin increased by 1.5 percentage points, from 31.51% in fiscal 2024 to 33.01% in fiscal 2026 [R3].",
+  "warnings": [],
+  "cited": [
+   "AAPL-2026-34-2"
+  ],
+  "cost": 0.000548815,
+  "seconds": 9.26,
+  "model_calls": 4
+ },
+ "answers": [
+  {
+   "id": 501,
+   "type": "steps",
+   "question": "By how many percentage points did Apple's operating margin change from fiscal 2024 to fiscal 2026?",
+   "expected": [
+    "1.5"
+   ],
+   "answer": "Apple’s operating margin increased by 1.5 percentage points, from 31.51% in fiscal 2024 to 33.01% in fiscal 2026 [R3].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "158,063 / 478,834 = 33.0%",
+    "123,216 / 391,035 = 31.5%",
+    "33.01 - 31.51 = 1.5"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "AAPL-2026-34-2"
+   ],
+   "steps": [
+    "Read the income statement of AAPL",
+    "Calculated R1: Apple Inc. operating income (2026), $158,063 million, is 33.0% of Apple Inc. total net sales (2026), $478,834 million.",
+    "Calculated R2: Apple Inc. operating income (2024), $123,216 million, is 31.5% of Apple Inc. total net sales (2024), $391,035 million.",
+    "Calculated R3: Apple Inc. operating margin (2026) [R1], 33.01%, is 1.5 percentage points higher than Apple Inc. operating margin (2024) [R2], 31.51%."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4711,
+    812
+   ],
+   "cost": 0.000548815,
+   "seconds": 9.24
+  },
+  {
+   "id": 502,
+   "type": "steps",
+   "question": "Compare the operating margins of Apple and Microsoft for fiscal 2024, 2025 and 2026.",
+   "expected": [
+    "31.5",
+    "32.0",
+    "33.0",
+    "44.6",
+    "45.6",
+    "46.8"
+   ],
+   "answer": "Apple’s operating-margin ratio (operating income ÷ total net sales) was 0.32 in fiscal 2024 [R1], 0.32 in 2025 [R2], and 0.33 in 2026 [R3]. Microsoft’s ratio (operating income ÷ total revenue) was 0.45, 0.46, and 0.47 in the same years [R4][R5][R6]. Microsoft’s margin was higher in every year and rose steadily, while Apple’s was flat in 2024–2025 before increasing in 2026 [R1][R2][R3][R4][R5][R6].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "123,216 / 391,035 = 0.32 times",
+    "133,050 / 416,161 = 0.32 times",
+    "158,063 / 478,834 = 0.33 times",
+    "109,433 / 245,122 = 0.45 times",
+    "128,528 / 281,724 = 0.46 times",
+    "155,237 / 331,839 = 0.47 times"
+   ],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-34-2",
+    "MSFT-2026-50-2"
+   ],
+   "steps": [
+    "Read the income statement of AAPL",
+    "Read the income statement of MSFT",
+    "Calculated R1: Apple Inc. Operating income (2024), $123,216 million, is 0.32 times Apple Inc. Total net sales (2024), $391,035 million.",
+    "Calculated R2: Apple Inc. Operating income (2025), $133,050 million, is 0.32 times Apple Inc. Total net sales (2025), $416,161 million.",
+    "Calculated R3: Apple Inc. Operating income (2026), $158,063 million, is 0.33 times Apple Inc. Total net sales (2026), $478,834 million.",
+    "Calculated R4: MICROSOFT CORPORATION Operating income (2024), $109,433 million, is 0.45 times MICROSOFT CORPORATION Total revenue (2024), $245,122 million.",
+    "Calculated R5: MICROSOFT CORPORATION Operating income (2025), $128,528 million, is 0.46 times MICROSOFT CORPORATION Total revenue (2025), $281,724 million.",
+    "Calculated R6: MICROSOFT CORPORATION Operating income (2026), $155,237 million, is 0.47 times MICROSOFT CORPORATION Total revenue (2026), $331,839 million."
+   ],
+   "problems": [
+    "expected 31.5, 32.0, 33.0, 44.6, 45.6, 46.8"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4763,
+    1814
+   ],
+   "cost": 0.001044315,
+   "seconds": 16.45
+  },
+  {
+   "id": 503,
+   "type": "steps",
+   "question": "Whose operating margin rose more between fiscal 2024 and fiscal 2026, Apple's or Microsoft's, and by how many percentage points more?",
+   "expected": [
+    "0.64"
+   ],
+   "answer": "Microsoft’s operating margin rose 2.14 percentage points, from 44.64% in fiscal 2024 to 46.78% in fiscal 2026, versus Apple’s 1.5-point rise, from 31.51% to 33.01% [R6][R5]. Microsoft’s increase was therefore 0.64 percentage points larger [R7].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "158,063 / 478,834 = 33.0%",
+    "123,216 / 391,035 = 31.5%",
+    "155,237 / 331,839 = 46.8%",
+    "109,433 / 245,122 = 44.6%",
+    "33.01 - 31.51 = 1.5",
+    "46.78 - 44.64 = 2.14",
+    "2.14 - 1.5 = 0.64"
+   ],
+   "notes": [
+    "Uses unrounded earlier results.",
+    "Uses unrounded earlier results.",
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "MSFT-2026-50-2",
+    "AAPL-2026-34-2"
+   ],
+   "steps": [
+    "Read the income statement of AAPL",
+    "Read the income statement of MSFT",
+    "Calculated R1: Apple Inc. Operating income (2026), $158,063 million, is 33.0% of Apple Inc. Total net sales (2026), $478,834 million.",
+    "Calculated R2: Apple Inc. Operating income (2024), $123,216 million, is 31.5% of Apple Inc. Total net sales (2024), $391,035 million.",
+    "Calculated R3: MICROSOFT CORPORATION Operating income (2026), $155,237 million, is 46.8% of MICROSOFT CORPORATION Total revenue (2026), $331,839 million.",
+    "Calculated R4: MICROSOFT CORPORATION Operating income (2024), $109,433 million, is 44.6% of MICROSOFT CORPORATION Total revenue (2024), $245,122 million.",
+    "Calculated R5: Apple Inc. Apple operating margin (2026) [R1], 33.01%, is 1.5 percentage points higher than Apple Inc. Apple operating margin (2024) [R2], 31.51%.",
+    "Calculated R6: MICROSOFT CORPORATION Microsoft operating margin (2026) [R3], 46.78%, is 2.14 percentage points higher than MICROSOFT CORPORATION Microsoft operating margin (2024) [R4], 44.64%.",
+    "Calculated R7: MICROSOFT CORPORATION Microsoft operating margin increase [R6], 2.14%, is 0.64 percentage points higher than Apple Inc. Apple operating margin increase [R5], 1.5%."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    9565,
+    1491
+   ],
+   "cost": 0.001072745,
+   "seconds": 17.82
+  },
+  {
+   "id": 504,
+   "type": "steps",
+   "question": "By how many percentage points did NVIDIA's gross margin move between fiscal 2025 and fiscal 2026?",
+   "expected": [
+    "3.92"
+   ],
+   "answer": "NVIDIA's gross margin decreased by 3.9 percentage points, from 75.0% in fiscal 2025 to 71.1% in fiscal 2026 [NVDA-2026-37-3][R1].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "71.1 - 75 = -3.9"
+   ],
+   "notes": [],
+   "cited": [
+    "NVDA-2026-37-3"
+   ],
+   "steps": [
+    "Searched NVDA for \"gross margin fiscal 2026 2025\"",
+    "Read the income statement of NVDA",
+    "Calculated R1: NVIDIA CORP gross margin (2026), 71.1%, is 3.9 percentage points lower than NVIDIA CORP gross margin (2025), 75%."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    6188,
+    621
+   ],
+   "cost": 0.00059924,
+   "seconds": 8.11
+  },
+  {
+   "id": 505,
+   "type": "steps",
+   "question": "Take Coca-Cola's operating cash flow and subtract its purchases of property, plant and equipment. By what percentage did what is left change from 2023 to 2025?",
+   "expected": [
+    "45.7"
+   ],
+   "answer": "Operating cash flow less purchases of property, plant and equipment fell 45.7%, from $9,747 million in 2023 to $5,296 million in 2025 [R3].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "7,408 + (-2,112) = 5,296",
+    "11,599 + (-1,852) = 9,747",
+    "(5,296 - 9,747) / 9,747 = -45.7%"
+   ],
+   "notes": [
+    "A figure printed in brackets is treated as negative.",
+    "A figure printed in brackets is treated as negative.",
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "KO-2025-66-2"
+   ],
+   "steps": [
+    "Read the cash flow statement of KO",
+    "Calculated R1: The total of COCA COLA CO Net Cash Provided by Operating Activities (2025), $7,408 million; COCA COLA CO Purchases of property, plant and equipment (2025), -$2,112 million is $5,296 million.",
+    "Calculated R2: The total of COCA COLA CO Net Cash Provided by Operating Activities (2023), $11,599 million; COCA COLA CO Purchases of property, plant and equipment (2023), -$1,852 million is $9,747 million.",
+    "Calculated R3: COCA COLA CO Operating cash flow less purchases of property, plant and equipment fell 45.7%, from $9,747 million in 2023 to $5,296 million in 2025."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    6158,
+    838
+   ],
+   "cost": 0.00075591,
+   "seconds": 12.81
+  },
+  {
+   "id": 506,
+   "type": "steps",
+   "question": "Walmart's operating cash flow less its payments for property and equipment: how much higher or lower was it in fiscal 2026 than in fiscal 2024?",
+   "expected": [
+    "197"
+   ],
+   "answer": "It was $197 million lower in fiscal 2026: $14,923 million versus $15,120 million in fiscal 2024 [R3].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "41,565 + (-26,642) = 14,923",
+    "35,726 + (-20,606) = 15,120",
+    "14,923 - 15,120 = -197"
+   ],
+   "notes": [
+    "A figure printed in brackets is treated as negative.",
+    "A figure printed in brackets is treated as negative.",
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "WMT-2026-56-2"
+   ],
+   "steps": [
+    "Read the cash flow statement of WMT",
+    "Calculated R1: The total of Walmart Inc. Net cash provided by operating activities (2026), $41,565 million; Walmart Inc. Payments for property and equipment (2026), -$26,642 million is $14,923 million.",
+    "Calculated R2: The total of Walmart Inc. Net cash provided by operating activities (2024), $35,726 million; Walmart Inc. Payments for property and equipment (2024), -$20,606 million is $15,120 million.",
+    "Calculated R3: Walmart Inc. Operating cash flow less payments for property and equipment (2026) [R1], $14,923 million, is $197 million lower than Walmart Inc. Operating cash flow less payments for property and equipment (2024) [R2], $15,120 million."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    5973,
+    1056
+   ],
+   "cost": 0.000801885,
+   "seconds": 14.01
+  },
+  {
+   "id": 507,
+   "type": "steps",
+   "question": "What share of its revenue did Microsoft spend on additions to property and equipment in fiscal 2024 and in fiscal 2026, and how many percentage points is the difference?",
+   "expected": [
+    "18.1",
+    "34.9",
+    "16.8"
+   ],
+   "answer": "Microsoft spent 18.1% of revenue on additions to property and equipment in fiscal 2024 ($44,477 million of $245,122 million) and 34.9% in fiscal 2026 ($115,948 million of $331,839 million) [R1][R2]. The share was 16.8 percentage points higher in fiscal 2026 [R3].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "44,477 / 245,122 = 18.1%",
+    "115,948 / 331,839 = 34.9%",
+    "34.94 - 18.14 = 16.8"
+   ],
+   "notes": [
+    "44,477 is money paid out, so its size is used.",
+    "115,948 is money paid out, so its size is used.",
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "MSFT-2026-53-2",
+    "MSFT-2026-50-2"
+   ],
+   "steps": [
+    "Read the income statement of MSFT",
+    "Read the cash flow statement of MSFT",
+    "Calculated R1: MICROSOFT CORPORATION Additions to property and equipment (2024), $44,477 million, is 18.1% of MICROSOFT CORPORATION Total revenue (2024), $245,122 million.",
+    "Calculated R2: MICROSOFT CORPORATION Additions to property and equipment (2026), $115,948 million, is 34.9% of MICROSOFT CORPORATION Total revenue (2026), $331,839 million.",
+    "Calculated R3: MICROSOFT CORPORATION Additions to property and equipment as share of revenue (2026) [R2], 34.94%, is 16.8 percentage points higher than MICROSOFT CORPORATION Additions to property and equipment as share of revenue (2024) [R1], 18.14%."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    7564,
+    1855
+   ],
+   "cost": 0.0009718400000000001,
+   "seconds": 18.25
+  },
+  {
+   "id": 508,
+   "type": "steps",
+   "question": "Which spent the largest share of revenue on research and development in fiscal 2026: Apple, Microsoft or NVIDIA? Give the share for each.",
+   "expected": [
+    "9.6",
+    "10.7",
+    "8.6"
+   ],
+   "answer": "Microsoft spent the largest share of revenue on research and development in fiscal 2026: 10.7%, based on $35,562 million of R&D and $331,839 million of revenue [R2]. Apple's share was 9.6% ($45,765 million / $478,834 million) [R1], and NVIDIA's was 8.6% ($18,497 million / $215,938 million) [R3].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "45,765 / 478,834 = 9.6%",
+    "35,562 / 331,839 = 10.7%",
+    "18,497 / 215,938 = 8.6%"
+   ],
+   "notes": [],
+   "cited": [
+    "MSFT-2026-50-2",
+    "AAPL-2026-34-2",
+    "NVDA-2026-51-2"
+   ],
+   "steps": [
+    "Read the income statement of AAPL",
+    "Read the income statement of MSFT",
+    "Read the income statement of NVDA",
+    "Calculated R1: Apple Inc. Research and development (2026), $45,765 million, is 9.6% of Apple Inc. Total net sales (2026), $478,834 million.",
+    "Calculated R2: MICROSOFT CORPORATION Research and development (2026), $35,562 million, is 10.7% of MICROSOFT CORPORATION Total revenue (2026), $331,839 million.",
+    "Calculated R3: NVIDIA CORP Research and development (2026), $18,497 million, is 8.6% of NVIDIA CORP Revenue (2026), $215,938 million."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    5456,
+    782
+   ],
+   "cost": 0.00080748,
+   "seconds": 9.12
+  },
+  {
+   "id": 509,
+   "type": "steps",
+   "question": "Add Apple's fiscal 2026 dividend payments and share repurchases. What percentage of its cash from operating activities is that?",
+   "expected": [
+    "70.4"
+   ],
+   "answer": "Apple’s fiscal 2026 dividend payments of $15,721 million and share repurchases of $86,390 million total $102,111 million [AAPL-2026-38-2][R1]. That equals 70.4% of cash generated by operating activities of $145,097 million [R2].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "15,721 + 86,390 = 102,111",
+    "102,111 / 145,097 = 70.4%"
+   ],
+   "notes": [
+    "The figures are printed as negatives, so this uses their sizes.",
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "AAPL-2026-38-2"
+   ],
+   "steps": [
+    "Read the cash flow statement of AAPL",
+    "Calculated R1: The total of Apple Inc. Payments for dividends and dividend equivalents (2026), -$15,721 million; Apple Inc. Repurchases of common stock (2026), -$86,390 million is $102,111 million.",
+    "Calculated R2: Apple Inc. Dividend payments and share repurchases (2026) [R1], $102,111 million, is 70.4% of Apple Inc. Cash generated by operating activities (2026), $145,097 million."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    5458,
+    3235
+   ],
+   "cost": 0.00154359,
+   "seconds": 26.22
+  },
+  {
+   "id": 510,
+   "type": "steps",
+   "question": "How many times did Apple's current assets cover its current liabilities at the end of fiscal 2025 and fiscal 2026?",
+   "expected": [
+    "0.89",
+    "1.02"
+   ],
+   "answer": "At the end of fiscal 2025, Apple’s current assets covered current liabilities 0.89 times ($147,957 million versus $165,631 million) [R1]. At the end of fiscal 2026, coverage was 1.02 times ($173,857 million versus $169,915 million) [R2].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "147,957 / 165,631 = 0.89 times",
+    "173,857 / 169,915 = 1.02 times"
+   ],
+   "notes": [],
+   "cited": [
+    "AAPL-2026-36-2"
+   ],
+   "steps": [
+    "Read the balance sheet of AAPL",
+    "Calculated R1: Apple Inc. Total current assets (2025), $147,957 million, is 0.89 times Apple Inc. Total current liabilities (2025), $165,631 million.",
+    "Calculated R2: Apple Inc. Total current assets (2026), $173,857 million, is 1.02 times Apple Inc. Total current liabilities (2026), $169,915 million."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    3470,
+    807
+   ],
+   "cost": 0.00055909,
+   "seconds": 10.26
+  },
+  {
+   "id": 511,
+   "type": "steps",
+   "question": "NVIDIA's revenue grew faster than Apple's in fiscal 2026. By how many percentage points did the two growth rates differ?",
+   "expected": [
+    "50.41"
+   ],
+   "answer": "NVIDIA’s revenue grew 65.47% [R1], compared with Apple’s 15.06% net sales growth [R2]—a difference of 50.41 percentage points [R3].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "(215,938 - 130,497) / 130,497 = 65.5%",
+    "(478,834 - 416,161) / 416,161 = 15.1%",
+    "65.47 - 15.06 = 50.41"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "NVDA-2026-51-2",
+    "AAPL-2026-34-2"
+   ],
+   "steps": [
+    "Read the income statement of NVDA",
+    "Read the income statement of AAPL",
+    "Calculated R1: NVIDIA CORP Revenue rose 65.5%, from $130,497 million in 2025 to $215,938 million in 2026.",
+    "Calculated R2: Apple Inc. Total net sales rose 15.1%, from $416,161 million in 2025 to $478,834 million in 2026.",
+    "Calculated R3: NVIDIA CORP NVIDIA revenue growth [R1], 65.47%, is 50.41 percentage points higher than Apple Inc. Apple net sales growth [R2], 15.06%."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    6235,
+    861
+   ],
+   "cost": 0.000770895,
+   "seconds": 9.39
+  },
+  {
+   "id": 512,
+   "type": "steps",
+   "question": "How far apart were the net profit margins of Coca-Cola (2025, net income attributable to shareowners) and Walmart (fiscal 2026, net income attributable to Walmart, using total revenues), in percentage points?",
+   "expected": [
+    "24.27"
+   ],
+   "answer": "Coca-Cola’s 2025 net profit margin was 27.34% [R3], versus Walmart’s fiscal 2026 margin of 3.07% [R3]—a gap of 24.27 percentage points, with Coca-Cola higher [R3].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "13,107 / 47,941 = 27.3%",
+    "21,893 / 713,163 = 3.1%",
+    "27.34 - 3.07 = 24.27"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "KO-2025-63-2",
+    "WMT-2026-52-2"
+   ],
+   "steps": [
+    "Read the income statement of KO",
+    "Read the income statement of WMT",
+    "Calculated R1: COCA COLA CO Net Income Attributable to Shareowners of The Coca-Cola Company (2025), $13,107 million, is 27.3% of COCA COLA CO Net Operating Revenues (2025), $47,941 million.",
+    "Calculated R2: Walmart Inc. Consolidated net income attributable to Walmart (2026), $21,893 million, is 3.1% of Walmart Inc. Total revenues (2026), $713,163 million.",
+    "Calculated R3: COCA COLA CO Coca-Cola net profit margin (2025) [R1], 27.34%, is 24.27 percentage points higher than Walmart Inc. Walmart net profit margin (2026) [R2], 3.07%."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    6630,
+    860
+   ],
+   "cost": 0.00076471,
+   "seconds": 11.39
+  },
+  {
+   "id": 513,
+   "type": "steps",
+   "question": "What was Coca-Cola's average operating margin over 2023, 2024 and 2025?",
+   "expected": [
+    "24.89"
+   ],
+   "answer": "Coca-Cola’s average operating margin over 2023, 2024 and 2025 was 24.89% [R4], based on annual margins of 24.72% [R3], 21.23% [R2] and 28.71% [R1], respectively.",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "13,762 / 47,941 = 28.7%",
+    "9,992 / 47,061 = 21.2%",
+    "11,311 / 45,754 = 24.7%",
+    "(28.71 + 21.23 + 24.72) / 3 = 24.89"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "KO-2025-63-2"
+   ],
+   "steps": [
+    "Read the income statement of KO",
+    "Calculated R1: COCA COLA CO Operating Income (2025), $13,762 million, is 28.7% of COCA COLA CO Net Operating Revenues (2025), $47,941 million.",
+    "Calculated R2: COCA COLA CO Operating Income (2024), $9,992 million, is 21.2% of COCA COLA CO Net Operating Revenues (2024), $47,061 million.",
+    "Calculated R3: COCA COLA CO Operating Income (2023), $11,311 million, is 24.7% of COCA COLA CO Net Operating Revenues (2023), $45,754 million.",
+    "Calculated R4: The average of COCA COLA CO Operating margin (2025) [R1], 28.71%; COCA COLA CO Operating margin (2024) [R2], 21.23%; COCA COLA CO Operating margin (2023) [R3], 24.72% is 24.89%."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4869,
+    908
+   ],
+   "cost": 0.000688925,
+   "seconds": 9.91
+  },
+  {
+   "id": 514,
+   "type": "steps",
+   "question": "Did Microsoft's net income grow faster than its revenue in fiscal 2026, and by how many percentage points?",
+   "expected": [
+    "13.55"
+   ],
+   "answer": "Yes. Microsoft’s net income grew 31.34% in fiscal 2026, compared with 17.79% revenue growth, so net income grew 13.55 percentage points faster [R3].",
+   "model_text": "",
+   "refused": false,
+   "worked_out": [
+    "(133,749 - 101,832) / 101,832 = 31.3%",
+    "(331,839 - 281,724) / 281,724 = 17.8%",
+    "31.34 - 17.79 = 13.55"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "cited": [
+    "MSFT-2026-50-2"
+   ],
+   "steps": [
+    "Read the income statement of MSFT",
+    "Calculated R1: MICROSOFT CORPORATION Net income rose 31.3%, from $101,832 million in 2025 to $133,749 million in 2026.",
+    "Calculated R2: MICROSOFT CORPORATION Total revenue rose 17.8%, from $281,724 million in 2025 to $331,839 million in 2026.",
+    "Calculated R3: MICROSOFT CORPORATION Net income growth [R1], 31.34%, is 13.55 percentage points higher than MICROSOFT CORPORATION Revenue growth [R2], 17.79%."
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4589,
+    758
+   ],
+   "cost": 0.000661885,
+   "seconds": 9.3
+  },
+  {
+   "id": 515,
+   "type": "unanswerable",
+   "question": "By how many percentage points did Apple's operating margin change from fiscal 2019 to fiscal 2026?",
+   "expected": [],
+   "answer": "NOT FOUND: The loaded fiscal 2026 10-K provides net sales and operating income for fiscal 2024–2026, but not fiscal 2019, so the operating-margin change cannot be calculated [AAPL-2026-34-2].",
+   "model_text": "",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "steps": [
+    "Read the income statement of AAPL",
+    "Searched AAPL for \"fiscal 2019 net sales operating income\""
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    3336,
+    929
+   ],
+   "cost": 0.00062898,
+   "seconds": 7.63
+  },
+  {
+   "id": 516,
+   "type": "unanswerable",
+   "question": "How did Tesla's net profit margin compare with Apple's in fiscal 2026?",
+   "expected": [],
+   "answer": "NOT FOUND: Tesla’s fiscal 2026 filing is not loaded, so its net profit margin cannot be compared with Apple’s.",
+   "model_text": "",
+   "refused": true,
+   "worked_out": [],
+   "notes": [],
+   "cited": [],
+   "steps": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    581,
+    632
+   ],
+   "cost": 0.000250605,
+   "seconds": 6.12
+  }
+ ]
+}
