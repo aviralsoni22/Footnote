@@ -18,14 +18,16 @@ many iPhones Apple sold, it answers "not found", because the report does not giv
 | Correct answers, 20 new questions | 18 of 20 | Checked by hand against the filings |
 | Correct answers, 50 harder questions | 38 of 50 | Two more were right but marked wrong by a faulty answer key |
 | Refusing when there is no answer | 8 of 8 | Part of the 50 |
-| Cost per question | About $0.0004 | With Mistral 5 Flash |
-| Time per question | 2 to 3 seconds | Middle value, for the model's reply alone |
+| Correct answers, 20 newest questions | 20 of 20 | Asked after the search fix. They lean towards the main financial statements |
+| Correct answers, 16 questions that take several steps | 14 of 16 | Asked of the agent. Both misses were right when checked by hand. Nearly all use the main statements |
+| Cost per question | About $0.0006, or $0.0007 for the agent | With Mistral 5 Flash |
+| Time per question | 2 to 3 seconds, or 8 for the agent | Middle value. The first figure is for the model's reply alone |
 
 Comparing two companies was the weakest part, at 3 of 7. Most misses happened because search did not
-find the main financial statement. That has since been changed: the needed figure now reaches the model
-for 19 of 19 new questions, up from 12, in a free test using keyword search only. Those questions lean
-towards statements, and the change has not been tried with a real model yet. The questions were written by the AI assistant used to build this, and
-the newest 70 have not been reviewed by a person yet.
+find the main financial statement. That has since been changed: the needed figures now reach the model
+for 19 of 19 new questions, and the old search found them for 10. The 50 harder questions have not been
+asked again since. The questions were written by the AI assistant used to build this, and
+the newest 86 have not been reviewed by a person yet.
 
 ## How it works
 
@@ -56,10 +58,15 @@ Answer with page numbers
 5. **Answer and check.** The model must cite a passage for each fact. Code then checks that each
    citation is real and that every number appears in a cited passage. If not, you see a warning.
 
+**Harder questions.** Some take several steps, such as how much a margin changed over two years. The
+agent handles these: the model picks tools (search, read a statement, calculate), code runs them, and
+the answer lists the steps and pages. It has limits on steps, tokens, cost and time. With a real
+model it got 14 of 16 such questions by the automatic score, and all 16 after a check by hand.
+
 **Calculations.** The model never does arithmetic. It names an operation and the figures, and code
 checks that each figure is printed in its passage before working out the result. The answer shows the
-working and the page of each figure. With a real model, 12 of 15 calculations were right. The other
-three used the wrong figures, and one of those would now be refused.
+working and the page of each figure. In the first test with a real model, 12 of 15 calculations were
+right and three used the wrong figures. In the second, after the fixes, all 11 were right.
 
 All models are reached through OpenRouter and chosen in settings.
 
@@ -146,10 +153,12 @@ Run these from `backend`. Those marked $ spend OpenRouter credit.
 | Command | What it does | |
 |---|---|---|
 | `uv run python -m app.ask "question"` | Answers a question | $ |
+| `uv run python -m app.agent "question"` | Answers a question that takes several steps | $ |
 | `uv run python -m app.search` | Indexes new or changed passages | $ |
 | `uv run python -m app.evaluate` | Tests search. Add `--answers` to test answers too | $ |
 | `uv run python -m app.evaluate --larger` | Tests answers on the 50 draft questions | $ |
 | `uv run python -m app.evaluate --heldout` | Tests answers on the 20 newest questions | $ |
+| `uv run python -m app.evaluate --steps` | Tests the agent on 16 questions | $ |
 | `uv run python -m app.compare --limit 0.10` | Compares models, up to a limit in dollars | $ |
 | `uv run python -m app.filings ../data/filings` | Reads the filings | Free |
 | `uv run python -m app.load` | Copies the index into the database | Free |
@@ -177,10 +186,14 @@ JOURNEY.md          what we decided, why, and what went wrong
 
 - Search can still miss figures in the notes to the accounts.
 - The model can pick a real figure that answers a different question, and code cannot always tell.
-- It cannot use one calculated result in another, such as the change in a margin.
+- Only the agent can use one calculated result in another. It has been tried on 16 questions.
+- Only the latest 10-K of each company is loaded, so older years are missing.
 - The number check shows that a figure is in a cited passage, not that it is the right row or year.
 - A list that runs over several passages may be only partly found.
-- It has been tested on five filings. Others may mark page breaks differently.
+- It has been tested on five filings. Others may mark page breaks or name their statements differently.
+- A corrected filing (10-K/A) replaces the original, and a year in the question does not filter the search.
+- It reads only 10-K web files, not PDF, Word or Excel.
+- Report text is sent to outside model providers, so do not load private files yet.
 - There is no web interface or login yet. Owner filtering is built and tested, but private uploads
   are not.
 
@@ -188,8 +201,9 @@ More are in [JOURNEY.md](JOURNEY.md#known-limits).
 
 ## What is next
 
-Try the new search with a real model. After that, an agent, an MCP server, login and private uploads,
-then a live demo and a larger test set.
+FootNote is being built for office teams. Next come many more reports and a simpler way to load them, then
+a public demo where you choose which reports to use. After that: uploads inside the app, PDFs included, and
+sign-in, with roles and groups that decide who sees which report.
 
 ## License
 

@@ -16,6 +16,7 @@ import numpy as np
 from app import ask, chunks, search, store
 from app.config import DATA, Settings
 from app.llm import MAX_REPLY_TOKENS
+from app.tools import TOOLS
 
 ROOT = DATA.parent
 RESULTS = ROOT / "evals" / "results"
@@ -216,12 +217,35 @@ TYPE_NAMES = {
 }
 
 
-def larger_test() -> dict | None:
-    """The newest answers to the larger question set, without the answers themselves."""
-    result = read_json(max((RESULTS / "answers").glob("larger-*.json"), default=Path()))
+def stepping() -> dict:
+    """The agent, for questions that take several steps."""
+    settings = {
+        name: field.default
+        for name, field in Settings.model_fields.items()
+        if name.startswith("agent_")
+    }
+    return {
+        "tools": {name: what for name, (what, _) in TOOLS.items()},
+        "limits": settings,
+        "loop": "The model picks the next tools, code runs them and adds the results to the "
+        "message, until the model answers or a limit is reached.",
+        "chained_results": "Each result gets an id. A later calculation uses its exact value, and "
+        "the answer still points to the pages behind it.",
+        "when_used": "Only when asked for with its own command. Simple questions use one pass.",
+        "tried_with_a_real_model": answer_test("steps") is not None,
+    }
+
+
+def answer_test(name: str) -> dict | None:
+    """The newest answers to a question set, without the answers themselves."""
+    result = read_json(max((RESULTS / "answers").glob(f"{name}-*.json"), default=Path()))
     if not result:
         return None
-    result["by_type"] = {name: result["by_type"][kind] for kind, name in TYPE_NAMES.items()}
+    if "by_type" in result:
+        scores = result["by_type"]
+        order = [kind for kind in TYPE_NAMES if kind in scores]
+        order += [kind for kind in scores if kind not in TYPE_NAMES]
+        result["by_type"] = {TYPE_NAMES.get(kind, kind): scores[kind] for kind in order}
     return {name: value for name, value in result.items() if name != "answers"}
 
 
@@ -255,7 +279,9 @@ def evals() -> dict:
         }
     return {
         "database_tests": {kind: database_test(kind) for kind in ("real", "synthetic")},
-        "larger_test": larger_test(),
+        "larger_test": answer_test("larger"),
+        "heldout_test": answer_test("heldout"),
+        "agent_test": answer_test("steps"),
         "question_sets": [
             {
                 "file": name,
@@ -411,6 +437,7 @@ def facts_from_git() -> dict:
         "indexing": indexing(),
         "search": searching(),
         "answering": answering(),
+        "agent": stepping(),
         "evals": evals(),
         "journey": journey(),
     }

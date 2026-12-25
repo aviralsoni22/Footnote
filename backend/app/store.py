@@ -190,8 +190,8 @@ class Store(Passages):
             lambda question: embed([question], question=True, settings=settings).vectors[0]
         )
 
-    def values(self, field: str, companies: Iterable[str] = ()) -> list[str]:
-        only = [self.visible, *([matches("company", companies)] if companies else [])]
+    def values(self, field: str, **where: Iterable[str]) -> list:
+        only = [self.visible, *(matches(name, values) for name, values in where.items())]
         # ponytail: lists every company per question. Keep a company table past about 10,000.
         hits = self.client.facet(
             self.collection, key=field, facet_filter=models.Filter(must=only), limit=10_000
@@ -209,7 +209,12 @@ class Store(Passages):
                 name = " ".join(re.findall(r"[a-z0-9]+", COMPANY_SUFFIX.sub("", company).lower()))
                 if name and re.search(rf"\b{name}\b", plain):
                     companies.append(company)
-            return named | set(self.values("ticker", companies)) if companies else named
+            return named | set(self.values("ticker", company=companies)) if companies else named
+
+    def years(self, ticker: str) -> list[int]:
+        """The fiscal years of the filings held for a company."""
+        with clear_errors():
+            return sorted(int(year) for year in self.values("fiscal_year", ticker=[ticker]))
 
     def statements(self, ticker: str) -> list[dict]:
         only = [self.visible, matches("ticker", [ticker]), matches("statement", STATEMENTS)]

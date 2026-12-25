@@ -82,6 +82,7 @@ def test_named_companies_bring_their_own_passages_and_statements(client):
         assert {"ACME-2026-1-1", "ACME-2026-1-2", "KO-2026-1-1", "KO-2026-1-2"} <= set(both)
         assert len(both) == len(set(both))
         assert [c["id"] for c in found.statements("ACME")] == []
+        assert (found.years("KO"), found.years("ACME")) == ([2025, 2026], [2026])
         assert ids(found.passages("employees")) == ids(found.search("employees"))
     secret = [new | {"id": "KO-2026-9-9", "page_index": 9}]
     load_filing(client, SETTINGS, secret, VECTORS[:1], [0], owner="user-1")

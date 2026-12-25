@@ -6,13 +6,13 @@ import re
 import pytest
 
 from app import search
-from app.evaluate import HELDOUT, LARGER, read_questions
+from app.evaluate import HELDOUT, LARGER, STEPS, read_questions
 
-QUESTIONS = read_questions(LARGER) + read_questions(HELDOUT)
+QUESTIONS = [q for path in (LARGER, HELDOUT, STEPS) for q in read_questions(path)]
 
 
 def test_questions_are_complete():
-    assert len({question["id"] for question in QUESTIONS}) == len(QUESTIONS) == 70
+    assert len({question["id"] for question in QUESTIONS}) == len(QUESTIONS) == 86
     for question in QUESTIONS:
         answerable = question["type"] != "unanswerable"
         assert bool(question["expected"]) == bool(question["pages"]) == answerable

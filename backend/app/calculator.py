@@ -6,9 +6,11 @@ Rounding happens once, at the end, with halves rounded up: percentages to 1 deci
 everything else to 2 at most.
 """
 
+from __future__ import annotations
+
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
 
 OPERATIONS = {  # name: (fewest figures, most figures)
@@ -27,6 +29,12 @@ PRINTED = re.compile(
     r"(?P<digits>\d[\d,]*(?:\.\d+)?)(?P<close>\))?\s?(?P<percent>%)?"
 )
 SIZES = "The figures are printed as negatives, so this uses their sizes."
+# Rows of a cash flow statement that can only be money paid out.
+PAID_OUT = re.compile(
+    r"^(?!.*\b(?:proceeds|net cash|received|income|loss)\b).*"
+    r"\b(?:payments?|purchases?|repurchased?|repurchases|additions to|dividends|repayments?)\b",
+    re.IGNORECASE,
+)
 YEAR = re.compile(r"\b(?:19|20)\d\d\b")
 
 
@@ -44,6 +52,7 @@ class Figure:
     year: int | None
     chunk: dict
     rows: set[str]  # names of the table rows it was found in
+    result: Result | None = None  # set when this is an earlier result, not a printed figure
 
     @property
     def amount(self) -> Decimal:
@@ -52,7 +61,11 @@ class Figure:
     @property
     def name(self) -> str:
         when = f" ({self.year})" if self.year else ""
-        return f"{self.chunk['company']} {self.label}{when}"
+        if not self.result:
+            return f"{self.chunk['company']} {self.label}{when}"
+        companies = {chunk["company"] for chunk in self.result.sources}
+        company = f"{companies.pop()} " if len(companies) == 1 else ""
+        return f"{company}{self.label}{when} [{self.result.id}]"
 
 
 @dataclass
@@ -64,6 +77,17 @@ class Result:
     figures: list[Figure]
     warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    exact: Decimal = Decimal(0)  # before rounding, for use in a later calculation
+    id: str = ""  # such as R1, when a later calculation may use it
+
+    @property
+    def sources(self) -> list[dict]:
+        """Every passage behind this result, including those behind earlier results."""
+        found = {}
+        for figure in self.figures:
+            for chunk in figure.result.sources if figure.result else [figure.chunk]:
+                found[chunk["id"]] = chunk
+        return list(found.values())
 
 
 # ---------- Reading what the model asked for ----------
@@ -194,6 +218,28 @@ def check_figure(given: dict, chunks: dict[str, dict]) -> tuple[Figure, list[str
     ), notes
 
 
+def earlier_result(given: dict, result: Result) -> Figure:
+    """An earlier result as a figure. Its exact value is used, whatever value the model wrote."""
+    label = " ".join(re.sub(r"[\[\]{}<>|]", " ", str(given.get("label") or "")).split())[:120]
+    years = {figure.year for figure in result.figures}
+    year = years.pop() if len(years) == 1 else None
+    asked = {int(found) for found in YEAR.findall(str(given.get("period") or ""))}
+    if year and asked and asked != {year}:
+        raise CalculationError(f"{result.id} is for {year}, not {given['period']}"[:120])
+    first = result.figures[0]
+    return Figure(
+        label=label or "result",
+        value=result.exact,
+        scale=result.unit if result.unit in SCALES else "",
+        percent=result.unit in ("%", "percentage points"),
+        money=first.money and result.unit not in ("%", "times"),
+        year=year,
+        chunk=first.chunk,
+        rows=set(),
+        result=result,
+    )
+
+
 # ---------- The maths ----------
 
 
@@ -208,6 +254,8 @@ def plain(value: Decimal) -> str:
 
 def written(value: Decimal, figure: Figure) -> str:
     """An amount in the same unit as `figure`."""
+    if figure.result:
+        value = rounded(value, 2)
     if figure.percent:
         return f"{plain(value)}%"
     sign = "-" if value < 0 else ""
@@ -215,11 +263,14 @@ def written(value: Decimal, figure: Figure) -> str:
     return f"{sign}{'$' if figure.money else ''}{plain(abs(value))}{scale}"
 
 
-def calculate(operation: str, given: list[dict], chunks: list[dict]) -> Result:
+def calculate(
+    operation: str, given: list[dict], chunks: list[dict], results: dict[str, Result] | None = None
+) -> Result:
     """Check every figure, then do one calculation.
 
     Each figure is a dict: label, value (as printed), unit, period and id (of the passage).
-    `chunks` are the passages the model was given. Raises CalculationError to refuse.
+    `chunks` are the passages the model was given. A figure whose id is in `results` is that
+    earlier result. Raises CalculationError to refuse.
     """
     if not isinstance(operation, str) or operation not in OPERATIONS:
         raise CalculationError(f"'{operation}' is not an operation the calculator has")
@@ -228,10 +279,16 @@ def calculate(operation: str, given: list[dict], chunks: list[dict]) -> Result:
         needed = fewest if fewest == most else f"{fewest} to {most}"
         raise CalculationError(f"{operation} needs {needed} figures")
     by_id = {chunk["id"]: chunk for chunk in chunks}
-    checked = [check_figure(figure, by_id) for figure in given]
-    figures = [figure for figure, _ in checked]
-    notes = [note for _, extra in checked for note in extra]
-    warnings = []
+    figures, notes, warnings = [], [], []
+    for item in given:
+        earlier = (results or {}).get(str(item.get("id"))) if isinstance(item, dict) else None
+        if earlier:
+            figure, extra = earlier_result(item, earlier), ["Uses unrounded earlier results."]
+            warnings += [warning for warning in earlier.warnings if warning not in warnings]
+        else:
+            figure, extra = check_figure(item, by_id)
+        figures.append(figure)
+        notes += [note for note in extra if note not in notes]
 
     used = [(f.chunk["id"], f.value, f.year, f.label.lower()) for f in figures]
     if len(set(used)) < len(used):
@@ -250,6 +307,9 @@ def calculate(operation: str, given: list[dict], chunks: list[dict]) -> Result:
     first = figures[0]
     size = SCALES.get(first.scale, 1)
     amounts = [figure.amount / size for figure in figures]  # all in the first figure's unit
+    if operation in ("share", "ratio") and len({figure.value < 0 for figure in figures}) == 2:
+        figures = [as_paid_out(figure, notes) for figure in figures]
+        amounts = [figure.amount / size for figure in figures]
     if operation in ("sum", "average", "difference"):
         check_signs(operation, figures)
     warnings += doubts(operation, figures)
@@ -258,7 +318,11 @@ def calculate(operation: str, given: list[dict], chunks: list[dict]) -> Result:
         notes.append(SIZES)
     elif any(amount < 0 for amount in amounts):
         notes.append("A figure printed in brackets is treated as negative.")
-    shown = [plain(a) if a >= 0 else f"({plain(a)})" for a in amounts]
+    tidy = [
+        rounded(amount, 2) if figure.result else amount
+        for amount, figure in zip(amounts, figures, strict=True)
+    ]
+    shown = [plain(a) if a >= 0 else f"({plain(a)})" for a in tidy]
     names = [f"{figure.name}, {written(figure.value, figure)}" for figure in figures]
     unit = "%" if first.percent else first.scale
 
@@ -269,16 +333,19 @@ def calculate(operation: str, given: list[dict], chunks: list[dict]) -> Result:
         if operation == "share" and len(years) > 1:
             warnings.append("divides figures from different years")
         if operation == "share":
-            value, unit = rounded(amounts[0] / amounts[1] * 100, 1), "%"
+            exact = amounts[0] / amounts[1] * 100
+            value, unit = rounded(exact, 1), "%"
             result = f"{value}%"
             sentence = f"{names[0]}, is {result} of {names[1]}."
         else:
-            value, unit = rounded(amounts[0] / amounts[1], 2), "times"
+            exact = amounts[0] / amounts[1]
+            value, unit = rounded(exact, 2), "times"
             result = f"{value} times"
             sentence = f"{names[0]}, is {result} {names[1]}."
         formula = f"{shown[0]} / {shown[1]} = {result}"
     elif operation == "difference":
-        value = rounded(amounts[0] - amounts[1], 2)
+        exact = amounts[0] - amounts[1]
+        value = rounded(exact, 2)
         unit = "percentage points" if first.percent else unit
         gap = f"{plain(abs(value))} {unit}" if first.percent else written(abs(value), first)
         word = "higher" if value > 0 else "lower"
@@ -287,14 +354,27 @@ def calculate(operation: str, given: list[dict], chunks: list[dict]) -> Result:
         formula = f"{shown[0]} - {shown[1]} = {plain(value)}"
     else:
         total = sum(amounts)
-        value = rounded(total / len(amounts) if operation == "average" else total, 2)
+        exact = total / len(amounts) if operation == "average" else total
+        value = rounded(exact, 2)
         kind = "average" if operation == "average" else "total"
         sentence = f"The {kind} of {'; '.join(names)} is {written(value, first)}."
         formula = " + ".join(shown)
         if operation == "average":
             formula = f"({formula}) / {len(amounts)}"
         formula += f" = {plain(value)}"
-    return Result(sentence, formula, value, unit, figures, warnings, notes)
+    return Result(sentence, formula, value, unit, figures, warnings, notes, exact)
+
+
+def as_paid_out(figure: Figure, notes: list[str]) -> Figure:
+    """The size of a payment. Its brackets mean money going out, not a negative share.
+
+    Only for a payment row of a cash flow statement. Other brackets, such as a loss, stay negative.
+    """
+    known = figure.chunk.get("statement") == "cash flow statement" and figure.rows
+    if figure.value >= 0 or not known or not all(map(PAID_OUT.match, figure.rows)):
+        return figure
+    notes.append(f"{plain(abs(figure.value))} is money paid out, so its size is used.")
+    return replace(figure, value=-figure.value)
 
 
 def check_signs(operation: str, figures: list[Figure]) -> None:
@@ -302,7 +382,8 @@ def check_signs(operation: str, figures: list[Figure]) -> None:
 
     One table may print money paid out as (100) and another as 100, so adding them would subtract.
     """
-    if len({figure.value < 0 for figure in figures if figure.value}) < 2:
+    # An earlier result that is negative really is negative. Only printing is ambiguous.
+    if len({not f.result and f.value < 0 for f in figures if f.value}) < 2:
         return
     if len({figure.chunk["id"] for figure in figures}) == 1 and all(f.rows for f in figures):
         if set.intersection(*(figure.rows for figure in figures)):
@@ -321,15 +402,16 @@ def check_signs(operation: str, figures: list[Figure]) -> None:
 def doubts(operation: str, figures: list[Figure]) -> list[str]:
     """Warnings about figures that were read correctly but may not belong together."""
     found = []
-    signs = {figure.value < 0 for figure in figures if figure.value}
+    printed = [figure for figure in figures if not figure.result]
+    signs = {figure.value < 0 for figure in printed if figure.value}
     if operation in ("share", "ratio") and len(signs) == 2:
         found.append("divides a figure in brackets by one without, so check the minus sign")
     # The size of the last digit printed: 0.1 billion for "7.5 billion".
     steps = [
         Decimal(1).scaleb(figure.value.as_tuple().exponent) * SCALES.get(figure.scale, 1)
-        for figure in figures
+        for figure in printed
     ]
-    if operation in ("difference", "sum", "average") and max(steps) >= 10 * min(steps):
+    if steps and operation in ("difference", "sum", "average") and max(steps) >= 10 * min(steps):
         found.append("mixes an exact figure with a rounded one, so the result is approximate")
     totals = [any(row.lower().startswith("total") for row in figure.rows) for figure in figures]
     one_column = len({(figure.chunk["id"], figure.year) for figure in figures}) == 1
@@ -378,4 +460,6 @@ def grow(operation, figures: list[Figure], warnings: list[str], notes: list[str]
         if change
         else f"{what} did not change, {span}."
     )
-    return Result(sentence, f"{formula} = {value}%", value, "%", [new, old], warnings, notes)
+    return Result(
+        sentence, f"{formula} = {value}%", value, "%", [new, old], warnings, notes, change * 100
+    )

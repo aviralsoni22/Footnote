@@ -144,6 +144,10 @@ class SearchIndex(Passages):
                 named.add(ticker)
         return named
 
+    def years(self, ticker: str) -> list[int]:
+        """The fiscal years of the filings held for a company."""
+        return sorted({c["fiscal_year"] for c in self.chunks if c["ticker"] == ticker})
+
     def statements(self, ticker: str) -> list[dict]:
         return [c for c in self.chunks if c["ticker"] == ticker and c.get("statement")]
 

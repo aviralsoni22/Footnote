@@ -1,0 +1,1383 @@
+{
+ "date": "2026-12-24T23:59:00",
+ "model": "mistralai/mistral-5-flash",
+ "note": "Raw score. The questions were written by an AI assistant and had not been reviewed by the owner. Nearly all of them can be answered from the three main statements.",
+ "asked": 16,
+ "passed": 14,
+ "passed_after_hand_check": 16,
+ "by_type": {
+  "One company": {
+   "asked": 9,
+   "passed": 7
+  },
+  "Two or more companies": {
+   "asked": 5,
+   "passed": 5
+  },
+  "Should be refused": {
+   "asked": 2,
+   "passed": 2
+  }
+ },
+ "spent": 0.012619,
+ "spent_note": "Includes under $0.000001 for turning three searches into numbers.",
+ "median_seconds": 8.1,
+ "median_steps": 4.0,
+ "median_cost": 0.000741,
+ "highest": {
+  "seconds": 18.5,
+  "steps": 5,
+  "cost": 0.001423,
+  "tool_calls": 9
+ },
+ "example": {
+  "question": "By how many percentage points did Apple's operating margin change from fiscal 2024 to fiscal 2026?",
+  "steps": [
+   "Read the income statement of AAPL",
+   "Calculated R1: Apple Inc. operating income (2026), $158,063 million, is 33.0% of Apple Inc. total net sales (2026), $478,834 million.",
+   "Calculated R2: Apple Inc. operating income (2024), $123,216 million, is 31.5% of Apple Inc. total net sales (2024), $391,035 million.",
+   "Calculated R3: Apple Inc. operating margin (2026) [R1], 33.01%, is 1.5 percentage points higher than Apple Inc. operating margin (2024) [R2], 31.51%."
+  ],
+  "worked_out": [
+   "R1: 158,063 / 478,834 = 33.0%",
+   "R2: 123,216 / 391,035 = 31.5%",
+   "R3: 33.01 - 31.51 = 1.5"
+  ],
+  "answer": "Apple's operating margin increased by 1.5 percentage points, from 31.51% in fiscal 2024 to 33.01% in fiscal 2026 [R3].",
+  "warnings": [],
+  "cited": [
+   "AAPL-2026-34-2"
+  ],
+  "cost": 0.000625235,
+  "seconds": 7.97,
+  "model_calls": 4
+ },
+ "example_with_false_warning": {
+  "question": "What share of its revenue did Microsoft spend on additions to property and equipment in fiscal 2024 and in fiscal 2026, and how many percentage points is the difference?",
+  "steps": [
+   "Read the income statement of MSFT",
+   "Read the cash flow statement of MSFT",
+   "Calculated R1: MICROSOFT CORPORATION Additions to property and equipment (2024), -$44,477 million, is -18.1% of MICROSOFT CORPORATION Total revenue (2024), $245,122 million. Warning: divides a figure in brackets by one without, so check the minus sign.",
+   "Calculated R2: MICROSOFT CORPORATION Additions to property and equipment (2026), -$115,948 million, is -34.9% of MICROSOFT CORPORATION Total revenue (2026), $331,839 million. Warning: divides a figure in brackets by one without, so check the minus sign.",
+   "Calculated R3: MICROSOFT CORPORATION 2024 additions to property and equipment as share of revenue (2024) [R1], -18.14%, is 16.8 percentage points lower than MICROSOFT CORPORATION 2026 additions to property and equipment as share of revenue (2026) [R2], -34.94%. Warning: divides a figure in brackets by one without, so check the minus sign."
+  ],
+  "worked_out": [
+   "R1: (-44,477) / 245,122 = -18.1%",
+   "R2: (-115,948) / 331,839 = -34.9%",
+   "R3: 18.14 - 34.94 = -16.8"
+  ],
+  "answer": "Using the spending magnitudes, Microsoft spent 18.1% of revenue on additions to property and equipment in fiscal 2024 [R1] and 34.9% in fiscal 2026 [R2], an increase of 16.8 percentage points [R3].",
+  "warnings": [
+   "divides a figure in brackets by one without, so check the minus sign"
+  ],
+  "cited": [
+   "MSFT-2026-53-2",
+   "MSFT-2026-50-2"
+  ],
+  "cost": 0.0014226949999999999,
+  "seconds": 18.5,
+  "model_calls": 4
+ },
+ "answers": [
+  {
+   "id": 501,
+   "type": "steps",
+   "question": "By how many percentage points did Apple's operating margin change from fiscal 2024 to fiscal 2026?",
+   "expected": [
+    "1.5"
+   ],
+   "answer": "Apple's operating margin increased by 1.5 percentage points, from 31.51% in fiscal 2024 to 33.01% in fiscal 2026 [R3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of AAPL",
+    "Calculated R1: Apple Inc. operating income (2026), $158,063 million, is 33.0% of Apple Inc. total net sales (2026), $478,834 million.",
+    "Calculated R2: Apple Inc. operating income (2024), $123,216 million, is 31.5% of Apple Inc. total net sales (2024), $391,035 million.",
+    "Calculated R3: Apple Inc. operating margin (2026) [R1], 33.01%, is 1.5 percentage points higher than Apple Inc. operating margin (2024) [R2], 31.51%."
+   ],
+   "worked_out": [
+    "R1: 158,063 / 478,834 = 33.0%",
+    "R2: 123,216 / 391,035 = 31.5%",
+    "R3: 33.01 - 31.51 = 1.5"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "AAPL-2026-34-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4711,
+    751
+   ],
+   "cost": 0.000625235,
+   "seconds": 7.97,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"statement\",\"company\":\"AAPL\",\"which\":\"income statement\"}]}",
+     "tokens": [
+      586,
+      92
+     ],
+     "cost": 8.913e-05,
+     "seconds": 1.44,
+     "tools": [
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"operating income\",\"value\":\"158,063\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"total net sales\",\"value\":\"478,834\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"operating income\",\"value\":\"123,216\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"total net sales\",\"value\":\"391,035\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"AAPL-2026-34-2\"}]}]}",
+     "tokens": [
+      1170,
+      325
+     ],
+     "cost": 0.00022035,
+     "seconds": 2.91,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"operating margin\",\"period\":\"2026\",\"id\":\"R1\"},{\"label\":\"operating margin\",\"period\":\"2024\",\"id\":\"R2\"}]}]}",
+     "tokens": [
+      1426,
+      203
+     ],
+     "cost": 0.00021063,
+     "seconds": 2.06,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Apple's operating margin increased by 1.5 percentage points, from 31.51% in fiscal 2024 to 33.01% in fiscal 2026 [R3].\"}",
+     "tokens": [
+      1529,
+      131
+     ],
+     "cost": 0.000105125,
+     "seconds": 1.49,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 502,
+   "type": "steps",
+   "question": "Compare the operating margins of Apple and Microsoft for fiscal 2024, 2025 and 2026.",
+   "expected": [
+    "31.5",
+    "32.0",
+    "33.0",
+    "44.6",
+    "45.6",
+    "46.8"
+   ],
+   "answer": "Apple’s operating margin rose from 31.5% in fiscal 2024 to 32.0% in 2025 and 33.0% in 2026 [R1][R2][R3]. Microsoft’s rose from 44.6% to 45.6% and 46.8% over the same period [R4][R5][R6]. Microsoft’s margin was higher than Apple’s in all three years, while both companies expanded their margins annually [R1][R2][R3][R4][R5][R6].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of AAPL",
+    "Read the income statement of MSFT",
+    "Calculated R1: Apple Inc. Apple operating income (2024), $123,216 million, is 31.5% of Apple Inc. Apple total net sales (2024), $391,035 million.",
+    "Calculated R2: Apple Inc. Apple operating income (2025), $133,050 million, is 32.0% of Apple Inc. Apple total net sales (2025), $416,161 million.",
+    "Calculated R3: Apple Inc. Apple operating income (2026), $158,063 million, is 33.0% of Apple Inc. Apple total net sales (2026), $478,834 million.",
+    "Calculated R4: MICROSOFT CORPORATION Microsoft operating income (2024), $109,433 million, is 44.6% of MICROSOFT CORPORATION Microsoft total revenue (2024), $245,122 million.",
+    "Calculated R5: MICROSOFT CORPORATION Microsoft operating income (2025), $128,528 million, is 45.6% of MICROSOFT CORPORATION Microsoft total revenue (2025), $281,724 million.",
+    "Calculated R6: MICROSOFT CORPORATION Microsoft operating income (2026), $155,237 million, is 46.8% of MICROSOFT CORPORATION Microsoft total revenue (2026), $331,839 million."
+   ],
+   "worked_out": [
+    "R1: 123,216 / 391,035 = 31.5%",
+    "R2: 133,050 / 416,161 = 32.0%",
+    "R3: 158,063 / 478,834 = 33.0%",
+    "R4: 109,433 / 245,122 = 44.6%",
+    "R5: 128,528 / 281,724 = 45.6%",
+    "R6: 155,237 / 331,839 = 46.8%"
+   ],
+   "notes": [],
+   "warnings": [],
+   "cited": [
+    "AAPL-2026-34-2",
+    "MSFT-2026-50-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4793,
+    1470
+   ],
+   "cost": 0.0008969049999999999,
+   "seconds": 9.36,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"statement\",\"company\":\"AAPL\",\"which\":\"income statement\"},{\"tool\":\"statement\",\"company\":\"MSFT\",\"which\":\"income statement\"}]}",
+     "tokens": [
+      599,
+      120
+     ],
+     "cost": 9.8895e-05,
+     "seconds": 1.33,
+     "tools": [
+      "statement",
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Apple operating income\",\"value\":\"123,216\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"Apple total net sales\",\"value\":\"391,035\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"AAPL-2026-34-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Apple operating income\",\"value\":\"133,050\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"Apple total net sales\",\"value\":\"416,161\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"AAPL-2026-34-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Apple operating income\",\"value\":\"158,063\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"Apple total net sales\",\"value\":\"478,834\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Microsoft operating income\",\"value\":\"109,433\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"MSFT-2026-50-2\"},{\"label\":\"Microsoft total revenue\",\"value\":\"245,122\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"MSFT-2026-50-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Microsoft operating income\",\"value\":\"128,528\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"MSFT-2026-50-2\"},{\"label\":\"Microsoft total revenue\",\"value\":\"281,724\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"MSFT-2026-50-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Microsoft operating income\",\"value\":\"155,237\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"},{\"label\":\"Microsoft total revenue\",\"value\":\"331,839\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"}]}]}",
+     "tokens": [
+      1715,
+      828
+     ],
+     "cost": 0.000428475,
+     "seconds": 4.17,
+     "tools": [
+      "calculate",
+      "calculate",
+      "calculate",
+      "calculate",
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Apple’s operating margin rose from 31.5% in fiscal 2024 to 32.0% in 2025 and 33.0% in 2026 [R1][R2][R3]. Microsoft’s rose from 44.6% to 45.6% and 46.8% over the same period [R4][R5][R6]. Microsoft’s margin was higher than Apple’s in all three years, while both companies expanded their margins annually [R1][R2][R3][R4][R5][R6].\"}",
+     "tokens": [
+      2479,
+      522
+     ],
+     "cost": 0.000369535,
+     "seconds": 3.8,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 503,
+   "type": "steps",
+   "question": "Whose operating margin rose more between fiscal 2024 and fiscal 2026, Apple's or Microsoft's, and by how many percentage points more?",
+   "expected": [
+    "0.64"
+   ],
+   "answer": "Microsoft’s operating margin rose more: 2.14 percentage points, from 44.64% to 46.78%, versus Apple’s 1.5 percentage points, from 31.51% to 33.01% [R6][R5]. Microsoft’s increase was therefore 0.64 percentage points larger [R7].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of AAPL",
+    "Read the income statement of MSFT",
+    "Calculated R1: Apple Inc. Operating income (2024), $123,216 million, is 31.5% of Apple Inc. Total net sales (2024), $391,035 million.",
+    "Calculated R2: Apple Inc. Operating income (2026), $158,063 million, is 33.0% of Apple Inc. Total net sales (2026), $478,834 million.",
+    "Calculated R3: MICROSOFT CORPORATION Operating income (2024), $109,433 million, is 44.6% of MICROSOFT CORPORATION Total revenue (2024), $245,122 million.",
+    "Calculated R4: MICROSOFT CORPORATION Operating income (2026), $155,237 million, is 46.8% of MICROSOFT CORPORATION Total revenue (2026), $331,839 million.",
+    "Calculated R5: Apple Inc. Apple operating margin (2026) [R2], 33.01%, is 1.5 percentage points higher than Apple Inc. Apple operating margin (2024) [R1], 31.51%.",
+    "Calculated R6: MICROSOFT CORPORATION Microsoft operating margin (2026) [R4], 46.78%, is 2.14 percentage points higher than MICROSOFT CORPORATION Microsoft operating margin (2024) [R3], 44.64%.",
+    "Calculated R7: MICROSOFT CORPORATION Microsoft operating margin increase, fiscal 2024 to fiscal 2026 [R6], 2.14%, is 0.64 percentage points higher than Apple Inc. Apple operating margin increase, fiscal 2024 to fiscal 2026 [R5], 1.5%."
+   ],
+   "worked_out": [
+    "R1: 123,216 / 391,035 = 31.5%",
+    "R2: 158,063 / 478,834 = 33.0%",
+    "R3: 109,433 / 245,122 = 44.6%",
+    "R4: 155,237 / 331,839 = 46.8%",
+    "R5: 33.01 - 31.51 = 1.5",
+    "R6: 46.78 - 44.64 = 2.14",
+    "R7: 2.14 - 1.5 = 0.64"
+   ],
+   "notes": [
+    "Uses unrounded earlier results.",
+    "Uses unrounded earlier results.",
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "MSFT-2026-50-2",
+    "AAPL-2026-34-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    9541,
+    1812
+   ],
+   "cost": 0.001166525,
+   "seconds": 15.26,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"statement\",\"company\":\"AAPL\",\"which\":\"income statement\"},{\"tool\":\"statement\",\"company\":\"MSFT\",\"which\":\"income statement\"}]}",
+     "tokens": [
+      608,
+      119
+     ],
+     "cost": 9.954e-05,
+     "seconds": 2.71,
+     "tools": [
+      "statement",
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Operating income\",\"value\":\"123,216\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"Total net sales\",\"value\":\"391,035\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"AAPL-2026-34-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Operating income\",\"value\":\"158,063\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"Total net sales\",\"value\":\"478,834\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Operating income\",\"value\":\"109,433\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"MSFT-2026-50-2\"},{\"label\":\"Total revenue\",\"value\":\"245,122\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"MSFT-2026-50-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Operating income\",\"value\":\"155,237\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"},{\"label\":\"Total revenue\",\"value\":\"331,839\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"}]}]}",
+     "tokens": [
+      1724,
+      554
+     ],
+     "cost": 0.00029986,
+     "seconds": 3.54,
+     "tools": [
+      "calculate",
+      "calculate",
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"Apple operating margin\",\"period\":\"2026\",\"id\":\"R2\"},{\"label\":\"Apple operating margin\",\"period\":\"2024\",\"id\":\"R1\"}]},{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"Microsoft operating margin\",\"period\":\"2026\",\"id\":\"R4\"},{\"label\":\"Microsoft operating margin\",\"period\":\"2024\",\"id\":\"R3\"}]}]}",
+     "tokens": [
+      2222,
+      703
+     ],
+     "cost": 0.00030213,
+     "seconds": 4.43,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"Microsoft operating margin increase, fiscal 2024 to fiscal 2026\",\"id\":\"R6\"},{\"label\":\"Apple operating margin increase, fiscal 2024 to fiscal 2026\",\"id\":\"R5\"}]}]}",
+     "tokens": [
+      2426,
+      176
+     ],
+     "cost": 0.00011809,
+     "seconds": 1.91,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Microsoft’s operating margin rose more: 2.14 percentage points, from 44.64% to 46.78%, versus Apple’s 1.5 percentage points, from 31.51% to 33.01% [R6][R5]. Microsoft’s increase was therefore 0.64 percentage points larger [R7].\"}",
+     "tokens": [
+      2561,
+      260
+     ],
+     "cost": 0.000346905,
+     "seconds": 2.28,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 504,
+   "type": "steps",
+   "question": "By how many percentage points did NVIDIA's gross margin move between fiscal 2025 and fiscal 2026?",
+   "expected": [
+    "3.92"
+   ],
+   "answer": "NVIDIA's gross margin decreased by 3.9 percentage points, from 75.0% in fiscal 2025 to 71.1% in fiscal 2026 [NVDA-2026-37-3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of NVDA",
+    "Searched NVDA for \"gross margin fiscal 2026 2025\""
+   ],
+   "worked_out": [],
+   "notes": [],
+   "warnings": [],
+   "cited": [
+    "NVDA-2026-37-3"
+   ],
+   "problems": [
+    "expected 3.92",
+    "cited none of the right pages [51]"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    3355,
+    470
+   ],
+   "cost": 0.000493275,
+   "seconds": 5.62,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"statement\", \"company\": \"NVDA\", \"which\": \"income statement\"}, {\"tool\": \"search\", \"company\": \"NVDA\", \"query\": \"gross margin fiscal 2026 2025\"}]}",
+     "tokens": [
+      585,
+      200
+     ],
+     "cost": 0.000121425,
+     "seconds": 1.61,
+     "tools": [
+      "statement",
+      "search"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"NVIDIA's gross margin decreased by 3.9 percentage points, from 75.0% in fiscal 2025 to 71.1% in fiscal 2026 [NVDA-2026-37-3].\"}",
+     "tokens": [
+      2770,
+      270
+     ],
+     "cost": 0.00037185,
+     "seconds": 2.1,
+     "tools": []
+    }
+   ],
+   "cause": "faulty key",
+   "hand_check": "Right. Page 37 of the filing prints \"-3.9 pts\". The key only accepted 3.92 from page 51."
+  },
+  {
+   "id": 505,
+   "type": "steps",
+   "question": "Take Coca-Cola's operating cash flow and subtract its purchases of property, plant and equipment. By what percentage did what is left change from 2023 to 2025?",
+   "expected": [
+    "45.7"
+   ],
+   "answer": "Operating cash flow less purchases of property, plant and equipment fell 45.7%, from $9,747 million in 2023 to $5,296 million in 2025 [R3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the cash flow statement of KO",
+    "Calculated R1: The total of COCA COLA CO Net Cash Provided by Operating Activities (2025), $7,408 million; COCA COLA CO Purchases of property, plant and equipment (2025), -$2,112 million is $5,296 million.",
+    "Calculated R2: The total of COCA COLA CO Net Cash Provided by Operating Activities (2023), $11,599 million; COCA COLA CO Purchases of property, plant and equipment (2023), -$1,852 million is $9,747 million.",
+    "Calculated R3: COCA COLA CO Operating cash flow less purchases of property, plant and equipment fell 45.7%, from $9,747 million in 2023 to $5,296 million in 2025."
+   ],
+   "worked_out": [
+    "R1: 7,408 + (-2,112) = 5,296",
+    "R2: 11,599 + (-1,852) = 9,747",
+    "R3: (5,296 - 9,747) / 9,747 = -45.7%"
+   ],
+   "notes": [
+    "A figure printed in brackets is treated as negative.",
+    "A figure printed in brackets is treated as negative.",
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "KO-2025-66-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    6158,
+    968
+   ],
+   "cost": 0.00093699,
+   "seconds": 9.38,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"statement\", \"company\": \"KO\", \"which\": \"cash flow statement\"}]}",
+     "tokens": [
+      597,
+      110
+     ],
+     "cost": 9.5685e-05,
+     "seconds": 1.29,
+     "tools": [
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"sum\",\"figures\":[{\"label\":\"Net Cash Provided by Operating Activities\",\"value\":\"7,408\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"KO-2025-66-2\"},{\"label\":\"Purchases of property, plant and equipment\",\"value\":\"(2,112)\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"KO-2025-66-2\"}]},{\"tool\":\"calculate\",\"operation\":\"sum\",\"figures\":[{\"label\":\"Net Cash Provided by Operating Activities\",\"value\":\"11,599\",\"unit\":\"$ millions\",\"period\":\"2023\",\"id\":\"KO-2025-66-2\"},{\"label\":\"Purchases of property, plant and equipment\",\"value\":\"(1,852)\",\"unit\":\"$ millions\",\"period\":\"2023\",\"id\":\"KO-2025-66-2\"}]}]}",
+     "tokens": [
+      1614,
+      452
+     ],
+     "cost": 0.00030507,
+     "seconds": 4.13,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"growth\",\"figures\":[{\"label\":\"Operating cash flow less purchases of property, plant and equipment\",\"period\":\"2023\",\"id\":\"R2\"},{\"label\":\"Operating cash flow less purchases of property, plant and equipment\",\"period\":\"2025\",\"id\":\"R1\"}]}]}",
+     "tokens": [
+      1914,
+      239
+     ],
+     "cost": 0.00027267,
+     "seconds": 1.92,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Operating cash flow less purchases of property, plant and equipment fell 45.7%, from $9,747 million in 2023 to $5,296 million in 2025 [R3].\"}",
+     "tokens": [
+      2033,
+      167
+     ],
+     "cost": 0.000263565,
+     "seconds": 1.96,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 506,
+   "type": "steps",
+   "question": "Walmart's operating cash flow less its payments for property and equipment: how much higher or lower was it in fiscal 2026 than in fiscal 2024?",
+   "expected": [
+    "197"
+   ],
+   "answer": "It was $197 million lower in fiscal 2026: operating cash flow less payments for property and equipment was $14,923 million, versus $15,120 million in fiscal 2024 [R3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the cash flow statement of WMT",
+    "Calculated R1: The total of Walmart Inc. Net cash provided by operating activities (2026), $41,565 million; Walmart Inc. Payments for property and equipment (2026), -$26,642 million is $14,923 million.",
+    "Calculated R2: The total of Walmart Inc. Net cash provided by operating activities (2024), $35,726 million; Walmart Inc. Payments for property and equipment (2024), -$20,606 million is $15,120 million.",
+    "Calculated R3: Walmart Inc. Operating cash flow less payments for property and equipment (2026) [R1], $14,923 million, is $197 million lower than Walmart Inc. Operating cash flow less payments for property and equipment (2024) [R2], $15,120 million."
+   ],
+   "worked_out": [
+    "R1: 41,565 + (-26,642) = 14,923",
+    "R2: 35,726 + (-20,606) = 15,120",
+    "R3: 14,923 - 15,120 = -197"
+   ],
+   "notes": [
+    "A figure printed in brackets is treated as negative.",
+    "A figure printed in brackets is treated as negative.",
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "WMT-2026-56-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    5991,
+    972
+   ],
+   "cost": 0.000731215,
+   "seconds": 7.99,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"statement\", \"company\": \"WMT\", \"which\": \"cash flow statement\"}]}",
+     "tokens": [
+      595,
+      126
+     ],
+     "cost": 0.000100275,
+     "seconds": 1.3,
+     "tools": [
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"sum\",\"figures\":[{\"label\":\"Net cash provided by operating activities\",\"value\":\"41,565\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"WMT-2026-56-2\"},{\"label\":\"Payments for property and equipment\",\"value\":\"(26,642)\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"WMT-2026-56-2\"}]},{\"tool\":\"calculate\",\"operation\":\"sum\",\"figures\":[{\"label\":\"Net cash provided by operating activities\",\"value\":\"35,726\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"WMT-2026-56-2\"},{\"label\":\"Payments for property and equipment\",\"value\":\"(20,606)\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"WMT-2026-56-2\"}]}]}",
+     "tokens": [
+      1566,
+      540
+     ],
+     "cost": 0.00027907,
+     "seconds": 3.46,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"Operating cash flow less payments for property and equipment\",\"period\":\"2026\",\"id\":\"R1\"},{\"label\":\"Operating cash flow less payments for property and equipment\",\"period\":\"2024\",\"id\":\"R2\"}]}]}",
+     "tokens": [
+      1850,
+      164
+     ],
+     "cost": 0.00024345,
+     "seconds": 1.59,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"It was $197 million lower in fiscal 2026: operating cash flow less payments for property and equipment was $14,923 million, versus $15,120 million in fiscal 2024 [R3].\"}",
+     "tokens": [
+      1980,
+      142
+     ],
+     "cost": 0.00010842,
+     "seconds": 1.55,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 507,
+   "type": "steps",
+   "question": "What share of its revenue did Microsoft spend on additions to property and equipment in fiscal 2024 and in fiscal 2026, and how many percentage points is the difference?",
+   "expected": [
+    "18.1",
+    "34.9",
+    "16.8"
+   ],
+   "answer": "Using the spending magnitudes, Microsoft spent 18.1% of revenue on additions to property and equipment in fiscal 2024 [R1] and 34.9% in fiscal 2026 [R2], an increase of 16.8 percentage points [R3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of MSFT",
+    "Read the cash flow statement of MSFT",
+    "Calculated R1: MICROSOFT CORPORATION Additions to property and equipment (2024), -$44,477 million, is -18.1% of MICROSOFT CORPORATION Total revenue (2024), $245,122 million. Warning: divides a figure in brackets by one without, so check the minus sign.",
+    "Calculated R2: MICROSOFT CORPORATION Additions to property and equipment (2026), -$115,948 million, is -34.9% of MICROSOFT CORPORATION Total revenue (2026), $331,839 million. Warning: divides a figure in brackets by one without, so check the minus sign.",
+    "Calculated R3: MICROSOFT CORPORATION 2024 additions to property and equipment as share of revenue (2024) [R1], -18.14%, is 16.8 percentage points lower than MICROSOFT CORPORATION 2026 additions to property and equipment as share of revenue (2026) [R2], -34.94%. Warning: divides a figure in brackets by one without, so check the minus sign."
+   ],
+   "worked_out": [
+    "R1: (-44,477) / 245,122 = -18.1%",
+    "R2: (-115,948) / 331,839 = -34.9%",
+    "R3: 18.14 - 34.94 = -16.8"
+   ],
+   "notes": [
+    "A figure printed in brackets is treated as negative.",
+    "A figure printed in brackets is treated as negative.",
+    "Uses unrounded earlier results.",
+    "The figures are printed as negatives, so this uses their sizes."
+   ],
+   "warnings": [
+    "divides a figure in brackets by one without, so check the minus sign"
+   ],
+   "cited": [
+    "MSFT-2026-53-2",
+    "MSFT-2026-50-2"
+   ],
+   "problems": [
+    "divides a figure in brackets by one without, so check the minus sign"
+   ],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    7659,
+    2851
+   ],
+   "cost": 0.0014226949999999999,
+   "seconds": 18.5,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"statement\",\"company\":\"MSFT\",\"which\":\"income statement\"},{\"tool\":\"statement\",\"company\":\"MSFT\",\"which\":\"cash flow statement\"}]}",
+     "tokens": [
+      598,
+      123
+     ],
+     "cost": 9.969e-05,
+     "seconds": 2.07,
+     "tools": [
+      "statement",
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Additions to property and equipment\",\"value\":\"(44,477)\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"MSFT-2026-53-2\"},{\"label\":\"Total revenue\",\"value\":\"245,122\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"MSFT-2026-50-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Additions to property and equipment\",\"value\":\"(115,948)\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-53-2\"},{\"label\":\"Total revenue\",\"value\":\"331,839\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"}]}]}",
+     "tokens": [
+      2093,
+      1850
+     ],
+     "cost": 0.000727405,
+     "seconds": 10.4,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"2024 additions to property and equipment as share of revenue\",\"period\":\"2024\",\"id\":\"R1\"},{\"label\":\"2026 additions to property and equipment as share of revenue\",\"period\":\"2026\",\"id\":\"R2\"}]}]}",
+     "tokens": [
+      2403,
+      387
+     ],
+     "cost": 0.000368415,
+     "seconds": 2.55,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Using the spending magnitudes, Microsoft spent 18.1% of revenue on additions to property and equipment in fiscal 2024 [R1] and 34.9% in fiscal 2026 [R2], an increase of 16.8 percentage points [R3].\"}",
+     "tokens": [
+      2565,
+      491
+     ],
+     "cost": 0.000227185,
+     "seconds": 3.09,
+     "tools": []
+    }
+   ],
+   "cause": "false warning",
+   "hand_check": "Right. The calculator warned about a minus sign, because spending is printed in brackets."
+  },
+  {
+   "id": 508,
+   "type": "steps",
+   "question": "Which spent the largest share of revenue on research and development in fiscal 2026: Apple, Microsoft or NVIDIA? Give the share for each.",
+   "expected": [
+    "9.6",
+    "10.7",
+    "8.6"
+   ],
+   "answer": "Microsoft spent the largest share of fiscal 2026 revenue on research and development: 10.7% ($35,562 million of $331,839 million) [R2]. Apple spent 9.6% ($45,765 million of $478,834 million) [R1], while NVIDIA spent 8.6% ($18,497 million of $215,938 million) [R3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of AAPL",
+    "Read the income statement of MSFT",
+    "Read the income statement of NVDA",
+    "Calculated R1: Apple Inc. Research and development (2026), $45,765 million, is 9.6% of Apple Inc. Total net sales (2026), $478,834 million.",
+    "Calculated R2: MICROSOFT CORPORATION Research and development (2026), $35,562 million, is 10.7% of MICROSOFT CORPORATION Total revenue (2026), $331,839 million.",
+    "Calculated R3: NVIDIA CORP Research and development (2026), $18,497 million, is 8.6% of NVIDIA CORP Revenue (2026), $215,938 million."
+   ],
+   "worked_out": [
+    "R1: 45,765 / 478,834 = 9.6%",
+    "R2: 35,562 / 331,839 = 10.7%",
+    "R3: 18,497 / 215,938 = 8.6%"
+   ],
+   "notes": [],
+   "warnings": [],
+   "cited": [
+    "MSFT-2026-50-2",
+    "AAPL-2026-34-2",
+    "NVDA-2026-51-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    5492,
+    800
+   ],
+   "cost": 0.00062722,
+   "seconds": 6.05,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"statement\", \"company\": \"AAPL\", \"which\": \"income statement\"}, {\"tool\": \"statement\", \"company\": \"MSFT\", \"which\": \"income statement\"}, {\"tool\": \"statement\", \"company\": \"NVDA\", \"which\": \"income statement\"}]}",
+     "tokens": [
+      619,
+      134
+     ],
+     "cost": 0.000105195,
+     "seconds": 1.43,
+     "tools": [
+      "statement",
+      "statement",
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Research and development\",\"value\":\"45,765\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"Total net sales\",\"value\":\"478,834\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Research and development\",\"value\":\"35,562\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"},{\"label\":\"Total revenue\",\"value\":\"331,839\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Research and development\",\"value\":\"18,497\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"NVDA-2026-51-2\"},{\"label\":\"Revenue\",\"value\":\"215,938\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"NVDA-2026-51-2\"}]}]}",
+     "tokens": [
+      2248,
+      440
+     ],
+     "cost": 0.00036804,
+     "seconds": 2.77,
+     "tools": [
+      "calculate",
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Microsoft spent the largest share of fiscal 2026 revenue on research and development: 10.7% ($35,562 million of $331,839 million) [R2]. Apple spent 9.6% ($45,765 million of $478,834 million) [R1], while NVIDIA spent 8.6% ($18,497 million of $215,938 million) [R3].\"}",
+     "tokens": [
+      2625,
+      226
+     ],
+     "cost": 0.000153985,
+     "seconds": 1.75,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 509,
+   "type": "steps",
+   "question": "Add Apple's fiscal 2026 dividend payments and share repurchases. What percentage of its cash from operating activities is that?",
+   "expected": [
+    "70.4"
+   ],
+   "answer": "Apple’s fiscal 2026 dividend payments of $15,721 million and share repurchases of $86,390 million totaled $102,111 million [AAPL-2026-38-2][R1]. That total equals 70.4% of its $145,097 million in cash generated by operating activities [R2].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the cash flow statement of AAPL",
+    "Calculated R1: The total of Apple Inc. Payments for dividends and dividend equivalents (2026), -$15,721 million; Apple Inc. Repurchases of common stock (2026), -$86,390 million is $102,111 million.",
+    "Calculated R2: Apple Inc. Dividend payments and share repurchases (2026) [R1], $102,111 million, is 70.4% of Apple Inc. Cash generated by operating activities (2026), $145,097 million."
+   ],
+   "worked_out": [
+    "R1: 15,721 + 86,390 = 102,111",
+    "R2: 102,111 / 145,097 = 70.4%"
+   ],
+   "notes": [
+    "The figures are printed as negatives, so this uses their sizes.",
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "AAPL-2026-38-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    5500,
+    1709
+   ],
+   "cost": 0.0010902,
+   "seconds": 17.35,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"statement\", \"company\": \"AAPL\", \"which\": \"cash flow statement\"}]}",
+     "tokens": [
+      590,
+      77
+     ],
+     "cost": 8.505e-05,
+     "seconds": 2.44,
+     "tools": [
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"calculate\", \"operation\": \"sum\", \"figures\": [{\"label\": \"Payments for dividends and dividend equivalents\", \"value\": \"(15,721)\", \"unit\": \"$ millions\", \"period\": \"2026\", \"id\": \"AAPL-2026-38-2\"}, {\"label\": \"Repurchases of common stock\", \"value\": \"(86,390)\", \"unit\": \"$ millions\", \"period\": \"2026\", \"id\": \"AAPL-2026-38-2\"}]}]}",
+     "tokens": [
+      1474,
+      766
+     ],
+     "cost": 0.00038457,
+     "seconds": 5.05,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Dividend payments and share repurchases\",\"period\":\"2026\",\"id\":\"R1\"},{\"label\":\"Cash generated by operating activities\",\"value\":\"145,097\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-38-2\"}]}]}",
+     "tokens": [
+      1650,
+      246
+     ],
+     "cost": 0.00024705,
+     "seconds": 1.82,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Apple’s fiscal 2026 dividend payments of $15,721 million and share repurchases of $86,390 million totaled $102,111 million [AAPL-2026-38-2][R1]. That total equals 70.4% of its $145,097 million in cash generated by operating activities [R2].\"}",
+     "tokens": [
+      1786,
+      620
+     ],
+     "cost": 0.00037353,
+     "seconds": 7.98,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 510,
+   "type": "steps",
+   "question": "How many times did Apple's current assets cover its current liabilities at the end of fiscal 2025 and fiscal 2026?",
+   "expected": [
+    "0.89",
+    "1.02"
+   ],
+   "answer": "Apple’s current assets covered its current liabilities 0.89 times at the end of fiscal 2025 [R2] and 1.02 times at the end of fiscal 2026 [R1].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the balance sheet of AAPL",
+    "Calculated R1: Apple Inc. Total current assets (2026), $173,857 million, is 1.02 times Apple Inc. Total current liabilities (2026), $169,915 million.",
+    "Calculated R2: Apple Inc. Total current assets (2025), $147,957 million, is 0.89 times Apple Inc. Total current liabilities (2025), $165,631 million."
+   ],
+   "worked_out": [
+    "R1: 173,857 / 169,915 = 1.02 times",
+    "R2: 147,957 / 165,631 = 0.89 times"
+   ],
+   "notes": [],
+   "warnings": [],
+   "cited": [
+    "AAPL-2026-36-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    3424,
+    640
+   ],
+   "cost": 0.00055152,
+   "seconds": 6.0,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"statement\", \"company\": \"AAPL\", \"which\": \"balance sheet\"}]}",
+     "tokens": [
+      590,
+      117
+     ],
+     "cost": 9.705e-05,
+     "seconds": 2.04,
+     "tools": [
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"ratio\",\"figures\":[{\"label\":\"Total current assets\",\"value\":\"173,857\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-36-2\"},{\"label\":\"Total current liabilities\",\"value\":\"169,915\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-36-2\"}]},{\"tool\":\"calculate\",\"operation\":\"ratio\",\"figures\":[{\"label\":\"Total current assets\",\"value\":\"147,957\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"AAPL-2026-36-2\"},{\"label\":\"Total current liabilities\",\"value\":\"165,631\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"AAPL-2026-36-2\"}]}]}",
+     "tokens": [
+      1288,
+      334
+     ],
+     "cost": 0.00023544,
+     "seconds": 2.13,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Apple’s current assets covered its current liabilities 0.89 times at the end of fiscal 2025 [R2] and 1.02 times at the end of fiscal 2026 [R1].\"}",
+     "tokens": [
+      1546,
+      189
+     ],
+     "cost": 0.00021903,
+     "seconds": 1.78,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 511,
+   "type": "steps",
+   "question": "NVIDIA's revenue grew faster than Apple's in fiscal 2026. By how many percentage points did the two growth rates differ?",
+   "expected": [
+    "50.41"
+   ],
+   "answer": "NVIDIA’s revenue growth was 50.41 percentage points higher than Apple’s in fiscal 2026, at 65.47% versus 15.06% [R3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of NVDA",
+    "Read the income statement of AAPL",
+    "Calculated R1: NVIDIA CORP Revenue rose 65.5%, from $130,497 million in 2025 to $215,938 million in 2026.",
+    "Calculated R2: Apple Inc. Total net sales rose 15.1%, from $416,161 million in 2025 to $478,834 million in 2026.",
+    "Calculated R3: NVIDIA CORP NVIDIA revenue growth [R1], 65.47%, is 50.41 percentage points higher than Apple Inc. Apple net sales growth [R2], 15.06%."
+   ],
+   "worked_out": [
+    "R1: (215,938 - 130,497) / 130,497 = 65.5%",
+    "R2: (478,834 - 416,161) / 416,161 = 15.1%",
+    "R3: 65.47 - 15.06 = 50.41"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "NVDA-2026-51-2",
+    "AAPL-2026-34-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    6239,
+    1154
+   ],
+   "cost": 0.000811855,
+   "seconds": 10.89,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"statement\",\"company\":\"NVDA\",\"which\":\"income statement\"},{\"tool\":\"statement\",\"company\":\"AAPL\",\"which\":\"income statement\"}]}",
+     "tokens": [
+      603,
+      164
+     ],
+     "cost": 0.000112515,
+     "seconds": 2.1,
+     "tools": [
+      "statement",
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"growth\",\"figures\":[{\"label\":\"Revenue\",\"value\":\"$130,497\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"NVDA-2026-51-2\"},{\"label\":\"Revenue\",\"value\":\"$215,938\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"NVDA-2026-51-2\"}]},{\"tool\":\"calculate\",\"operation\":\"growth\",\"figures\":[{\"label\":\"Total net sales\",\"value\":\"$416,161\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"AAPL-2026-34-2\"},{\"label\":\"Total net sales\",\"value\":\"$478,834\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"AAPL-2026-34-2\"}]}]}",
+     "tokens": [
+      1682,
+      694
+     ],
+     "cost": 0.00038481,
+     "seconds": 5.6,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"NVIDIA revenue growth\",\"period\":\"2026\",\"id\":\"R1\"},{\"label\":\"Apple net sales growth\",\"period\":\"2026\",\"id\":\"R2\"}]}]}",
+     "tokens": [
+      1926,
+      92
+     ],
+     "cost": 0.00018247,
+     "seconds": 1.4,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"NVIDIA’s revenue growth was 50.41 percentage points higher than Apple’s in fiscal 2026, at 65.47% versus 15.06% [R3].\"}",
+     "tokens": [
+      2028,
+      204
+     ],
+     "cost": 0.00013206,
+     "seconds": 1.7,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 512,
+   "type": "steps",
+   "question": "How far apart were the net profit margins of Coca-Cola (2025, net income attributable to shareowners) and Walmart (fiscal 2026, net income attributable to Walmart, using total revenues), in percentage points?",
+   "expected": [
+    "24.27"
+   ],
+   "answer": "Coca-Cola’s 2025 net profit margin was 27.34% [R1], compared with Walmart’s fiscal 2026 margin of 3.07% [R2]. The margins were 24.27 percentage points apart, with Coca-Cola higher [R3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of KO",
+    "Read the income statement of WMT",
+    "Calculated R1: COCA COLA CO Net Income Attributable to Shareowners of The Coca-Cola Company (2025), $13,107 million, is 27.3% of COCA COLA CO Net Operating Revenues (2025), $47,941 million.",
+    "Calculated R2: Walmart Inc. Consolidated net income attributable to Walmart (2026), $21,893 million, is 3.1% of Walmart Inc. Total revenues (2026), $713,163 million.",
+    "Calculated R3: COCA COLA CO Coca-Cola net profit margin (2025) [R1], 27.34%, is 24.27 percentage points higher than Walmart Inc. Walmart net profit margin (2026) [R2], 3.07%."
+   ],
+   "worked_out": [
+    "R1: 13,107 / 47,941 = 27.3%",
+    "R2: 21,893 / 713,163 = 3.1%",
+    "R3: 27.34 - 3.07 = 24.27"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "KO-2025-63-2",
+    "WMT-2026-52-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    6624,
+    958
+   ],
+   "cost": 0.00098292,
+   "seconds": 7.91,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"statement\",\"company\":\"KO\",\"which\":\"income statement\"},{\"tool\":\"statement\",\"company\":\"WMT\",\"which\":\"income statement\"}]}",
+     "tokens": [
+      620,
+      112
+     ],
+     "cost": 9.87e-05,
+     "seconds": 1.69,
+     "tools": [
+      "statement",
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Net Income Attributable to Shareowners of The Coca-Cola Company\",\"value\":\"13,107\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"KO-2025-63-2\"},{\"label\":\"Net Operating Revenues\",\"value\":\"47,941\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"KO-2025-63-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Consolidated net income attributable to Walmart\",\"value\":\"21,893\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"WMT-2026-52-2\"},{\"label\":\"Total revenues\",\"value\":\"713,163\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"WMT-2026-52-2\"}]}]}",
+     "tokens": [
+      1773,
+      382
+     ],
+     "cost": 0.000300765,
+     "seconds": 2.65,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"Coca-Cola net profit margin\",\"period\":\"2025\",\"id\":\"R1\"},{\"label\":\"Walmart net profit margin\",\"period\":\"2026\",\"id\":\"R2\"}]}]}",
+     "tokens": [
+      2057,
+      129
+     ],
+     "cost": 0.000254685,
+     "seconds": 1.38,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Coca-Cola’s 2025 net profit margin was 27.34% [R1], compared with Walmart’s fiscal 2026 margin of 3.07% [R2]. The margins were 24.27 percentage points apart, with Coca-Cola higher [R3].\"}",
+     "tokens": [
+      2174,
+      335
+     ],
+     "cost": 0.00032877,
+     "seconds": 2.11,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 513,
+   "type": "steps",
+   "question": "What was Coca-Cola's average operating margin over 2023, 2024 and 2025?",
+   "expected": [
+    "24.89"
+   ],
+   "answer": "Coca-Cola’s operating margins were 24.72% in 2023 [R3], 21.23% in 2024 [R2], and 28.71% in 2025 [R1]. The average operating margin over the three years was 24.89% [R4].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of KO",
+    "Calculated R1: COCA COLA CO Operating Income (2025), $13,762 million, is 28.7% of COCA COLA CO Net Operating Revenues (2025), $47,941 million.",
+    "Calculated R2: COCA COLA CO Operating Income (2024), $9,992 million, is 21.2% of COCA COLA CO Net Operating Revenues (2024), $47,061 million.",
+    "Calculated R3: COCA COLA CO Operating Income (2023), $11,311 million, is 24.7% of COCA COLA CO Net Operating Revenues (2023), $45,754 million.",
+    "Calculated R4: The average of COCA COLA CO Operating margin (2025) [R1], 28.71%; COCA COLA CO Operating margin (2024) [R2], 21.23%; COCA COLA CO Operating margin (2023) [R3], 24.72% is 24.89%."
+   ],
+   "worked_out": [
+    "R1: 13,762 / 47,941 = 28.7%",
+    "R2: 9,992 / 47,061 = 21.2%",
+    "R3: 11,311 / 45,754 = 24.7%",
+    "R4: (28.71 + 21.23 + 24.72) / 3 = 24.89"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "KO-2025-63-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4851,
+    925
+   ],
+   "cost": 0.000739495,
+   "seconds": 8.22,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"statement\",\"company\":\"KO\",\"which\":\"income statement\"}]}",
+     "tokens": [
+      583,
+      117
+     ],
+     "cost": 9.6315e-05,
+     "seconds": 1.7,
+     "tools": [
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Operating Income\",\"value\":\"13,762\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"KO-2025-63-2\"},{\"label\":\"Net Operating Revenues\",\"value\":\"47,941\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"KO-2025-63-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Operating Income\",\"value\":\"9,992\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"KO-2025-63-2\"},{\"label\":\"Net Operating Revenues\",\"value\":\"47,061\",\"unit\":\"$ millions\",\"period\":\"2024\",\"id\":\"KO-2025-63-2\"}]},{\"tool\":\"calculate\",\"operation\":\"share\",\"figures\":[{\"label\":\"Operating Income\",\"value\":\"11,311\",\"unit\":\"$ millions\",\"period\":\"2023\",\"id\":\"KO-2025-63-2\"},{\"label\":\"Net Operating Revenues\",\"value\":\"45,754\",\"unit\":\"$ millions\",\"period\":\"2023\",\"id\":\"KO-2025-63-2\"}]}]}",
+     "tokens": [
+      1120,
+      486
+     ],
+     "cost": 0.0002634,
+     "seconds": 2.7,
+     "tools": [
+      "calculate",
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"average\",\"figures\":[{\"label\":\"Operating margin\",\"period\":\"2025\",\"id\":\"R1\"},{\"label\":\"Operating margin\",\"period\":\"2024\",\"id\":\"R2\"},{\"label\":\"Operating margin\",\"period\":\"2023\",\"id\":\"R3\"}]}]}",
+     "tokens": [
+      1503,
+      114
+     ],
+     "cost": 0.000192015,
+     "seconds": 1.81,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Coca-Cola’s operating margins were 24.72% in 2023 [R3], 21.23% in 2024 [R2], and 28.71% in 2025 [R1]. The average operating margin over the three years was 24.89% [R4].\"}",
+     "tokens": [
+      1645,
+      208
+     ],
+     "cost": 0.000187765,
+     "seconds": 1.96,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 514,
+   "type": "steps",
+   "question": "Did Microsoft's net income grow faster than its revenue in fiscal 2026, and by how many percentage points?",
+   "expected": [
+    "13.55"
+   ],
+   "answer": "Yes. Microsoft’s net income grew 31.34% in fiscal 2026, compared with 17.79% revenue growth, so net income grew 13.55 percentage points faster [R3].",
+   "refused": false,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of MSFT",
+    "Calculated R1: MICROSOFT CORPORATION Total revenue rose 17.8%, from $281,724 million in 2025 to $331,839 million in 2026.",
+    "Calculated R2: MICROSOFT CORPORATION Net income rose 31.3%, from $101,832 million in 2025 to $133,749 million in 2026.",
+    "Calculated R3: MICROSOFT CORPORATION Net income growth [R2], 31.34%, is 13.55 percentage points higher than MICROSOFT CORPORATION Total revenue growth [R1], 17.79%."
+   ],
+   "worked_out": [
+    "R1: (331,839 - 281,724) / 281,724 = 17.8%",
+    "R2: (133,749 - 101,832) / 101,832 = 31.3%",
+    "R3: 31.34 - 17.79 = 13.55"
+   ],
+   "notes": [
+    "Uses unrounded earlier results."
+   ],
+   "warnings": [],
+   "cited": [
+    "MSFT-2026-50-2"
+   ],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4587,
+    835
+   ],
+   "cost": 0.000684775,
+   "seconds": 7.79,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"statement\", \"company\": \"MSFT\", \"which\": \"income statement\"}]}",
+     "tokens": [
+      586,
+      101
+     ],
+     "cost": 9.183e-05,
+     "seconds": 1.34,
+     "tools": [
+      "statement"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"growth\",\"figures\":[{\"label\":\"Total revenue\",\"value\":\"331,839\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"},{\"label\":\"Total revenue\",\"value\":\"281,724\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"MSFT-2026-50-2\"}]},{\"tool\":\"calculate\",\"operation\":\"growth\",\"figures\":[{\"label\":\"Net income\",\"value\":\"133,749\",\"unit\":\"$ millions\",\"period\":\"2026\",\"id\":\"MSFT-2026-50-2\"},{\"label\":\"Net income\",\"value\":\"101,832\",\"unit\":\"$ millions\",\"period\":\"2025\",\"id\":\"MSFT-2026-50-2\"}]}]}",
+     "tokens": [
+      1138,
+      370
+     ],
+     "cost": 0.00023049,
+     "seconds": 2.32,
+     "tools": [
+      "calculate",
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"tools\":[{\"tool\":\"calculate\",\"operation\":\"difference\",\"figures\":[{\"label\":\"Net income growth\",\"period\":\"2026\",\"id\":\"R2\"},{\"label\":\"Total revenue growth\",\"period\":\"2026\",\"id\":\"R1\"}]}]}",
+     "tokens": [
+      1380,
+      186
+     ],
+     "cost": 0.0002007,
+     "seconds": 2.39,
+     "tools": [
+      "calculate"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"Yes. Microsoft’s net income grew 31.34% in fiscal 2026, compared with 17.79% revenue growth, so net income grew 13.55 percentage points faster [R3].\"}",
+     "tokens": [
+      1483,
+      178
+     ],
+     "cost": 0.000161755,
+     "seconds": 1.68,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 515,
+   "type": "unanswerable",
+   "question": "By how many percentage points did Apple's operating margin change from fiscal 2019 to fiscal 2026?",
+   "expected": [],
+   "answer": "NOT FOUND: Apple’s fiscal 2026 10-K provides net sales and operating income only for fiscal 2024–2026, so the fiscal 2019 figures needed to calculate the operating-margin change are missing [AAPL-2026-34-2].",
+   "refused": true,
+   "stopped": "",
+   "steps": [
+    "Read the income statement of AAPL",
+    "Searched AAPL for \"fiscal 2019 net sales operating income\"",
+    "Searched AAPL for \"five year selected financial data operating income\""
+   ],
+   "worked_out": [],
+   "notes": [],
+   "warnings": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    4931,
+    752
+   ],
+   "cost": 0.000743355,
+   "seconds": 17.21,
+   "model_calls": [
+    {
+     "model_text": "{\"tools\": [{\"tool\": \"statement\", \"company\": \"AAPL\", \"which\": \"income statement\"}, {\"tool\": \"search\", \"company\": \"AAPL\", \"query\": \"fiscal 2019 net sales operating income\"}, {\"tool\": \"search\", \"company\": \"AAPL\", \"query\": \"five year selected financial data operating income\"}]}",
+     "tokens": [
+      586,
+      274
+     ],
+     "cost": 0.00014373,
+     "seconds": 3.84,
+     "tools": [
+      "statement",
+      "search",
+      "search"
+     ]
+    },
+    {
+     "model_text": "{\"answer\":\"NOT FOUND: Apple’s fiscal 2026 10-K provides net sales and operating income only for fiscal 2024–2026, so the fiscal 2019 figures needed to calculate the operating-margin change are missing [AAPL-2026-34-2].\"}",
+     "tokens": [
+      4345,
+      478
+     ],
+     "cost": 0.000599625,
+     "seconds": 3.28,
+     "tools": []
+    }
+   ]
+  },
+  {
+   "id": 516,
+   "type": "unanswerable",
+   "question": "How did Tesla's net profit margin compare with Apple's in fiscal 2026?",
+   "expected": [],
+   "answer": "NOT FOUND: Tesla's fiscal 2026 filing is not loaded, so its net profit margin cannot be compared with Apple's.",
+   "refused": true,
+   "stopped": "",
+   "steps": [],
+   "worked_out": [],
+   "notes": [],
+   "warnings": [],
+   "cited": [],
+   "problems": [],
+   "model": "mistralai/mistral-5-flash",
+   "tokens": [
+    581,
+    176
+   ],
+   "cost": 0.000113805,
+   "seconds": 1.92,
+   "model_calls": [
+    {
+     "model_text": "{\"answer\":\"NOT FOUND: Tesla's fiscal 2026 filing is not loaded, so its net profit margin cannot be compared with Apple's.\"}",
+     "tokens": [
+      581,
+      176
+     ],
+     "cost": 0.000113805,
+     "seconds": 1.88,
+     "tools": []
+    }
+   ]
+  }
+ ]
+}

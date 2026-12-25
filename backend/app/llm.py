@@ -16,6 +16,10 @@ class LLMError(Exception):
     """A model call failed. The message is safe to show to the user."""
 
 
+class NoReply(LLMError):
+    """The model answered with nothing, or was cut off. Asking again may work."""
+
+
 @dataclass
 class Reply:
     text: str
@@ -32,6 +36,7 @@ def ask_model(
     message: str,
     client: openai.OpenAI | None = None,
     model: str | None = None,
+    max_tokens: int = MAX_REPLY_TOKENS,
 ) -> Reply:
     model = model or get_settings().llm_model
     client = client or make_client()
@@ -43,16 +48,16 @@ def ask_model(
                 {"role": "system", "content": instructions},
                 {"role": "user", "content": message},
             ],
-            max_tokens=MAX_REPLY_TOKENS,
+            max_tokens=max_tokens,
         )
 
     usage = response.usage
     used = f" It used {usage.completion_tokens} tokens." if usage else ""
     # Checked first: hidden reasoning can use up the limit and leave an empty reply.
     if response.choices and response.choices[0].finish_reason == "length":
-        raise LLMError(f"The model's reply was cut off before it finished.{used}")
+        raise NoReply(f"The model's reply was cut off before it finished.{used}")
     if not response.choices or not response.choices[0].message.content:
-        raise LLMError(f"The model returned an empty reply. Try again or change LLM_MODEL.{used}")
+        raise NoReply(f"The model returned an empty reply. Try again or change LLM_MODEL.{used}")
     return Reply(
         text=response.choices[0].message.content.strip(),
         model=response.model,

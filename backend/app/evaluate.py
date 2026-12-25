@@ -10,8 +10,9 @@ From the backend folder:
 import json
 import sys
 from datetime import datetime
-from functools import cache
+from functools import cache, partial
 
+from app.agent import TRACES, run_agent
 from app.ask import answer_question, numbers_in
 from app.config import DATA
 from app.explainer import write_facts
@@ -27,6 +28,7 @@ SEARCH_QUESTIONS = (  # the last file was written to test "balanced" and is not 
     EVALS / "fusion_questions_draft.jsonl",
 )
 LARGER = EVALS / "larger_questions_draft.jsonl"  # already used to choose fixes
+STEPS = EVALS / "steps_questions_draft.jsonl"  # for the agent
 HELDOUT = EVALS / "heldout_questions_draft.jsonl"  # not for tuning
 SPEND_LIMIT = 0.05  # US dollars for one run
 
@@ -85,7 +87,9 @@ def compare_search(index, questions: list[dict]) -> None:
     print("   found  " + "  ".join(f"{found[mode]:>5}/{len(questions)}" for mode in MODES))
 
 
-def run_answers(index, questions: list[dict], ask=None, save_to=None) -> float:
+def run_answers(
+    index, questions: list[dict], ask=None, save_to=None, answerer=answer_question
+) -> float:
     options = {"ask": ask} if ask else {}
     spent, highest, passed, saved = 0.0, 0.0, 0, []
     for question in questions:
@@ -93,7 +97,7 @@ def run_answers(index, questions: list[dict], ask=None, save_to=None) -> float:
             print(f"Stopped before question {question['id']}: close to ${SPEND_LIMIT}.")
             break
         try:
-            answer = answer_question(question["question"], index, **options)
+            answer = answerer(question["question"], index, **options)
         except LLMError as error:
             print(f"Stopped at question {question['id']}: {error}")
             break
@@ -116,6 +120,7 @@ def run_answers(index, questions: list[dict], ask=None, save_to=None) -> float:
                 "worked_out": [result.formula for result in answer.calculations],
                 "notes": [note for result in answer.calculations for note in result.notes],
                 "cited": [chunk["id"] for chunk in answer.sources],
+                "steps": getattr(answer, "steps", []),
                 "problems": problems,
                 "model": answer.reply.model,
                 "tokens": [answer.reply.input_tokens, answer.reply.output_tokens],
@@ -148,12 +153,16 @@ def main() -> int:
     try:
         index = load_index()
         index.embed_question = cache(index.embed_question)  # pay for each question once
-        for name, path in {"larger": LARGER, "heldout": HELDOUT}.items():
+        for name, path in {"larger": LARGER, "heldout": HELDOUT, "steps": STEPS}.items():
             if f"--{name}" in sys.argv[1:]:
                 types = set(sys.argv[1:]) - {f"--{name}"}
                 chosen = [q for q in read_questions(path) if not types or q["type"] in types]
                 file = f"{name}-{datetime.now():%Y%m%d-%H%M%S}.json"
-                run_answers(index, chosen, save_to=EVALS / "results" / "answers" / file)
+                answerer = (
+                    partial(run_agent, save_to=TRACES) if name == "steps" else answer_question
+                )
+                save_to = EVALS / "results" / "answers" / file
+                run_answers(index, chosen, save_to=save_to, answerer=answerer)
                 return 0
         for path in SEARCH_QUESTIONS:
             print(f"\n{path.name}")

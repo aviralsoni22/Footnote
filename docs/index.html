@@ -65,7 +65,7 @@ details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px so
 <p class="lede">Ask about a company’s annual report and get the answer with the page it came from. The scale below is every page in the <span data-v="filings.length"></span> reports. Pick a question to see where it looks.</p>
 <div id="read"><p id="ans" aria-live="polite"></p><p id="pg"></p></div>
 <div id="rule"></div><div id="meta"></div><div class="btns" id="qs"></div>
-<nav aria-label="Sections"><a href="#chunking">Chunking</a><a href="#indexing">Indexing</a><a href="#search">Search</a><a href="#answer">Answering</a><a href="#tests">Tests</a><a href="#questions">Interview questions</a><a href="#status">Status</a></nav>
+<nav aria-label="Sections"><a href="#chunking">Chunking</a><a href="#indexing">Indexing</a><a href="#search">Search</a><a href="#answer">Answering</a><a href="#agent">Agent</a><a href="#tests">Tests</a><a href="#questions">Interview questions</a><a href="#status">Status</a></nav>
 </div></header>
 
 <section class="band face" id="chunking"><div class="in">
@@ -116,10 +116,18 @@ details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px so
 <div><h3>What code checks afterwards</h3><ol id="ck"></ol><p class="soft" style="margin-top:14px">A failed check shows a warning. The checks can’t yet tell if a figure came from the wrong row or year.</p></div></div>
 </div></section>
 
+<section class="band" id="agent"><div class="in">
+<h2>Harder questions go to an agent that works in steps</h2>
+<p class="lede">The model picks the next step, code carries it out and shows the model the result. This repeats until the model can answer. Simple questions skip it and use the quicker path above.</p>
+<div class="two"><div><h3>A real run</h3><p style="margin-top:12px;font-size:18px" id="agq"></p><ol id="ags"></ol><p style="margin-top:16px" id="aga"></p><p class="soft" style="margin-top:10px;font-size:14px" id="agm"></p></div>
+<div><h3>Three tools, no framework</h3><dl style="margin-top:12px"><div><dt>Search</dt><dd>Finds chunks for one company.</dd></div><div><dt>Statement</dt><dd>Reads a company’s balance sheet, income statement or cash flow statement.</dd></div><div><dt>Calculator</dt><dd>Does the math in code. A later step can reuse an earlier exact result, so rounding errors don’t build up.</dd></div><div><dt>Limits</dt><dd>At most <span data-v="agent.limits.agent_max_steps"></span> steps, <span data-v="agent.limits.agent_max_seconds"></span> seconds and $<span data-v="agent.limits.agent_max_cost"></span> per question. If it hits one, it says it didn’t finish.</dd></div><div><dt>Safety</dt><dd>The tools can only read, and report text is passed as quoted data, never as orders.</dd></div></dl></div></div>
+<p id="agt" hidden style="margin-top:30px;max-width:46em">Test: the automatic check passed <b style="font-weight:500"><span data-v="evals.agent_test.passed"></span> of <span data-v="evals.agent_test.asked"></span></b> multi-step questions, and <span data-v="evals.agent_test.passed_after_hand_check"></span> were right when checked by hand. Nearly all can be answered from the three main statements, so finding facts in the notes is barely tested.</p>
+</div></section>
+
 <section class="band slab" id="tests"><div class="in">
 <h2>Tests decide which model and method we use</h2>
 <p class="lede" id="lr"></p>
-<div id="lt" hidden style="margin-top:34px"><h3>Correct answers by type of question, before fixing the answer keys</h3><div id="ltb" style="margin-top:14px"></div><p style="margin-top:14px;max-width:46em">Most misses came from search: it didn’t find the passage that held the figure, usually a main financial statement. A named company’s main statements now always go to the model. That fix is built, but not yet tested with the real model.</p></div>
+<div id="lt" hidden style="margin-top:34px"><h3>Correct answers by type of question, before fixing the answer keys</h3><div id="ltb" style="margin-top:14px"></div><p style="margin-top:14px;max-width:46em">Most misses came from search: it didn’t find the passage that held the figure, usually a main financial statement. A named company’s main statements now always go to the model.</p><p id="ho" hidden style="margin-top:10px;max-width:46em">With that fix, it got <b style="font-weight:500"><span data-v="evals.heldout_test.passed"></span> of <span data-v="evals.heldout_test.asked"></span></b> questions written before the fix was built. Those lean towards financial statements, which the fix helps most, so the test above is still the broader one.</p></div>
 <div class="two"><div><h3>Search models: right page in the top 5, out of <span data-v="evals.model_comparison.question_counts.harder"></span> harder questions</h3><p style="margin:8px 0 14px;font-size:14px" class="soft"><span class="dot h"></span>meaning only &nbsp; <span class="dot"></span>merged with keyword, old method</p><div id="sm"></div></div>
 <div><h3>Answer models: cost per question</h3><p style="margin:8px 0 14px;font-size:14px" class="soft" id="amn"></p><div id="am"></div>
 <h3 style="margin-top:36px">Did the search fix help on <span id="fq"></span> new questions?</h3><p style="margin:8px 0 14px;font-size:14px" class="soft">Right page reached the model. The number after each method is how many chunks it read.</p><div id="fx"></div></div></div>
@@ -133,7 +141,8 @@ details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px so
 <details><summary>Why use two kinds of search?</summary><p>Keyword search is good at exact terms and figures. Search by meaning handles everyday wording. On our harder questions, meaning alone did much better, so we don’t assume that two are better than one. We measure it.</p></details>
 <details><summary>What does the 60 in the merge formula do?</summary><p>The score is 1 / (k + rank), with k = <span data-v="search.merge_k"></span>. A larger k flattens the gap between ranks, so appearing in both lists matters more than being near the top of one. With our settings, a chunk in both top-50 lists scores at least 2/110, and a chunk in one list at most 1/61. So a page found by only one search always ranked lower, which is what buried ours.</p></details>
 <details><summary>How do you stop the model making numbers up?</summary><p>Three layers: it sees only the retrieved chunks, it must cite one for each fact, and code confirms that each number appears in a cited chunk. This reduces made-up numbers. It doesn’t yet prove the row or year is right.</p></details>
-<details><summary>Did your search fix work?</summary><p>It fixed the failure we found, but tied with the old method on new questions. We kept it because it did no worse overall, and we don’t claim it is better. The next step is a larger test set.</p></details></div>
+<details><summary>When do you need an agent, and why no framework?</summary><p>Only when a question needs several steps, such as a change in margin or a comparison over years. For one lookup, a single search and answer is cheaper and easier to check. The loop is short and has three tools, so a framework would add more to learn than it saves. Limits on steps, time and cost stop it running away.</p></details>
+<details><summary>Did your search fixes work?</summary><p>There were two. The first, giving each search guaranteed places, fixed one known failure but tied with the old method on new questions, so we don’t claim it is better. The second, always including a named company’s main financial statements, has stronger evidence: on 19 questions written before it was built, the old search found the needed figures for 10 and the new one for all 19. Those questions lean towards statements, so a broader test comes next.</p></details></div>
 </div></section>
 
 <section class="band face" id="status"><div class="in"><h2>What is built, and what comes next</h2><ul id="st"></ul>
@@ -178,7 +187,8 @@ $('ra').oninput=$('rb').oninput=$('rk').oninput=rrf;rrf();
 $('ck').innerHTML=D.answering.code_checks.map(c=>`<li>${E(c)}</li>`).join('');
 /* tests */
 const M=D.evals.model_comparison,q=M.question_counts.harder;$('lr').textContent=D.journey.latest_result;
-const LT=D.evals.larger_test?.by_type;if(LT){$('lt').hidden=false;$('ltb').innerHTML=Object.entries(LT).map(([k,t])=>B(E(k[0].toUpperCase()+k.slice(1)),t.passed+' of '+t.asked,pc(t.passed,t.asked),1)).join('')}
+const AT=D.evals.agent_test,X=AT?.example;if(X){$('agt').hidden=false;$('agq').textContent=X.question;$('ags').innerHTML=X.steps.map(t=>`<li>${E(t)}</li>`).join('');$('aga').textContent=X.answer.replace(/\s*\[[^\]]+\]/g,'');$('agm').textContent=`$${X.cost.toFixed(4)}, ${X.seconds.toFixed(1)} seconds, ${X.model_calls} model calls`}
+$('ho').hidden=!D.evals.heldout_test;const LT=D.evals.larger_test?.by_type;if(LT){$('lt').hidden=false;$('ltb').innerHTML=Object.entries(LT).map(([k,t])=>B(E(k[0].toUpperCase()+k.slice(1)),t.passed+' of '+t.asked,pc(t.passed,t.asked),1)).join('')}
 $('sm').innerHTML=M.search_models.map(m=>m.keyword?B(nm(m.model),m.keyword.harder.top_5,pc(m.keyword.harder.top_5,q),0):B(nm(m.model),m.meaning.harder.top_5+' / '+m.combined.harder.top_5,[pc(m.meaning.harder.top_5,q),pc(m.combined.harder.top_5,q)],[1,0])).join('');
 const A=M.answer_models,ac=Math.max(...A.map(m=>m.total_cost/m.asked)),same=A.every(m=>m.passed===m.asked);
 $('amn').textContent=(same?`All ${A.length} got ${A[0].asked} of ${A[0].asked}, so this test can’t separate them on quality. `:'')+'Orange is the one in use.';

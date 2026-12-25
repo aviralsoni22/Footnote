@@ -171,6 +171,27 @@ def test_brackets_within_one_table():
     assert "minus sign" in calculate("share", [paid("(8,779)"), cash], chunks).warnings[0]
 
 
+def test_only_payments_in_a_cash_flow_statement_lose_their_brackets():
+    text = (
+        "(In millions)\n|  | 2026 |\n| --- | --- |\n| Dividends paid | (300) |\n"
+        "| Net cash used in operations | (500) |\n| Equity income, net of dividends | (80) |\n| Proceeds from sales, net of payments | (70) |"
+    )
+    flows = TABLE | {"id": "ACME-2026-14-1", "text": text, "statement": "cash flow statement"}
+    chunks = [flows, TABLE]
+
+    def share(value, source=flows):
+        return calculate("share", [figure(value, source=source), REVENUE], chunks)
+
+    assert share("(300)").value == Decimal("25.0")
+    assert share("(300)").warnings == []
+    assert "money paid out" in share("(300)").notes[0]
+    for value in ("(500)", "(70)", "(80)"):  # money really going the other way keeps its sign
+        assert share(value).value < 0
+        assert "minus sign" in share(value).warnings[0]
+    # The same row in a table that is not known to be a cash flow statement
+    assert "minus sign" in share("(300)", TABLE).warnings[0]
+
+
 def test_rounded_figures_and_double_counting_are_warned_about():
     rounded = figure("1.5", label="returns", unit="$ billion", source=PROSE)
     assert "approximate" in calculate("difference", [rounded, REVENUE], CHUNKS).warnings[0]

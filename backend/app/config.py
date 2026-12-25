@@ -30,6 +30,14 @@ class Settings(BaseSettings):
         "retrieve passages that answer it\nQuery: "
     )
 
+    # Limits for one question asked of the agent. It stops at the first one it reaches.
+    agent_max_steps: int = 8  # model calls
+    agent_max_tool_calls: int = 20
+    agent_reply_tokens: int = 4000  # for one step, including any hidden reasoning
+    agent_max_tokens: int = 80_000  # in and out, over all steps
+    agent_max_cost: float = 0.01  # US dollars
+    agent_max_seconds: float = 120
+
     # "qdrant" searches the vector database. "files" is the original in-memory search, kept to
     # compare against.
     search_backend: Literal["qdrant", "files"] = "qdrant"

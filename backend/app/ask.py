@@ -7,7 +7,7 @@ import re
 import sys
 from dataclasses import dataclass, field, replace
 
-from app.calculator import CalculationError, Result, calculate, plain, read_request
+from app.calculator import CalculationError, Result, calculate, plain, read_request, rounded
 from app.llm import LLMError, Reply, ask_model
 from app.search import SearchIndex, load_index
 from app.store import StoreError
@@ -56,11 +56,12 @@ class Answer:
 
 
 def make_message(question: str, chunks: list[dict]) -> str:
-    passages = []
-    for chunk in chunks:
-        text = chunk["text"].replace("<", "&lt;")  # a passage cannot close its own tag
-        passages.append(f'<passage id="{chunk["id"]}">\n{text}\n</passage>')
-    return "\n\n".join([*passages, f"Question: {question}"])
+    return "\n\n".join([*map(quoted, chunks), f"Question: {question}"])
+
+
+def quoted(chunk: dict) -> str:
+    text = chunk["text"].replace("<", "&lt;")  # a passage cannot close its own tag
+    return f'<passage id="{chunk["id"]}">\n{text}\n</passage>'
 
 
 def cited_ids(text: str) -> list[str]:
@@ -72,15 +73,18 @@ def numbers_in(text: str) -> set[str]:
     return {match.replace(",", "") for match in NUMBER.findall(text)}
 
 
-def check_answer(text: str, chunks: list[dict]) -> tuple[list[dict], list[str]]:
-    """Return the cited chunks, and a warning for anything the sources do not support."""
+def check_answer(text: str, chunks: list[dict], worked_out="") -> tuple[list[dict], list[str]]:
+    """Return the cited chunks, and a warning for anything the sources do not support.
+
+    `worked_out` is text from the calculator whose numbers are supported too.
+    """
     by_id = {chunk["id"]: chunk for chunk in chunks}
     ids = cited_ids(text)
     sources = [by_id[i] for i in ids if i in by_id]
     warnings = [f"cites {i}, which was not retrieved" for i in ids if i not in by_id]
     if not ids:
         warnings.append("gives no source")
-    supported = set().union(*(numbers_in(chunk["text"]) for chunk in sources))
+    supported = numbers_in(worked_out).union(*(numbers_in(chunk["text"]) for chunk in sources))
     claims = re.sub(r"\b10-K\b", "", CITATION.sub("", text))
     for match in dict.fromkeys(NUMBER.findall(claims)):
         if match.replace(",", "") not in supported:
@@ -143,8 +147,12 @@ def show(answer: Answer) -> str:
     if answer.warnings:
         lines += [f"WARNING: the answer {warning}." for warning in answer.warnings] + [""]
     for result in answer.calculations:
-        lines.append(f"Worked out by code: {result.formula}")
+        name = f" ({result.id})" if result.id else ""
+        lines.append(f"Worked out by code{name}: {result.formula}")
         for figure in result.figures:
+            if figure.result:
+                lines.append(f"  {plain(rounded(figure.value, 2))}: {figure.name}, from above")
+                continue
             row = f', row "{min(figure.rows)}"' if figure.rows else ""
             lines.append(f"  {plain(figure.value)}: {figure.name}, {page_of(figure.chunk)}{row}")
         lines += [f"  Note: {note}" for note in result.notes] + [""]
