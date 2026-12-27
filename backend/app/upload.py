@@ -72,7 +72,7 @@ def suggest_names(chunks: list[dict], ask=ask_model) -> list[str]:
     return list(dict.fromkeys(names))[:MOST_NAMES]
 
 
-def save_names(connection, office_id: int, code: str, names: list[str]) -> list[str]:
+def save_names(connection, office_id: int, code: str, names: list[str], group_id: int) -> list[str]:
     """Save each name, unless it already means another subject. Returns those left out."""
     others = connection.execute(
         "select code, subject from reports where office_id = %s and code <> %s",
@@ -85,8 +85,9 @@ def save_names(connection, office_id: int, code: str, names: list[str]) -> list[
         if name in taken:
             continue
         connection.execute(
-            "insert into names values (%s, %s, %s) on conflict do nothing",
-            [office_id, name, code],
+            "insert into names (office_id, name, code, group_id) values (%s, %s, %s, %s) "
+            "on conflict do nothing",
+            [office_id, name, code, group_id],
         )
         [owner] = connection.execute(
             "select code from names where (office_id, name) = (%s, %s)", [office_id, name]
@@ -235,8 +236,8 @@ def fill_report(
 
     A report that fails keeps its reason, and never replaces a good one.
     """
-    office_id, office, group, file_name = connection.execute(
-        "select offices.id, offices.name, groups.name, file_name from reports "
+    office_id, office, group, group_id, file_name = connection.execute(
+        "select offices.id, offices.name, groups.name, groups.id, file_name from reports "
         "join offices on offices.id = reports.office_id "
         "join report_groups on report_id = reports.id join groups on groups.id = group_id "
         "where reports.id = %s",
@@ -260,7 +261,7 @@ def fill_report(
     with connection.transaction():
         load_report(connection, settings, chunks, vectors, owners, group, office, report_id)
         connection.execute("delete from uploads where report_id = %s", [report_id])
-        if left_out := save_names(connection, office_id, chunks[0]["code"], names):
+        if left_out := save_names(connection, office_id, chunks[0]["code"], names, group_id):
             connection.execute(
                 "update reports set note = %s where id = %s",
                 [f"Already used for another subject: {', '.join(left_out)}.", report_id],

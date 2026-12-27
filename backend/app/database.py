@@ -4,7 +4,8 @@ Start it from the project folder:  docker compose up -d
 Fill it from the backend folder:   uv run python -m app.load
 
 A question is answered in this order: open a Library for the person, choose reports from it, then
-search. Only chosen reports can be searched, and Postgres itself hides the rest (see migrations/001_start.sql).
+search. Only chosen reports can be searched. Postgres is the one place that enforces who may read what: every
+passage carries a group, and a query only gets passages of the person's own groups (see migrations/).
 """
 
 import atexit
@@ -140,7 +141,7 @@ def vector_text(vector: np.ndarray) -> str:
 
 
 class Library:
-    """The reports one person may see."""
+    """The reports one person may see, and the pages of them that they may read."""
 
     def __init__(self, pool: ConnectionPool, username: str, settings: Settings):
         self.pool = pool
@@ -257,6 +258,14 @@ class ChosenReports(Passages):
 
     def loaded(self) -> set[tuple[str, str, int]]:
         return {(r["code"], r["subject"], r["year"]) for r in self.reports}
+
+    def some_are_private(self) -> bool:
+        """Whether these reports have pages this person may not read. Never which or how many."""
+        with self.library.connection() as connection:
+            row = connection.execute(
+                "select some_are_private(%s) as answer", [self.ids()]
+            ).fetchone()
+        return row["answer"]
 
     def about(self) -> list[dict]:
         return self.reports

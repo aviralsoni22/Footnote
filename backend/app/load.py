@@ -64,6 +64,15 @@ def start_report(connection: psycopg.Connection, office_id: int, file_name: str)
     ).fetchone()[0]
 
 
+def group_called(connection: psycopg.Connection, office_id: int, name: str) -> int:
+    row = connection.execute(
+        "select id from groups where (office_id, name) = (%s, %s)", [office_id, name]
+    ).fetchone()
+    if not row:
+        raise StoreError(f"There is no group called {name}.")
+    return row[0]
+
+
 def load_report(
     connection: psycopg.Connection,
     settings: Settings,
@@ -86,6 +95,7 @@ def load_report(
         [office_id] = connection.execute(
             "select id from offices where name = %s", [office]
         ).fetchone()
+        group_id = group_called(connection, office_id, group)
         connection.execute(
             "delete from reports where (office_id, code, period, report_type) = (%s, %s, %s, %s)",
             [office_id, about["code"], about["period"], about["report_type"]],
@@ -106,13 +116,10 @@ def load_report(
                 report_id,
             ],
         )
-        shared = connection.execute(
-            "insert into report_groups select %s, id from groups where (office_id, name) = (%s, %s) "
-            "on conflict (report_id, group_id) do update set group_id = excluded.group_id",
-            [report_id, office_id, group],
+        connection.execute(
+            "insert into report_groups values (%s, %s) on conflict do nothing",
+            [report_id, group_id],
         )
-        if shared.rowcount != 1:
-            raise StoreError(f"There is no group called {group}.")
 
         for example in DEMO["examples"]:
             if (example["code"], example["period"]) == (about["code"], about["period"]):
@@ -125,7 +132,8 @@ def load_report(
         passage_ids = [
             connection.execute(
                 "insert into passages (report_id, label, kind, section, statement, page_index, "
-                "printed_page, word_count, text) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "printed_page, word_count, text, group_id) "
+                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "returning id",
                 [
                     report_id,
@@ -137,23 +145,25 @@ def load_report(
                     chunk["printed_page"],
                     count.total(),
                     chunk["text"],
+                    group_id,
                 ],
             ).fetchone()[0]
             for chunk, count in zip(chunks, counts, strict=True)
         ]
         cursor = connection.cursor()
-        with cursor.copy("copy words (report_id, word, passage_id, times) from stdin") as copy:
+        with cursor.copy(
+            "copy words (report_id, word, passage_id, times, group_id) from stdin"
+        ) as copy:
             for passage_id, count in zip(passage_ids, counts, strict=True):
                 for word, times in count.items():
-                    copy.write_row((report_id, word, passage_id, times))
+                    copy.write_row((report_id, word, passage_id, times, group_id))
         pieces = Counter()
         with cursor.copy(
-            "copy vectors (passage_id, piece, report_id, embedding) from stdin"
+            "copy vectors (passage_id, piece, report_id, group_id, embedding) from stdin"
         ) as copy:
             for vector, number in zip(shorten(vectors), owners, strict=True):
-                copy.write_row(
-                    (passage_ids[number], pieces[number], report_id, vector_text(vector))
-                )
+                own = (passage_ids[number], pieces[number], report_id, group_id)
+                copy.write_row((*own, vector_text(vector)))
                 pieces[number] += 1
     return report_id
 

@@ -150,8 +150,8 @@ def test_a_hidden_report_cannot_be_found_or_chosen(pool, owner):
     assert chosen.codes_named_in("Salary review of Acme") == {"ACME"}
 
 
-def test_postgres_hides_reports_even_if_our_code_forgets_to(pool):
-    """Plain queries with no filter at all, in every table that holds report text."""
+def test_postgres_enforces_access_on_its_own(pool):
+    """Plain queries that ask for everything, in every table that holds report text."""
     tables = ("reports", "passages", "vectors", "words")
     library = Library(pool, "employee", SETTINGS)
     allowed = {report["id"] for report in library.reports()}

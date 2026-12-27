@@ -216,7 +216,10 @@ def test_the_made_up_samples_load_and_stay_with_their_group(owner, pool):  # noq
 
 def test_names_of_hidden_subjects_stay_hidden(owner, pool):  # noqa: F811
     [office] = owner.execute("select office_id from reports where code = 'PAY'").fetchone()
-    owner.execute("insert into names values (%s, 'pay review', 'PAY')", [office])
+    owner.execute(
+        "insert into names select %s, 'pay review', 'PAY', id from groups where name = 'Leadership'",
+        [office],
+    )
     for name, count in (("employee", 0), ("admin", 1)):
         with Library(pool, name, SETTINGS).connection() as connection:
             rows = connection.execute("select name from names").fetchall()

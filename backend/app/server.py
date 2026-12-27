@@ -354,6 +354,7 @@ def answer(
 ) -> dict:
     settings, cost = chosen.library.settings, None
     try:
+        partly_private = chosen.some_are_private()  # asked first, so that no paid answer is lost
         if several_steps:
 
             def think(instructions: str, message: str):
@@ -371,7 +372,7 @@ def answer(
         cost = found.reply.cost
         if found.warnings == [NO_ANSWER]:
             raise QuestionError(found.reply.text)  # it says to ask again
-        return as_json(found)
+        return as_json(found) | {"partly_private": partly_private}
     except NoProvider:
         cost = 0  # nothing ran, so trying again must not use up their share
         raise
