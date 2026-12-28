@@ -18,6 +18,7 @@ from app.config import Settings, get_settings
 from app.database import StoreError, clear_errors, shorten, vector_text
 from app.migrate import migrate
 from app.numbers import decimal_mark
+from app.private import label_names
 from app.search import read_index, words
 
 DEMO = json.loads(Path(__file__).with_name("demo.json").read_text(encoding="utf-8"))
@@ -165,6 +166,7 @@ def load_report(
                 own = (passage_ids[number], pieces[number], report_id, group_id)
                 copy.write_row((*own, vector_text(vector)))
                 pieces[number] += 1
+        label_names(connection, office_id, about["code"])
     return report_id
 
 

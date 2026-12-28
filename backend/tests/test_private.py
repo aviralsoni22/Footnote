@@ -4,9 +4,11 @@ import json
 
 import pytest
 
-from app import server
-from app.database import Library
+from app import server, upload
+from app.chunks import INHERITED
+from app.database import Library, StoreError
 from app.llm import Reply
+from app.private import mark_pages
 from app.tools import Tools
 from tests.test_database import (  # noqa: F401, some are fixtures
     BUDGET,
@@ -38,19 +40,15 @@ def person(owner, username):  # noqa: F811
     return owner.execute("select id from users where username = %s", [username]).fetchone()[0]
 
 
-def mark(owner, report_id, first, last, group):  # noqa: F811
-    owner.execute(
-        "update passages set group_id = (select id from groups where name = %s) "
-        "where report_id = %s and page_index between %s and %s",
-        [group, report_id, first, last],
-    )
+def mark(owner, username, report_id, first, last, group):  # noqa: F811
+    mark_pages(owner, person(owner, username), report_id, first, last, group)
 
 
 @pytest.fixture
 def budget(owner):  # noqa: F811
     """Three pages for Finance, the second only for Leadership."""
     report_id = load(owner, FILE, group="Finance")
-    mark(owner, report_id, 2, 2, "Leadership")
+    mark(owner, "admin", report_id, 2, 2, "Leadership")
     return report_id
 
 
@@ -113,6 +111,14 @@ def test_with_no_filter_nobody_gets_a_passage_of_another_group(pool, owner, budg
     assert pages_read(pool, "admin", budget) == (1, 2, 3)
 
 
+def test_a_mark_never_opens_a_page_to_people_outside_the_report(pool, owner, budget):  # noqa: F811
+    with pytest.raises(StoreError, match="nobody is kept out"):
+        mark(owner, "admin", budget, 1, 3, "Everyone")
+    assert pages_read(pool, "employee", budget) == ()
+    mark(owner, "admin", budget, 1, 3, "Finance")
+    assert pages_read(pool, "manager", budget) == (1, 2, 3)
+
+
 def test_the_label_cannot_be_left_out_or_differ_from_its_copies(owner, budget):  # noqa: F811
     for table in TABLES:
         kinds = owner.execute(
@@ -169,7 +175,7 @@ def test_statements_and_the_agent_tools_skip_a_private_page(pool, owner):  # noq
     )
     wanted = {"subject": "Department budget", "which": "balance sheet"}
     assert "4321" in Tools(choose(pool, "manager", "BUDG")).run("statement", wanted)
-    mark(owner, report_id, 2, 2, "Leadership")
+    mark(owner, "admin", report_id, 2, 2, "Leadership")
     assert "4321" not in Tools(choose(pool, "manager", "BUDG")).run("statement", wanted)
     assert "4321" in Tools(choose(pool, "admin", "BUDG")).run("statement", wanted)
 
@@ -187,3 +193,29 @@ def test_the_cited_page_hides_what_is_private(client, owner, budget):  # noqa: F
     assert [passage["id"] for passage in shown] == [OPEN["id"]]
     log_in(client, "admin")
     assert len(client.get(f"{path}/1").json()["passages"]) == 2
+
+
+def test_a_table_that_repeats_private_headings_is_not_left_open(owner, pool):  # noqa: F811
+    goes_on = page(3, f"{INHERITED}\n| Secret heading |", statement="balance sheet")
+    report_id = load(owner, [OPEN, HIDDEN, goes_on], group="Finance")
+    with pytest.raises(StoreError, match="sheet 3 goes on"):
+        mark(owner, "admin", report_id, 2, 2, "Leadership")
+    assert pages_read(pool, "manager", report_id) == (1, 2, 3)
+    mark(owner, "admin", report_id, 2, 3, "Leadership")
+    assert pages_read(pool, "manager", report_id) == (1,)
+
+
+def test_other_names_printed_only_on_a_private_page_are_hidden(owner, pool, budget):  # noqa: F811
+    upload.save_names(
+        owner,
+        owner.execute("select office_id from reports limit 1").fetchone()[0],
+        "BUDG",
+        ["layoffs", "travel"],
+        1,
+    )
+    seen = {}
+    for username in ("employee", "manager", "admin"):
+        with Library(pool, username, SETTINGS).connection() as connection:
+            rows = connection.execute("select name from names").fetchall()
+        seen[username] = {row["name"] for row in rows}
+    assert seen == {"employee": set(), "manager": {"travel"}, "admin": {"layoffs", "travel"}}

@@ -22,6 +22,7 @@ from app.database import NotAllowed, StoreError, clear_errors
 from app.embeddings import embed
 from app.llm import LLMError, ask_model
 from app.load import load_report, start_report
+from app.private import label_names
 from app.reports import find_problems, read_report
 from app.rules import NAME_ENDING, rules_for
 from app.search import IGNORED, plain_words, split_pieces
@@ -94,6 +95,7 @@ def save_names(connection, office_id: int, code: str, names: list[str], group_id
         ).fetchone()
         if owner != code:
             left_out.append(name)
+    label_names(connection, office_id, code)
     return left_out
 
 
