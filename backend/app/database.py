@@ -18,6 +18,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool, PoolTimeout
 
+from app import saved
 from app.config import Settings, get_settings
 from app.embeddings import embed
 from app.rules import STATEMENTS
@@ -273,7 +274,11 @@ class ChosenReports(Passages):
         self.max_subjects = library.settings.max_subjects
         # A question may be searched once for each subject it names, but is paid for once.
         self.embed_question = lru_cache(maxsize=16)(
-            lambda question: embed([question], question=True, settings=library.settings).vectors[0]
+            lambda question: saved.vector_of(
+                question,
+                library,
+                lambda: embed([question], question=True, settings=library.settings).vectors[0],
+            )
         )
 
     def loaded(self) -> set[tuple[str, str, int]]:

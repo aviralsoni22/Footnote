@@ -10,6 +10,7 @@ import logging
 from collections.abc import Callable
 from pathlib import Path
 
+import numpy as np
 from psycopg.types.json import Jsonb
 
 log = logging.getLogger("footnote")
@@ -110,6 +111,37 @@ def drop(library, key: str | None) -> None:
 
     if key:
         if_possible(delete)
+
+
+def vector_of(question: str, library, embed: Callable[[], np.ndarray]) -> np.ndarray:
+    """The question as numbers: the saved ones, or else new ones from `embed`, which are saved."""
+    settings = library.settings
+    if settings.saved_answer_hours <= 0:
+        return embed()
+    key = hash_of(settings.embedding_model, settings.embedding_question_prefix, question)
+
+    def look() -> bytes | None:
+        with library.connection() as connection:
+            row = connection.execute(
+                "select vector from question_vectors "
+                "where key = %s and saved_at > now() - make_interval(secs => %s)",
+                [key, settings.saved_answer_hours * 3600],
+            ).fetchone()
+        return row and row["vector"]
+
+    def write() -> None:
+        forget_old(library.pool, settings)
+        with library.connection() as connection:
+            connection.execute(
+                "insert into question_vectors (key, vector) values (%s, %s) on conflict do nothing",
+                [key, vector.astype(np.float32).tobytes()],
+            )
+
+    if known := if_possible(look):
+        return np.frombuffer(known, np.float32)
+    vector = embed()
+    if_possible(write)
+    return vector
 
 
 def forget_old(pool, settings) -> None:

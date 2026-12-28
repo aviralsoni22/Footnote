@@ -2,16 +2,24 @@
 
 import json
 
+import numpy as np
 import pytest
 
+from app import database as app_database
 from app import saved, server
 from app.database import Library
 from app.private import mark_pages
 from app.upload import remove_report
-from tests.test_database import SETTINGS, database, owner, pool  # noqa: F401, they are fixtures
+from tests.test_database import (  # noqa: F401, some are fixtures
+    SETTINGS,
+    VECTORS,
+    database,
+    owner,
+    pool,
+)
 from tests.test_database import add as load
 from tests.test_private import FILE, SECRET, mark, person
-from tests.test_server import ask, client, log_in, model, report_ids, spent  # noqa: F401
+from tests.test_server import Vectors, ask, client, log_in, model, report_ids, spent  # noqa: F401
 
 QUESTION = "What is planned?"
 OPEN_ANSWER = "Revenue target is 555 million [BUDG-2026-1-1]."
@@ -259,3 +267,49 @@ def test_the_question_is_not_stored(client, owner, budget):  # noqa: F811
     answer(client, "manager", budget)
     [row] = owner.execute("select to_jsonb(saved_answers) from saved_answers").fetchone()
     assert QUESTION not in json.dumps(row)
+
+
+# ---------- The question as numbers ----------
+
+
+@pytest.fixture
+def embedded(client, monkeypatch):  # noqa: F811
+    """The questions that were sent to the embedding model."""
+    sent = []
+
+    def embed(texts, **options):
+        sent.extend(texts)
+        return Vectors(np.array([VECTORS[0] / 3 + 0.1], dtype=np.float32))
+
+    monkeypatch.setattr(app_database, "embed", embed)
+    return sent
+
+
+def test_a_question_is_embedded_once_for_everyone(client, owner, budget, calls, embedded):  # noqa: F811
+    acme = report_ids(owner)["ACME"]
+    log_in(client, "manager")
+    ask(client, [budget], QUESTION)
+    ask(client, [acme], QUESTION)
+    answer(client, "employee", acme)
+    assert len(calls) == 3 and embedded == [QUESTION]
+    owner.execute("update question_vectors set saved_at = now() - interval '25 hours'")
+    ask(client, [acme], QUESTION, ask_again=True)
+    assert embedded == [QUESTION] * 2
+
+
+def test_the_saved_numbers_are_exactly_the_same(pool, owner, embedded):  # noqa: F811
+    library = Library(pool, "employee", SETTINGS)
+    first, second = (library.choose_all().embed_question(QUESTION) for _ in range(2))
+    assert np.array_equal(first, second) and embedded == [QUESTION]
+
+
+def test_another_embedding_model_or_no_saving_embeds_again(pool, owner):  # noqa: F811
+    def vector(number, **changes):
+        settings = SETTINGS.model_copy(update=changes)
+        library = Library(pool, "employee", settings)
+        return saved.vector_of(QUESTION, library, lambda: np.full(3, number, np.float32))[0]
+
+    assert [vector(1), vector(2), vector(3, embedding_model="other")] == [1, 1, 3]
+    assert vector(4, saved_answer_hours=0) == 4
+    owner.execute("drop table question_vectors cascade")
+    assert vector(5) == 5  # a broken cache never breaks a question
