@@ -122,14 +122,49 @@ Only Caddy can be reached from outside.
    docker compose run --rm -v ../data:/srv/data:ro server python -m app.load
    ```
 
-4. Open http://localhost:8080 and follow step 5 above.
+4. Make the first backup of it: `docker compose exec backup sh /backup.sh now`
+5. Open http://localhost:8080 and follow step 5 above.
 
 - **More servers:** change `SERVERS` in `deploy/.env` and run step 2 again.
 - **A new version:** run `sh deploy/update.sh` (on Windows, in Git Bash). It starts new servers before it stops the old ones.
 - **If a server fails:** answers it was writing are lost, and the page asks the person to try again. The other server
   carries on, and reads a waiting upload from the beginning.
 - **What it does not protect from:** if this computer or its database stops, FootNote stops. Two servers help when one
-  of them fails or is updated. Back up the database, and keep the copy on another computer.
+  of them fails or is updated. For the rest, see Backups.
+
+### Backups
+
+The `backup` service copies the whole database once a day to `deploy/backups` and keeps the newest 14 copies. After
+each good backup it deletes older ones for good. Copies you make yourself with `now` count too, so move one that you
+want to keep to another folder. `BACKUP_HOURS`, `BACKUPS_KEPT` and `BACKUP_FOLDER` in `deploy/.env` change this.
+
+- **Copy them to another computer too.** If this one is lost, its backups are lost with it. Choose a `BACKUP_FOLDER`
+  that is copied elsewhere each day, or copy the folder yourself.
+- **They hold the text of every report, private pages included, and are not encrypted.** Anyone who can open the folder
+  can read them. On Linux that is the administrator. On Windows it is everyone who may open the folder, so check that.
+- **Look for failures:** `docker compose ps` shows `unhealthy` when the newest backup is an hour late, and
+  `docker compose logs backup` says `BACKUP FAILED`. Nobody gets a message by itself yet.
+
+To put one back, run these in the `deploy` folder. The first lists the backups. The second shows what is in the one you
+chose, and changes nothing until you type `yes`:
+
+```powershell
+docker compose exec backup sh /backup.sh restore
+docker compose exec backup sh /backup.sh restore footnote-20261227-093000.dump
+```
+
+- **Everything since the backup is undone.** Mark again the pages that were made private since, and remove again the
+  reports that were removed. Until then, people can read them.
+- The database from before is kept as `footnote_before_` and the time. It holds private text too, so delete it when you
+  are sure: `docker compose exec database dropdb -U footnote_owner NAME`. A restore that failed can leave a
+  `footnote_new_` in the same way. `docker compose exec database psql -U footnote_owner -l footnote` lists them all.
+- If the backup is from an older version of FootNote, run `docker compose run --rm migrate` afterwards.
+- **On a new computer:** start the setup there, copy the `.dump` file and the `.txt` file next to it into the backup
+  folder, and restore as above.
+
+**With a database host:** hosts usually make backups themselves. Check first how often, how long they are kept, and
+whether your plan includes them. Restore into a new database, compare the reports and pages, then change
+`DATABASE_URL` and `DATABASE_OWNER_URL` and start the server again. Try it once before you need it.
 
 ## If you allow uploads
 

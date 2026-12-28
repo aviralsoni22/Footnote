@@ -115,6 +115,7 @@ def connect(settings: Settings) -> ConnectionPool:
         min_size=0,
         max_size=settings.database_connections,
         timeout=5,
+        check=ConnectionPool.check_connection,  # the database may have been restarted or restored
         kwargs={"row_factory": dict_row, "connect_timeout": 5, "prepare_threshold": None},
         open=True,
     )

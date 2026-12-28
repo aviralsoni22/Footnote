@@ -81,6 +81,17 @@ def test_a_server_without_its_database_is_alive_but_not_ready(client, monkeypatc
     assert client.get("/health").status_code == 503
 
 
+def test_a_restarted_database_costs_nobody_an_error(client, owner):  # noqa: F811
+    log_in(client, "employee")
+    assert client.get("/reports").status_code == 200
+    closed = owner.execute(
+        "select count(pg_terminate_backend(pid, 5000)) from pg_stat_activity "
+        "where datname = current_database() and usename = 'footnote_app'"
+    ).fetchone()
+    assert closed[0] > 0
+    assert client.get("/reports").status_code == 200
+
+
 def test_a_stop_waits_for_a_running_answer(owner, monkeypatch):  # noqa: F811
     monkeypatch.setattr(server, "get_settings", lambda: SETTINGS)
     monkeypatch.setattr(app_database, "embed", lambda *given, **options: Vectors(VECTORS[:1]))
@@ -414,6 +425,7 @@ def test_clearing_cookies_does_not_start_the_daily_share_again(client, owner):  
 
 
 def test_logins_and_questions_are_limited_by_the_minute(client, owner):  # noqa: F811
+    time.sleep(max(0, time.time() % 60 - 50))  # not across the end of a minute
     public(client, logins_per_minute=2, questions_per_minute=2, daily_limit_per_person=1)
     acme = report_ids(owner)["ACME"]
     from_page(client, "1.1.1.1")

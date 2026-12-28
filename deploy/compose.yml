@@ -68,7 +68,7 @@ services:
     restart: unless-stopped
     logging: *logs
 
-  # Reports, people, limits and saved answers. The only part with something to lose, so back it up.
+  # Reports, people, limits and saved answers. The only part with something to lose.
   # Each server uses up to DATABASE_CONNECTIONS (10) at once, and a few more for uploads. Postgres
   # allows 100 in all.
   database:
@@ -86,6 +86,31 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+    restart: unless-stopped
+    logging: *logs
+
+  # Copies the database to a folder on this computer. "docker compose ps" says "unhealthy" when the newest
+  # copy is an hour late, and the log says "BACKUP FAILED".
+  backup:
+    image: ${DATABASE_IMAGE:-pgvector/pgvector:1.0.0-pg18}
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: database
+      PGUSER: footnote_owner
+      PGDATABASE: footnote
+      PGPASSWORD: ${OWNER_PASSWORD}
+      BACKUP_HOURS: ${BACKUP_HOURS:-24}
+      BACKUPS_KEPT: ${BACKUPS_KEPT:-14}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_FOLDER:-./backups}:/backups
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name 'footnote-*.dump' -mmin -$$((BACKUP_HOURS * 60 + 60)) | grep -q ."]
+      interval: 10s
+      retries: 12
+    init: true
     restart: unless-stopped
     logging: *logs
 
