@@ -1,0 +1,52 @@
+# The load balancer. SITE is the address people open. With a real one, such as footnote.example.com,
+# Caddy gets the https certificate by itself.
+{
+	log {
+		# Caddy writes down a request that was cut off. The secret must not be in it.
+		format filter {
+			wrap json
+			fields {
+				request>headers>X-Page-Secret delete
+			}
+		}
+	}
+}
+
+{$SITE:http://localhost} {
+	header X-Content-Type-Options nosniff
+	header Referrer-Policy same-origin
+
+	# Questions, uploads and everything else the page asks for.
+	handle_path /api/* {
+		request_body {
+			max_size {$UPLOAD_MEGABYTES:50}MiB
+		}
+		reverse_proxy {
+			# Docker knows the address of each running copy. Ask again often, as copies come and go.
+			dynamic a server 8000 {
+				refresh 2s
+			}
+			lb_policy round_robin
+
+			# If a copy does not pick up, try the next one. Nothing was sent yet, so nothing is asked twice.
+			# A new connection each time makes sure of that.
+			lb_try_duration 15s
+			transport http {
+				dial_timeout 1s
+				keepalive off
+			}
+
+			flush_interval -1 # pass on each step of an answer at once
+
+			# The server believes only this. Whatever a visitor sends in these headers is replaced.
+			header_up X-Page-Secret {$PAGE_SECRET}
+			header_up X-Visitor-Address {client_ip}
+		}
+	}
+
+	handle {
+		reverse_proxy page:3000 {
+			lb_try_duration 15s
+		}
+	}
+}

@@ -6,13 +6,17 @@ work even when the two have different addresses.
 
 **This is for a public demo with public reports.** There are no passwords, so do not load private files yet.
 
-**Not tried yet (25 Dec 2026):** the `Dockerfile` has never been built, and `vector` 0.8.7 is not tested.
+**Tried on one computer (27 Dec 2026), with stand-in models:** both packages, the load balancer, and stopping a server
+while it answers. **Not tried yet:** a real host, a real address with https, and an answer from a real model.
+
+There are two ways. **With hosts** that run the parts for you, follow steps 1 to 5. **On one computer of your own**, do
+step 1 and then go to [One computer of your own](#one-computer-of-your-own).
 
 ## What each host needs
 
 | Part | It must have |
 |---|---|
-| Database | Postgres with the `vector` add-on. We tested Postgres 18 with `vector` 1.0.0 |
+| Database | Postgres with the `vector` add-on. We tested Postgres 18 with `vector` 1.0.0 and 0.8.7 |
 | Server | Runs a Dockerfile, uses https, and allows a request to last two minutes |
 | Page | Runs Next.js 16 on Node.js 22, uses https, and adds the visitor's address to `X-Forwarded-For` |
 
@@ -72,11 +76,19 @@ Give the host the `backend` folder, which holds the `Dockerfile`, and these sett
 | `PAGE_SECRET` | The second secret. The server then answers only your page |
 | `SESSION_HTTPS_ONLY` | `true` |
 | `ALLOW_CHANGES` | `false`, so visitors cannot add or remove reports |
+| `SERVERS` | How many copies may run at once. All of them need the same two secrets |
+| `STOP_SECONDS` | How long to let running answers finish before a stop. The default is 120. Some hosts allow only 10 seconds: then choose 4, because it is used twice |
 | `DAILY_SPENDING_LIMIT` | US dollars a day for everyone together. The default is 0.25 |
 | `DAILY_LIMIT_PER_PERSON` | US dollars a day for each address. The default is 0.05 |
 
 Leave `DATABASE_OWNER_URL` out while `ALLOW_CHANGES` is `false`. Then the server cannot change a report, even
 if someone breaks in. The server will not start if a secret is missing, short, or used twice.
+
+The host can check two addresses. `/alive` says that the program runs: if it fails, start it again. `/health` says that
+it can also reach the database: if it fails, send no questions there.
+
+Each server uses up to `DATABASE_CONNECTIONS` (10) connections, and a few more for uploads. Keep the total below what
+the database allows.
 
 Open `/health` on the server's address. It should say `ok`. Everything else should say "Please use the web page."
 
@@ -96,6 +108,28 @@ Give the host the `frontend` folder and two settings. Set them **before** it bui
 3. Look for "Upload a report". It should not be there.
 4. Log in 11 times within one minute. The last try should be refused.
 5. Look at the cost on OpenRouter.
+
+## One computer of your own
+
+The `deploy` folder starts everything with Docker: Caddy as the load balancer, two servers, the page and Postgres.
+Only Caddy can be reached from outside.
+
+1. Copy `deploy/.env.example` to `deploy/.env` and fill it in.
+2. In the `deploy` folder, run `docker compose up -d --build --wait`.
+3. Fill the database from the index you already built. This is free:
+
+   ```powershell
+   docker compose run --rm -v ../data:/srv/data:ro server python -m app.load
+   ```
+
+4. Open http://localhost:8080 and follow step 5 above.
+
+- **More servers:** change `SERVERS` in `deploy/.env` and run step 2 again.
+- **A new version:** run `sh deploy/update.sh` (on Windows, in Git Bash). It starts new servers before it stops the old ones.
+- **If a server fails:** answers it was writing are lost, and the page asks the person to try again. The other server
+  carries on, and reads a waiting upload from the beginning.
+- **What it does not protect from:** if this computer or its database stops, FootNote stops. Two servers help when one
+  of them fails or is updated. Back up the database, and keep the copy on another computer.
 
 ## If you allow uploads
 

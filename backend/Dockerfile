@@ -1,4 +1,3 @@
-# Not built or tried yet (25 Dec 2026).
 # The server. From the main folder:  docker build -t footnote backend
 # .dockerignore lets in only the app itself: no .env, data or tests.
 FROM python:3.13-slim AS build

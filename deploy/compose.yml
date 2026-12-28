@@ -1,0 +1,94 @@
+# FootNote on one computer of your own: a load balancer, several copies of the server, the web page and
+# the database. Only the load balancer can be reached from outside.
+#
+#   1. Copy .env.example to .env in this folder, and fill it in.
+#   2. docker compose up -d --build --wait
+#   3. Put reports in, once. See docs/deploy.md.
+name: footnote-office
+
+services:
+  # The front door. It handles https, and gives questions to the servers in turn.
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    environment:
+      SITE: ${SITE:-http://localhost}
+      PAGE_SECRET: ${PAGE_SECRET:?fill in deploy/.env}
+      UPLOAD_MEGABYTES: ${UPLOAD_MEGABYTES:-50}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      server: { condition: service_healthy }
+      page: { condition: service_started }
+    restart: unless-stopped
+    logging: &logs { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+  # Answers questions and reads uploads. All copies are the same, and keep everything that matters in
+  # the database, so any of them can answer any request.
+  server:
+    build: ../backend
+    image: footnote-server
+    deploy:
+      replicas: ${SERVERS:-2}
+    env_file: .env
+    environment: &server
+      SERVERS: ${SERVERS:-2}
+      SESSION_HTTPS_ONLY: "true" # Chrome, Edge and Firefox allow this on http://localhost too
+      DATABASE_URL: postgresql://footnote_app:${APP_PASSWORD:?fill in deploy/.env}@database/footnote
+      DATABASE_OWNER_URL: postgresql://footnote_owner:${OWNER_PASSWORD:?fill in deploy/.env}@database/footnote
+    depends_on:
+      database: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck: # /health is "ready": it can reach the database
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+    stop_grace_period: 250s # twice STOP_SECONDS and a little more
+    restart: unless-stopped
+    logging: *logs
+
+  # Brings the database up to date, then stops. The servers wait for it.
+  migrate:
+    image: footnote-server # the server above builds it
+    pull_policy: never
+    command: python -m app.migrate
+    env_file: .env
+    environment: *server
+    depends_on:
+      database: { condition: service_healthy }
+    restart: "no"
+
+  page:
+    build: ../frontend
+    image: footnote-page
+    restart: unless-stopped
+    logging: *logs
+
+  # Reports, people, limits and saved answers. The only part with something to lose, so back it up.
+  # Each server uses up to DATABASE_CONNECTIONS (10) at once, and a few more for uploads. Postgres
+  # allows 100 in all.
+  database:
+    image: ${DATABASE_IMAGE:-pgvector/pgvector:1.0.0-pg18}
+    environment:
+      POSTGRES_USER: footnote_owner
+      POSTGRES_DB: footnote
+      POSTGRES_PASSWORD: ${OWNER_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./database.sh:/docker-entrypoint-initdb.d/database.sh:ro
+    healthcheck: # by address, because the first start runs once without one
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "footnote_owner", "-d", "footnote"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+    logging: *logs
+
+volumes:
+  postgres:
+  certificates:

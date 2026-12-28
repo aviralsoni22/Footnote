@@ -143,6 +143,7 @@ backend/tests/        tests with stand-in models
 frontend/             the web page
 evals/                test questions and saved results
 samples/              two made-up reports for the demo
+deploy/               a load balancer, two servers, the page and the database, for one computer
 docs/                 the explainer page, and how to go online
 ```
 
