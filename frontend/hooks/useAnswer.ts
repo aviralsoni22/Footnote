@@ -18,7 +18,7 @@ export function useAnswer() {
   const [asked, setAsked] = useState<Asked | null>(null);
   const isWorking = asked !== null && !asked.answer && !asked.error;
 
-  const ask = async (question: string, reportIds: number[], severalSteps: boolean) => {
+  const ask = async (question: string, reportIds: number[], severalSteps: boolean, askAgain: boolean) => {
     const startedMs = performance.now();
     const update = (changes: Partial<Asked>) => {
       const seconds = (performance.now() - startedMs) / 1000;
@@ -31,7 +31,7 @@ export function useAnswer() {
 
     try {
       const steps: string[] = [];
-      for await (const event of askServer(question, reportIds, severalSteps)) {
+      for await (const event of askServer(question, reportIds, severalSteps, askAgain)) {
         if ('step' in event) {
           steps.push(event.step);
           update({ steps: [...steps] });

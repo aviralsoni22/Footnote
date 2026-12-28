@@ -23,10 +23,10 @@ export function Workspace({ me, draft, onDraft, onLeave }: WorkspaceProps) {
   const [severalSteps, setSeveralSteps] = useState(false);
   const [openSource, setOpenSource] = useState<Source | null>(null);
 
-  const start = (question: string, withSteps: boolean) => {
+  const start = (question: string, withSteps: boolean, askAgain = false) => {
     if (isWorking || !question.trim() || !library.tickedIds.length) return;
     setOpenSource(null);
-    ask(question.trim(), library.tickedIds, withSteps);
+    ask(question.trim(), library.tickedIds, withSteps, askAgain);
   };
 
   const pickExample = (example: Example) => {
@@ -113,6 +113,7 @@ export function Workspace({ me, draft, onDraft, onLeave }: WorkspaceProps) {
                 otherExample={otherExample}
                 onOpen={setOpenSource}
                 onPick={pickExample}
+                onAskAgain={hasChanged ? undefined : () => start(asked.question, asked.severalSteps, true)}
               />
             )}
           </div>

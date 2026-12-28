@@ -1,6 +1,6 @@
 import { Steps } from '@/components/Steps';
 import type { Asked } from '@/hooks/useAnswer';
-import { isSamePage, niceName, onePerPage, pageName, splitCitations, splitFigures, splitLead } from '@/lib/text';
+import { ageOf, isSamePage, niceName, onePerPage, pageName, splitCitations, splitFigures, splitLead } from '@/lib/text';
 import type { Answer, Example, Source } from '@/types';
 
 interface AnswerCardProps {
@@ -10,9 +10,10 @@ interface AnswerCardProps {
   otherExample: Example | undefined;
   onOpen: (source: Source) => void;
   onPick: (example: Example) => void;
+  onAskAgain?: () => void; // for a saved answer
 }
 
-export function AnswerCard({ asked, answer, openSource, otherExample, onOpen, onPick }: AnswerCardProps) {
+export function AnswerCard({ asked, answer, openSource, otherExample, onOpen, onPick, onAskAgain }: AnswerCardProps) {
   const [lead, rest] = answer.refused ? ['', answer.text] : splitLead(answer.text);
   const sums = answer.worked_out.map((result) => result.formula);
   // The sums are listed on their own, so the longer sentences about them are left out here.
@@ -54,10 +55,19 @@ export function AnswerCard({ asked, answer, openSource, otherExample, onOpen, on
         </div>
       )}
 
-      <div>
-        <h3>How it got there</h3>
-        <Steps steps={steps} sums={sums} />
-      </div>
+      {steps.length + sums.length > 0 && (
+        <div>
+          <h3>How it got there</h3>
+          <Steps steps={steps} sums={sums} />
+        </div>
+      )}
+
+      {answer.saved_seconds_ago !== undefined && (
+        <p className="saved">
+          Saved answer from {ageOf(answer.saved_seconds_ago)}.
+          {onAskAgain && <button className="plain" onClick={onAskAgain}>Ask again</button>}
+        </p>
+      )}
 
       <p className="small">
         {asked.seconds.toFixed(1)} seconds, {answer.cost === null ? 'cost unknown' : `$${answer.cost.toFixed(4)}`}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { coverOf } from './cover.ts';
-import { niceName, privateRanges, splitCitations, splitFigures, splitLead, splitPage } from './text.ts';
+import { ageOf, niceName, privateRanges, splitCitations, splitFigures, splitLead, splitPage } from './text.ts';
 
 const source = (id: string, page_index: number) => ({
   id, page_index, report_id: 1, subject: 'Acme', period: '2026', report_type: '10-K',
@@ -28,6 +28,12 @@ test('citations become pages, one for each page', () => {
 test('reports of any kind can be cited', () => {
   const cited = { ...answer('Up [KAWA.SÖHNE-2026Q2-4-1].'), sources: [source('KAWA.SÖHNE-2026Q2-4-1', 4)] };
   assert.equal(splitCitations(cited).length, 3);
+});
+
+test('the age of a saved answer is in words', () => {
+  assert.deepEqual([5, 60, 750, 3599, 3600, 86_399].map(ageOf), [
+    'less than a minute ago', '1 minute ago', '12 minutes ago', '59 minutes ago', '1 hour ago', '23 hours ago',
+  ]);
 });
 
 test('only whole figures are highlighted', () => {

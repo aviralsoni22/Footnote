@@ -57,6 +57,7 @@ export interface Answer {
   worked_out: Calculation[];
   sources: Source[];
   cost: number | null;
+  saved_seconds_ago?: number; // only if this answer was kept from an earlier time
   partly_private: boolean; // the chosen reports have pages this person may not read
 }
 

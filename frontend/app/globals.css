@@ -63,6 +63,8 @@ mark { margin: 0 -0.1em; padding: 0 0.22em; border-radius: 3px; background: line
 .note h3 { color: var(--alert); }
 .note li { overflow-wrap: anywhere; }
 
+.saved { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; color: var(--soft); font-size: 15px; }
+
 /* Covers. lib/cover.ts picks one colour and one pattern for each report. */
 .cover { position: relative; display: block; flex: none; width: 36px; height: 46px; border-radius: 2px 5px 5px 2px; overflow: hidden; background: var(--a); box-shadow: 0 2px 6px rgb(10 14 60 / 35%); }
 .cover::before { content: ''; position: absolute; inset: 0; background: var(--art); }

@@ -85,6 +85,14 @@ export function pageName(source: Pick<Source, 'printed_page' | 'page_index'>): s
   return source.printed_page ? `page ${source.printed_page}` : `sheet ${source.page_index}`;
 }
 
+// How long ago an answer was saved, such as "12 minutes ago".
+export function ageOf(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 1) return 'less than a minute ago';
+  const [count, unit] = minutes < 60 ? [minutes, 'minute'] : [Math.floor(minutes / 60), 'hour'];
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
 // The private pages of a report as runs, such as pages 12 to 15 for one group.
 export function privateRanges(pages: PageToMark[], reportGroups: string[]) {
   const ranges: { from: string; to: string; readers: string }[] = [];

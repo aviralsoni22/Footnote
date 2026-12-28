@@ -53,8 +53,8 @@ export const api = {
 };
 
 // The server sends one JSON object on each line, as soon as each thing happens.
-export async function* ask(question: string, reportIds: number[], severalSteps: boolean) {
-  const body = { question, report_ids: reportIds, several_steps: severalSteps };
+export async function* ask(question: string, reportIds: number[], severalSteps: boolean, askAgain: boolean) {
+  const body = { question, report_ids: reportIds, several_steps: severalSteps, ask_again: askAgain };
   const response = await request('POST', '/ask', json(body));
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
 
