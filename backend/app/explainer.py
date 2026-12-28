@@ -39,7 +39,7 @@ def read_json(path: Path):
 
 def read_results() -> list[tuple[str, dict]]:
     """Every saved result as (file name, contents), newest first."""
-    found = [(path.name, read_json(path)) for path in RESULTS.glob("*.json")]
+    found = [(path.name, read_json(path)) for path in sorted(RESULTS.glob("*.json"))]
     return sorted(found, key=lambda item: item[1]["date"], reverse=True)
 
 
@@ -72,7 +72,9 @@ def chunking() -> dict:
 
 def indexing() -> dict:
     example = "Net sales of 331,839 million"
-    schema = "\n".join(path.read_text(encoding="utf-8") for path in MIGRATIONS.glob("*.sql"))
+    schema = "\n".join(
+        path.read_text(encoding="utf-8") for path in sorted(MIGRATIONS.glob("*.sql"))
+    )
     compose = ROOT / "docker-compose.yml"
     server = compose.exists() and re.search(r"image: (\S+)", compose.read_text(encoding="utf-8"))
     return {
