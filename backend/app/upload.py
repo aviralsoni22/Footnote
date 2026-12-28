@@ -25,6 +25,7 @@ from app.load import group_called, load_report, start_report
 from app.private import (
     CannotReplace,
     act_as,
+    check_narrower,
     groups_for,
     has_changed,
     label_names,
@@ -115,20 +116,28 @@ def begin_report(
     group: str,
     file: bytes,
     spender: str = "",
+    readers: str = "",
 ) -> tuple[int, bool]:
     """Save an uploaded file as a job, with its report "Loading". Returns the id and whether it is new.
 
+    `readers` is the group that may read it until its pages are marked, if not all of `group`.
     `connection` belongs to the owner of the tables. The same file sent twice gives the report that
     is already there, so a double click costs nothing.
     """
     user_id, office_id = manager(connection, username)
-    allowed = connection.execute(
-        "select group_id from user_groups join groups on groups.id = group_id "
-        "where user_id = %s and name = %s",
-        [user_id, group],
-    ).fetchone()
-    if not allowed:  # they could not see their own report
-        raise NotAllowed(f"{username} is not in a group called {group}.")
+    mine = dict(
+        connection.execute(
+            "select name, group_id from user_groups join groups on groups.id = group_id "
+            "where user_id = %s",
+            [user_id],
+        ).fetchall()
+    )
+    for name in (group, readers or group):
+        if name not in mine:  # they could not read their own report
+            raise NotAllowed(f"{username} is not in a group called {name}.")
+    with connection.transaction():
+        act_as(connection, user_id)
+        check_narrower(connection, [group], readers or group)
     file_hash = hashlib.sha256(file).hexdigest()
     with connection.transaction():
         # Two copies sent at the same moment take turns.
@@ -137,7 +146,7 @@ def begin_report(
             "select id from reports join report_groups on report_id = id "
             "where (office_id, file_hash, group_id) = (%s, %s, %s) and state <> 'Needs attention' "
             "and coalesce(embedding_model, %s) = %s",
-            [office_id, file_hash, allowed[0], *[settings.embedding_model] * 2],
+            [office_id, file_hash, mine[group], *[settings.embedding_model] * 2],
         ).fetchone()
         if same:
             return same[0], False
@@ -145,10 +154,11 @@ def begin_report(
         connection.execute(
             "update reports set file_hash = %s where id = %s", [file_hash, report_id]
         )
-        connection.execute("insert into report_groups values (%s, %s)", [report_id, allowed[0]])
+        connection.execute("insert into report_groups values (%s, %s)", [report_id, mine[group]])
         connection.execute(
-            "insert into uploads (report_id, username, spender, file) values (%s, %s, %s, %b)",
-            [report_id, username, spender or username, file],
+            "insert into uploads (report_id, username, spender, file, readers_id) "
+            "values (%s, %s, %s, %b, %s)",
+            [report_id, username, spender or username, file, mine[readers or group]],
         )
     return report_id, True
 
@@ -246,10 +256,12 @@ def fill_report(
 
     A report that fails keeps its reason, and never replaces a good one.
     """
-    office_id, office, group, group_id, file_name = connection.execute(
-        "select offices.id, offices.name, groups.name, groups.id, file_name from reports "
-        "join offices on offices.id = reports.office_id "
+    office_id, office, group, group_id, readers, file_name = connection.execute(
+        "select offices.id, offices.name, groups.name, groups.id, readers.name, file_name "
+        "from reports join offices on offices.id = reports.office_id "
         "join report_groups on report_id = reports.id join groups on groups.id = group_id "
+        "left join uploads on uploads.report_id = reports.id "
+        "left join groups as readers on readers.id = readers_id "
         "where reports.id = %s",
         [report_id],
     ).fetchone()
@@ -261,7 +273,7 @@ def fill_report(
     if problems := find_problems(report):
         return fail(connection, report_id, f"Not used, because {'; '.join(problems)}.")
     chunks = make_chunks(report)
-    if problem := replacing_problem(connection, username, office_id, chunks, group):
+    if problem := replacing_problem(connection, username, office_id, chunks, group, readers):
         return fail(connection, report_id, problem)
 
     pieces, owners = split_pieces(chunks, settings.embedding_piece_tokens)
@@ -270,7 +282,9 @@ def fill_report(
     names = suggest_names(chunks, ask) if has_other_names else []
     try:
         with connection.transaction():
-            load_report(connection, settings, chunks, vectors, owners, group, office, report_id)
+            load_report(
+                connection, settings, chunks, vectors, owners, group, office, report_id, readers
+            )
             connection.execute("delete from uploads where report_id = %s", [report_id])
             if left_out := save_names(connection, office_id, chunks[0]["code"], names, group_id):
                 connection.execute(
@@ -282,7 +296,7 @@ def fill_report(
 
 
 def replacing_problem(
-    connection, username: str, office_id: int, chunks: list[dict], group: str
+    connection, username: str, office_id: int, chunks: list[dict], group: str, readers: str | None
 ) -> str:
     """Why this report must not replace the one already loaded, or "" if it may.
 
@@ -308,9 +322,9 @@ def replacing_problem(
                     "Nothing was changed. Some pages of the loaded version are not open to you, and "
                     "they are different in this file. Ask someone who can read all of it to replace it."
                 )
-            group_id = group_called(connection, office_id, group)
+            ids = [group_called(connection, office_id, name) for name in (group, readers or group)]
             try:
-                groups_for(connection, loaded[1], chunks, group_id, group_id)
+                groups_for(connection, loaded[1], chunks, *ids)
             except CannotReplace as error:  # found before anything is spent
                 return str(error)
     if not loaded or loaded[0] == [group]:

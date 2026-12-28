@@ -192,12 +192,32 @@ class Library:
             rows = connection.execute("select my_groups() as name order by name").fetchall()
         return [row["name"] for row in rows]
 
+    def narrower_groups(self) -> dict[str, list[str]]:
+        """For each of this person's groups, the others that can keep some of its people out."""
+        with self.connection() as connection:
+            rows = connection.execute("select * from narrower_groups()").fetchall()
+        return {
+            group: [row["narrow"] for row in rows if row["wide"] == group]
+            for group in self.groups()
+        }
+
     def page(self, report_id: int, page_index: int) -> list[dict]:
         """The passages of one page. Empty if there is no such page, or it is not theirs to see."""
         with self.connection() as connection:
             return connection.execute(
                 PASSAGE + "where report_id = %s and page_index = %s order by passages.id",
                 [report_id, page_index],
+            ).fetchall()
+
+    def pages(self, report_id: int) -> list[dict]:
+        """Each page of a report that this person may read, its group, and the sections on it."""
+        with self.connection() as connection:
+            return connection.execute(
+                "select page_index, min(printed_page) as printed_page, min(name) as readers, "
+                "array_remove(array_agg(distinct section), null) as sections "
+                "from passages join groups on groups.id = group_id where report_id = %s "
+                "group by page_index order by page_index",
+                [report_id],
             ).fetchall()
 
     def examples(self) -> list[dict]:

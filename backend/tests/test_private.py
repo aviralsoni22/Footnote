@@ -196,6 +196,37 @@ def test_the_cited_page_hides_what_is_private(client, owner, budget):  # noqa: F
     assert len(client.get(f"{path}/1").json()["passages"]) == 2
 
 
+def test_who_may_mark(client, owner, pool, budget):  # noqa: F811
+    def post(first, last, group, report_id=budget):
+        body = {"first_page": first, "last_page": last, "group": group}
+        response = client.post(f"/reports/{report_id}/private-pages", json=body)
+        return response.status_code, response.text
+
+    log_in(client, "employee")
+    assert post(1, 1, "Everyone")[0] == 403
+    assert client.get(f"/reports/{budget}/pages").status_code == 403
+
+    log_in(client, "manager")
+    assert "not in a group" in post(1, 1, "Leadership")[1]
+    assert post(1, 1, "Finance", report_ids(owner)["PAY"])[0] == 403
+    assert [p["page_index"] for p in client.get(f"/reports/{budget}/pages").json()] == [1, 3]
+    # A page they cannot read stays private, and nothing tells them so.
+    assert post(1, 3, "Finance") == (204, "")
+    assert pages_read(pool, "manager", budget) == (1, 3)
+    assert post(2, 2, "Finance") == post(50, 50, "Finance")
+    assert post(2, 2, "Finance")[0] == 403
+
+    log_in(client, "admin")
+    listed = client.get(f"/reports/{budget}/pages").json()
+    assert [(p["page_index"], p["readers"]) for p in listed] == [
+        (1, "Finance"),
+        (2, "Leadership"),
+        (3, "Finance"),
+    ]
+    assert post(2, 2, "Finance")[0] == 204
+    assert pages_read(pool, "manager", budget) == (1, 2, 3)
+
+
 def test_a_table_that_repeats_private_headings_is_not_left_open(owner, pool):  # noqa: F811
     goes_on = page(3, f"{INHERITED}\n| Secret heading |", statement="balance sheet")
     report_id = load(owner, [OPEN, HIDDEN, goes_on], group="Finance")
@@ -298,6 +329,37 @@ def test_someone_who_cannot_read_all_cannot_open_it_with_a_new_file(owner, pool,
     assert state == "Ready" and "Only Leadership" in note
     assert pages_read(pool, "manager", newer) == ()
     assert pages_read(pool, "admin", newer) == (1, 2)
+
+
+def test_an_upload_can_start_closed(client, owner, pool, tmp_path):  # noqa: F811
+    path = tmp_path / "hiring.html"
+    path.write_text(html("Pay is 50 thousand"), encoding="utf-8")
+    file = path.read_bytes()
+    with pytest.raises(StoreError, match="not in a group called Leadership"):
+        upload.begin_report(
+            owner, SETTINGS, "manager", path.name, "Finance", file, readers="Leadership"
+        )
+    with pytest.raises(StoreError, match="nobody is kept out"):
+        upload.begin_report(
+            owner, SETTINGS, "admin", path.name, "Finance", file, readers="Everyone"
+        )
+    log_in(client, "admin")
+    assert client.get("/me").json()["narrower_groups"] == {
+        "Everyone": ["Finance", "Leadership"],
+        "Finance": ["Leadership"],
+        "Leadership": [],
+    }
+    headers = {"X-File-Name": path.name, "X-Group": "Finance", "X-Readers": "Leadership"}
+    report_id = client.post("/reports", content=file, headers=headers).json()["id"]
+    for _ in range(100):
+        [state] = owner.execute("select state from reports where id = %s", [report_id]).fetchone()
+        if state != "Loading":
+            break
+        server.time.sleep(0.05)
+    assert state == "Ready"
+    assert pages_read(pool, "manager", report_id) == ()
+    mark(owner, "admin", report_id, 1, 1, "Finance")
+    assert pages_read(pool, "manager", report_id) == (1,)
 
 
 def test_notes_about_private_pages_are_only_for_managers(client, owner):  # noqa: F811

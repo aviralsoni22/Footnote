@@ -47,6 +47,7 @@ from app.embeddings import embed
 from app.llm import LLMError, NoProvider, ask_model
 from app.load import DEMO
 from app.numbers import NUMBER, numbers_in, read_number
+from app.private import mark_pages
 from app.rules import DATE
 from app.search import QuestionError
 from app.upload import begin_report, load_next, remove_report
@@ -279,6 +280,7 @@ def me(library: MyLibrary) -> dict:
         "role": library.role,
         "may_manage_reports": library.may_manage_reports,
         "groups": library.groups(),
+        "narrower_groups": library.narrower_groups() if library.may_manage_reports else {},
         "file_types": FILE_TYPES,
         "upload_megabytes": library.settings.upload_megabytes,
     }
@@ -512,10 +514,12 @@ async def add(
     library: MyLibrary,
     x_file_name: Annotated[str, Header()],
     x_group: Annotated[str, Header()],
+    x_readers: Annotated[str, Header()] = "",
 ) -> dict:
     """The body is the file itself. Loading goes on afterwards: /reports shows how it went.
 
-    Both headers are percent-encoded. A person's right to add reports is checked before the file
+    X-Readers is the group that may read it until its pages are marked, if not all of X-Group.
+    The headers are percent-encoded. A person's right to add reports is checked before the file
     is read, and reading stops as soon as the file is too large.
     """
     if not library.may_manage_reports:
@@ -529,16 +533,25 @@ async def add(
         file += part
         if len(file) > settings.upload_megabytes * 1_000_000:
             raise HTTPException(413, f"The file is larger than {settings.upload_megabytes} MB.")
-    return await run_in_threadpool(save_upload, library, state, name, unquote(x_group), bytes(file))
+    return await run_in_threadpool(
+        save_upload, library, state, name, unquote(x_group), unquote(x_readers), bytes(file)
+    )
 
 
-def save_upload(library: Library, state, name: str, group: str, file: bytes) -> dict:
+def save_upload(library: Library, state, name: str, group: str, readers: str, file: bytes) -> dict:
     set_aside(library)
     is_new = False
     try:
         with owner_connection(library.settings) as connection:
             report_id, is_new = begin_report(
-                connection, library.settings, library.username, name, group, file, library.spender
+                connection,
+                library.settings,
+                library.username,
+                name,
+                group,
+                file,
+                library.spender,
+                readers,
             )
     finally:
         if not is_new:
@@ -571,6 +584,35 @@ def load_uploads(state) -> None:
             was_busy = False
         if not was_busy:
             state.new_upload.wait(CHECK_UPLOADS_SECONDS)
+
+
+class Marked(BaseModel):
+    first_page: int  # counted from the start of the file, not as printed
+    last_page: int
+    group: str
+
+
+@app.get("/reports/{report_id}/pages")
+def pages(report_id: int, library: MyLibrary) -> list[dict]:
+    """What to choose from when marking private pages."""
+    if not library.may_manage_reports:
+        raise NotAllowed("You cannot change reports here.")
+    return library.pages(report_id)
+
+
+@app.post("/reports/{report_id}/private-pages", status_code=204)
+def mark(report_id: int, marked: Marked, library: MyLibrary) -> None:
+    if not library.may_manage_reports:
+        raise NotAllowed("You cannot change reports here.")
+    with owner_connection(library.settings) as connection:
+        mark_pages(
+            connection,
+            library.user_id,
+            report_id,
+            marked.first_page,
+            marked.last_page,
+            marked.group,
+        )
 
 
 @app.delete("/reports/{report_id}", status_code=204)
