@@ -21,8 +21,16 @@ from app.config import Settings, get_settings
 from app.database import NotAllowed, StoreError, clear_errors
 from app.embeddings import embed
 from app.llm import LLMError, ask_model
-from app.load import load_report, start_report
-from app.private import label_names
+from app.load import group_called, load_report, start_report
+from app.private import (
+    CannotReplace,
+    act_as,
+    groups_for,
+    has_changed,
+    label_names,
+    private_pages,
+    sees_all,
+)
 from app.reports import find_problems, read_report
 from app.rules import NAME_ENDING, rules_for
 from app.search import IGNORED, plain_words, split_pieces
@@ -253,38 +261,58 @@ def fill_report(
     if problems := find_problems(report):
         return fail(connection, report_id, f"Not used, because {'; '.join(problems)}.")
     chunks = make_chunks(report)
-    if problem := replacing_problem(connection, username, office_id, chunks[0], group):
+    if problem := replacing_problem(connection, username, office_id, chunks, group):
         return fail(connection, report_id, problem)
 
     pieces, owners = split_pieces(chunks, settings.embedding_piece_tokens)
     vectors = embed(pieces, settings=settings).vectors
     has_other_names = rules_for(report["report_type"]).get("has_other_names")
     names = suggest_names(chunks, ask) if has_other_names else []
-    with connection.transaction():
-        load_report(connection, settings, chunks, vectors, owners, group, office, report_id)
-        connection.execute("delete from uploads where report_id = %s", [report_id])
-        if left_out := save_names(connection, office_id, chunks[0]["code"], names, group_id):
-            connection.execute(
-                "update reports set note = %s where id = %s",
-                [f"Already used for another subject: {', '.join(left_out)}.", report_id],
-            )
+    try:
+        with connection.transaction():
+            load_report(connection, settings, chunks, vectors, owners, group, office, report_id)
+            connection.execute("delete from uploads where report_id = %s", [report_id])
+            if left_out := save_names(connection, office_id, chunks[0]["code"], names, group_id):
+                connection.execute(
+                    "update reports set note = concat_ws(' ', note, %s::text) where id = %s",
+                    [f"Already used for another subject: {', '.join(left_out)}.", report_id],
+                )
+    except CannotReplace as error:  # someone marked pages while it was being read
+        fail(connection, report_id, str(error))
 
 
-def replacing_problem(connection, username, office_id: int, about: dict, group: str) -> str:
+def replacing_problem(
+    connection, username: str, office_id: int, chunks: list[dict], group: str
+) -> str:
     """Why this report must not replace the one already loaded, or "" if it may.
 
-    Nobody can replace a report they cannot see, or change who sees one without noticing.
+    Nobody can replace a report they cannot see, change who sees one without noticing, or open
+    pages that were private.
     """
+    about = chunks[0]
     with connection.transaction():
         connection.execute(
             "select set_config('app.user_id', id::text, true) from users where username = %s",
             [username],
         )
         loaded = connection.execute(
-            "select groups_of(id) from reports "
+            "select groups_of(id), id from reports "
             "where (office_id, code, period, report_type) = (%s, %s, %s, %s)",
             [office_id, about["code"], about["period"], about["report_type"]],
         ).fetchone()
+        if loaded and loaded[0] == [group]:
+            if has_changed(private_pages(connection, loaded[1]), chunks) and not sees_all(
+                connection, loaded[1]
+            ):
+                return (
+                    "Nothing was changed. Some pages of the loaded version are not open to you, and "
+                    "they are different in this file. Ask someone who can read all of it to replace it."
+                )
+            group_id = group_called(connection, office_id, group)
+            try:
+                groups_for(connection, loaded[1], chunks, group_id, group_id)
+            except CannotReplace as error:  # found before anything is spent
+                return str(error)
     if not loaded or loaded[0] == [group]:
         return ""
     name = f"{about['subject']} {about['period']}".strip()
@@ -301,7 +329,15 @@ def remove_report(connection: psycopg.Connection, username: str, report_id: int)
     """Delete a report with its passages and search data. Only one that this person can see."""
     user_id, office_id = manager(connection, username)
     with connection.transaction():
-        connection.execute("select set_config('app.user_id', %s, true)", [str(user_id)])
+        act_as(connection, user_id)
+        visible = connection.execute(
+            "select from reports where id = %s and id in (select visible_reports()) for update",
+            [report_id],
+        ).fetchone()
+        if visible is not None and not sees_all(connection, report_id):
+            raise NotAllowed(
+                "Some pages of this report are not open to you. Ask someone who can read all of it."
+            )
         removed = connection.execute(
             "delete from reports where id = %s and id in (select visible_reports()) returning id",
             [report_id],

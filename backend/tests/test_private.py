@@ -22,6 +22,7 @@ from tests.test_database import (  # noqa: F401, some are fixtures
 )
 from tests.test_database import add as load
 from tests.test_server import ask, client, log_in, report_ids  # noqa: F401
+from tests.test_upload import add
 
 TABLES = ("passages", "vectors", "words")
 SECRET = "Layoffs of 4321 people are planned"
@@ -219,3 +220,89 @@ def test_other_names_printed_only_on_a_private_page_are_hidden(owner, pool, budg
             rows = connection.execute("select name from names").fetchall()
         seen[username] = {row["name"] for row in rows}
     assert seen == {"employee": set(), "manager": {"travel"}, "admin": {"layoffs", "travel"}}
+
+
+# ---------- New versions ----------
+
+
+def note_of(owner, report_id):  # noqa: F811
+    return owner.execute("select note from reports where id = %s", [report_id]).fetchone()[0]
+
+
+def test_a_new_version_keeps_the_mark_of_a_page_that_did_not_change(owner, pool, budget):  # noqa: F811
+    # One page more at the start, so the private page has another number now.
+    moved = [
+        page(1, "A new first page"),
+        page(2, OPEN["text"]),
+        page(3, SECRET),
+        page(4, "Travel is 13"),
+    ]
+    report_id = load(owner, moved, group="Finance")
+    assert pages_read(pool, "manager", report_id) == (1, 2, 4)
+    assert pages_read(pool, "admin", report_id) == (1, 2, 3, 4)
+    assert note_of(owner, report_id) is None
+
+
+def test_a_new_version_with_a_changed_private_page_is_closed_until_marked(owner, pool, budget):  # noqa: F811
+    report_id = load(owner, [OPEN, page(2, "Layoffs of 5000 people"), LAST], group="Finance")
+    assert pages_read(pool, "manager", report_id) == ()
+    assert pages_read(pool, "admin", report_id) == (1, 2, 3)
+    assert "Only Leadership can read this" in note_of(owner, report_id)
+    mark(owner, "admin", report_id, 1, 1, "Finance")
+    mark(owner, "admin", report_id, 3, 3, "Finance")
+    assert pages_read(pool, "manager", report_id) == (1, 3)
+    assert note_of(owner, report_id) is None
+
+
+def test_pages_private_to_two_groups_are_never_mixed_up(owner, pool):  # noqa: F811
+    report_id = load(owner, FILE, group="Everyone")
+    mark(owner, "admin", report_id, 2, 2, "Leadership")
+    mark(owner, "admin", report_id, 3, 3, "Finance")
+    changed = [OPEN, page(2, "Layoffs of 5000 people"), LAST]
+    with pytest.raises(StoreError, match="more than one group"):
+        load(owner, changed, group="Everyone")
+    assert pages_read(pool, "employee", report_id) == (1,)  # the loaded version is as it was
+    report_id = load(owner, changed, group="Everyone", readers="Leadership")
+    assert pages_read(pool, "manager", report_id) == (3,)  # this one did not change
+    assert pages_read(pool, "admin", report_id) == (1, 2, 3)
+
+
+def html(private):
+    return (
+        "<html><head><title>Hiring plan 2027</title></head><body><p>Hiring plan 2027</p>"
+        "<p>We plan to hire 40 people in 2027.</p>"
+        f'<p style="page-break-before:always">{private}</p></body></html>'
+    )
+
+
+def test_someone_who_cannot_read_all_cannot_open_it_with_a_new_file(owner, pool, tmp_path):  # noqa: F811
+    path = tmp_path / "hiring.html"
+    path.write_text(html("Pay is 50 thousand"), encoding="utf-8")
+    loaded, state, _ = add(owner, path, group="Finance")
+    assert state == "Ready"
+    mark(owner, "admin", loaded, 2, 2, "Leadership")
+
+    with pytest.raises(StoreError, match="not open to you"):
+        upload.remove_report(owner, "manager", loaded)
+
+    path.write_text(html("Pay is 60 thousand"), encoding="utf-8")
+
+    def never(texts, settings):
+        raise AssertionError("This must be found before anything is spent.")
+
+    _, state, note = add(owner, path, group="Finance", embed=never)
+    assert state == "Needs attention" and "Ask someone who can read all of it" in note
+    assert pages_read(pool, "manager", loaded) == (1,)
+
+    newer, state, note = add(owner, path, username="admin", group="Finance")
+    assert state == "Ready" and "Only Leadership" in note
+    assert pages_read(pool, "manager", newer) == ()
+    assert pages_read(pool, "admin", newer) == (1, 2)
+
+
+def test_notes_about_private_pages_are_only_for_managers(client, owner):  # noqa: F811
+    report_id = load(owner, FILE, group="Everyone")
+    owner.execute("update reports set note = 'Mark the pages' where id = %s", [report_id])
+    for username, sees in (("employee", False), ("manager", True)):
+        log_in(client, username)
+        assert ("Mark the pages" in client.get("/reports").text) == sees

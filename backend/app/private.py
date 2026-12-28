@@ -5,12 +5,17 @@ it (see migrations/004_private_pages.sql), and the code here only changes it, as
 """
 
 import re
+from collections import defaultdict
 
 import psycopg
 
 from app.chunks import INHERITED
-from app.database import NotAllowed
+from app.database import NotAllowed, StoreError
 from app.search import plain_words
+
+
+class CannotReplace(StoreError):
+    """The new version could open private pages. The message is safe to show."""
 
 
 def act_as(connection: psycopg.Connection, user_id: int) -> None:
@@ -115,3 +120,74 @@ def label_names(connection: psycopg.Connection, office_id: int, code: str) -> No
             connection.execute(
                 "delete from names where (office_id, name) = (%s, %s)", [office_id, name]
             )
+
+
+# ---------- Replacing a report ----------
+
+
+def groups_for(
+    connection: psycopg.Connection,
+    loaded_id: int | None,
+    chunks: list[dict],
+    group_id: int,
+    readers_id: int,
+) -> tuple[list[int], str | None]:
+    """The group of each new passage, and a note if someone has to mark the pages again.
+
+    `readers_id` may read what is not marked yet: the report's group, or a narrower one that the
+    person chose. If a private page has changed, nothing of the new version is open at first.
+    """
+    private = private_pages(connection, loaded_id)
+    kept, note = kept_pages(private, chunks), None
+    if has_changed(private, chunks) and readers_id == group_id:
+        [readers_id, *others] = dict.fromkeys(private.values())
+        if others:
+            raise CannotReplace(
+                "Nothing was changed. The loaded version has private pages for more than one group, "
+                "and some are different in this file. Upload it again, and choose who may read it "
+                "until you have marked them."
+            )
+        [name] = connection.execute(
+            "select name from groups where id = %s", [readers_id]
+        ).fetchone()
+        note = f"Private pages have changed. Only {name} can read this until they are marked again."
+    return [kept.get(chunk["page_index"], readers_id) for chunk in chunks], note
+
+
+def texts_by_page(chunks: list[dict]) -> dict[int, tuple]:
+    pages = defaultdict(list)
+    for chunk in chunks:
+        pages[chunk["page_index"]].append(chunk["text"])
+    return {page: tuple(texts) for page, texts in pages.items()}
+
+
+def kept_pages(private: dict[tuple, int], chunks: list[dict]) -> dict[int, int]:
+    """The pages that print exactly what a private page of the loaded version does."""
+    pages = texts_by_page(chunks)
+    return {page: private[texts] for page, texts in pages.items() if texts in private}
+
+
+def has_changed(private: dict[tuple, int], chunks: list[dict]) -> bool:
+    """Whether a private page is not in the new version word for word, so its mark cannot be kept."""
+    return not private.keys() <= set(texts_by_page(chunks).values())
+
+
+def private_pages(connection: psycopg.Connection, report_id: int | None) -> dict[tuple, int]:
+    """The text of each page that is not open to the whole of the report's group, and its group."""
+    rows = connection.execute(
+        "select array_agg(text order by passages.id), min(group_id) from passages "
+        "where report_id = %(report)s and page_index in ("
+        "    select page_index from passages where report_id = %(report)s and group_id not in ("
+        "        select group_id from report_groups where report_id = %(report)s)) "
+        "group by page_index order by page_index",
+        {"report": report_id},
+    ).fetchall()
+    return {tuple(texts): group for texts, group in rows}
+
+
+def sees_all(connection: psycopg.Connection, report_id: int) -> bool:
+    """Whether the person this transaction acts for may read every passage."""
+    [some_are_private] = connection.execute(
+        "select some_are_private(array[%s])", [report_id]
+    ).fetchone()
+    return not some_are_private

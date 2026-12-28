@@ -289,7 +289,8 @@ def me(library: MyLibrary) -> dict:
 
 @app.get("/reports")
 def reports(library: MyLibrary) -> list[dict]:
-    hidden = {"embedding_model"}
+    # A note is about what to check or mark, so it is only for those who can.
+    hidden = {"embedding_model"} | (set() if library.may_manage_reports else {"note"})
     return [{k: v for k, v in r.items() if k not in hidden} for r in library.reports()]
 
 

@@ -3,7 +3,7 @@
 From the backend folder:
   uv run python -m app.load           add or replace every report
   uv run python -m app.load CODE      only the reports with this code
-  uv run python -m app.load --fresh   delete everything in the database first, people included
+  uv run python -m app.load --fresh   delete everything in the database first, people and private marks included
 """
 
 import json
@@ -18,7 +18,7 @@ from app.config import Settings, get_settings
 from app.database import StoreError, clear_errors, shorten, vector_text
 from app.migrate import migrate
 from app.numbers import decimal_mark
-from app.private import label_names
+from app.private import groups_for, label_names
 from app.search import read_index, words
 
 DEMO = json.loads(Path(__file__).with_name("demo.json").read_text(encoding="utf-8"))
@@ -83,10 +83,12 @@ def load_report(
     group: str = DEMO["shared_with"],
     office: str = DEMO["office"],
     report_id: int | None = None,
+    readers: str | None = None,
 ) -> int:
     """Add one report, or replace it if it is already there. Returns its id.
 
-    An upload already has a row, `report_id`, which said Loading until now.
+    An upload already has a row, `report_id`, which said Loading until now. `readers` is the group
+    that may read it until its pages are marked, if that is not the report's `group`.
 
     All or nothing: until the new one is complete, people keep getting the old one.
     `vectors` and `owners` are as in SearchIndex, for this report's chunks.
@@ -96,17 +98,24 @@ def load_report(
         [office_id] = connection.execute(
             "select id from offices where name = %s", [office]
         ).fetchone()
-        group_id = group_called(connection, office_id, group)
-        connection.execute(
-            "delete from reports where (office_id, code, period, report_type) = (%s, %s, %s, %s)",
-            [office_id, about["code"], about["period"], about["report_type"]],
+        [group_id, readers_id] = (
+            group_called(connection, office_id, name) for name in (group, readers or group)
         )
+        loaded = connection.execute(
+            "select id from reports where (office_id, code, period, report_type) = (%s, %s, %s, %s) "
+            "for update",  # nobody can mark its pages from here on
+            [office_id, about["code"], about["period"], about["report_type"]],
+        ).fetchone()
+        loaded_id = loaded and loaded[0]
+        passage_groups, note = groups_for(connection, loaded_id, chunks, group_id, readers_id)
+        connection.execute("delete from reports where id = %s", [loaded_id])
         report_id = report_id or start_report(connection, office_id, "saved index")
         connection.execute(
-            "update reports set state = 'Ready', note = null, subject = %s, code = %s, "
+            "update reports set state = 'Ready', note = %s, subject = %s, code = %s, "
             "year = %s, period = %s, report_type = %s, decimal_mark = %s, embedding_model = %s "
             "where id = %s",
             [
+                note,
                 about["subject"],
                 about["code"],
                 about["year"],
@@ -146,24 +155,26 @@ def load_report(
                     chunk["printed_page"],
                     count.total(),
                     chunk["text"],
-                    group_id,
+                    passage_group,
                 ],
             ).fetchone()[0]
-            for chunk, count in zip(chunks, counts, strict=True)
+            for chunk, count, passage_group in zip(chunks, counts, passage_groups, strict=True)
         ]
         cursor = connection.cursor()
         with cursor.copy(
             "copy words (report_id, word, passage_id, times, group_id) from stdin"
         ) as copy:
-            for passage_id, count in zip(passage_ids, counts, strict=True):
+            for passage_id, count, passage_group in zip(
+                passage_ids, counts, passage_groups, strict=True
+            ):
                 for word, times in count.items():
-                    copy.write_row((report_id, word, passage_id, times, group_id))
+                    copy.write_row((report_id, word, passage_id, times, passage_group))
         pieces = Counter()
         with cursor.copy(
             "copy vectors (passage_id, piece, report_id, group_id, embedding) from stdin"
         ) as copy:
             for vector, number in zip(shorten(vectors), owners, strict=True):
-                own = (passage_ids[number], pieces[number], report_id, group_id)
+                own = (passage_ids[number], pieces[number], report_id, passage_groups[number])
                 copy.write_row((*own, vector_text(vector)))
                 pieces[number] += 1
         label_names(connection, office_id, about["code"])
