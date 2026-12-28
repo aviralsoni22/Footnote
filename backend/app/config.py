@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     # Each subject named in a question adds about 9 passages for the model to read.
     max_subjects: int = 5
 
+    # The same question on the same reports gets the saved answer for this long. 0 saves nothing.
+    saved_answer_hours: float = 24
+    saved_answers_most: int = 10_000  # beyond this, the oldest go first
+
     upload_megabytes: int = 50
     upload_tries: int = 3  # if the server stops or the model service is away
     question_characters: int = 1000

@@ -146,6 +146,8 @@ def answering() -> dict:
         ],
         "private_providers_only": default("private_providers_only"),
         "if_a_check_fails": "The answer is shown with a warning.",
+        "saved_for_hours": default("saved_answer_hours"),
+        "saved_for_whom": "People with exactly the same groups, on the same version of the same reports.",
     }
 
 

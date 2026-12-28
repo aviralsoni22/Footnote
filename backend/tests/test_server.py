@@ -304,11 +304,11 @@ def test_one_person_cannot_use_up_the_budget_of_everyone(client, owner):  # noqa
     assert ask(client, [acme])[-1]["answer"]
     client.post("/logout")
     log_in(client, "manager")  # switching roles does not start it again
-    status, problem = ask(client, [acme])
+    status, problem = ask(client, [acme], "And now?")
     assert (status, "your share" in problem) == (429, True)
     client.cookies.clear()  # someone else
     log_in(client, "employee")
-    assert ask(client, [acme])[-1]["answer"]
+    assert ask(client, [acme], "Another question?")[-1]["answer"]  # the first is saved, so free
     assert spent(owner) == pytest.approx(0.002)
 
 
@@ -360,7 +360,8 @@ def test_clearing_cookies_does_not_start_the_daily_share_again(client, owner):  
         client.cookies.clear()
         from_page(client, address)
         log_in(client, "employee")
-        results.append(ask(client, [acme])[0] == 429)
+        # A new question each time, because a saved answer is free.
+        results.append(ask(client, [acme], f"From {address}?")[0] == 429)
     assert results == [False, True, False, False, True]
     kept = str(owner.execute("select person from spending").fetchall())
     assert "1.1.1.1" not in kept

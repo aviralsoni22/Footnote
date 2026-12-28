@@ -183,7 +183,7 @@ class Library:
         with self.connection() as connection:
             return connection.execute(
                 "select id, subject, code, year, period, report_type, embedding_model, file_name, "
-                "state, note, groups_of(id) as groups from reports "
+                "state, note, version, groups_of(id) as groups from reports "
                 "order by state = 'Ready', subject, period, report_type"  # false first
             ).fetchall()
 

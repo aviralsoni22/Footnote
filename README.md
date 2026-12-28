@@ -25,6 +25,8 @@ code do the sums and the checks. If the reports do not hold the answer, it says 
   that may read it, Postgres checks this on every row, and what a person may not read never reaches the model.
 - **Questions with several steps.** An agent searches, reads statements and calculates, within limits on steps, time and cost.
 - **Made for any report.** The code names no company, currency or kind of report, and a test keeps it that way.
+- **Saved answers.** The same question is answered at once and for free for 24 hours, but only for people in exactly
+  the same groups.
 - **Low cost.** A question costs about $0.0006, and daily spending limits are built in.
 - **One database.** Postgres holds the reports, both kinds of search and the access rules.
 

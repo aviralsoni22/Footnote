@@ -30,6 +30,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 
+from app import saved
 from app.agent import run_agent
 from app.ask import CITATION, NO_ANSWER, Answer, answer_question
 from app.calculator import YEAR
@@ -62,6 +63,7 @@ NO_PROVIDER = (
 WENT_WRONG = "Something went wrong. Please try again."
 
 
+ONE_JSON_A_LINE = "application/x-ndjson"
 MOST_REQUEST_BYTES = 100_000  # for everything but an uploaded file
 FILE_TYPES = [".html", ".htm"]  # what app/reports.py can read
 CHECK_UPLOADS_SECONDS = 10  # how often to look for an upload another server left unfinished
@@ -98,6 +100,7 @@ async def lifespan(app: FastAPI):
     app.state.settings = get_settings()
     app.state.pool = connect(app.state.settings)
     app.state.new_upload, app.state.stopping = Event(), Event()
+    saved.if_possible(lambda: saved.forget_old(app.state.pool, app.state.settings))
     if app.state.settings.allow_changes:  # looking for uploads would keep a hosted database awake
         Thread(target=load_uploads, args=[app.state], daemon=True).start()
     yield
@@ -292,7 +295,7 @@ def me(library: MyLibrary) -> dict:
 @app.get("/reports")
 def reports(library: MyLibrary) -> list[dict]:
     # A note is about what to check or mark, so it is only for those who can.
-    hidden = {"embedding_model"} | (set() if library.may_manage_reports else {"note"})
+    hidden = {"embedding_model", "version"} | (set() if library.may_manage_reports else {"note"})
     return [{k: v for k, v in r.items() if k not in hidden} for r in library.reports()]
 
 
@@ -330,6 +333,7 @@ class Question(BaseModel):
     question: str
     report_ids: list[int]
     several_steps: bool = False  # use the agent, which is slower and costs more
+    ask_again: bool = False  # ask the model, even if the answer was saved
 
 
 @app.post("/ask")
@@ -341,15 +345,24 @@ def ask(asked: Question, library: MyLibrary, request: Request) -> StreamingRespo
     """
     limit(request, "question", library.settings.questions_per_minute)
     most = library.settings.question_characters
-    question = asked.question.strip()
+    question = " ".join(asked.question.split())
     if not question or len(question) > most:
         raise QuestionError(f"Please ask a question of up to {most} characters.")
     chosen = library.choose(asked.report_ids)
+    key = saved.key_of(question, asked.several_steps, chosen)
+    if asked.ask_again:
+        saved.drop(library, key)
+    elif found := saved.find(library, key):  # free, so it does not touch the daily limits
+        log.info("Gave a saved answer")
+        return StreamingResponse(events(lambda say: found, chosen), media_type=ONE_JSON_A_LINE)
     set_aside(library)
-    return StreamingResponse(
-        events(lambda say: answer(question, chosen, asked.several_steps, say), chosen),
-        media_type="application/x-ndjson",
-    )
+
+    def work(say: Callable[[str], None]) -> dict:
+        new = answer(question, chosen, asked.several_steps, say)
+        saved.save(chosen, key, new)
+        return new
+
+    return StreamingResponse(events(work, chosen), media_type=ONE_JSON_A_LINE)
 
 
 def answer(
@@ -582,6 +595,7 @@ def load_uploads(state) -> None:
         except Exception as error:  # noqa: BLE001
             log_failure("Loading a report failed", error)
             was_busy = False
+        saved.if_possible(lambda: saved.forget_old(state.pool, state.settings))
         if not was_busy:
             state.new_upload.wait(CHECK_UPLOADS_SECONDS)
 
