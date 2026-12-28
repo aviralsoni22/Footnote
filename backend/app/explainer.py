@@ -101,8 +101,9 @@ def indexing() -> dict:
             "server": server[1] if server else None,
             "tables": re.findall(r"^create table (\w+)", schema, re.MULTILINE),
             "order": "Find what the person may see, keep only the reports they chose, then search.",
-            "access": "Postgres adds the person's own limit to every query (row-level security). "
-            "If our code forgot to filter, hidden reports would still not come back.",
+            "access": "Postgres is the one place that enforces access (row-level security). Each passage "
+            "carries a group, and every query returns only passages whose report and own group both "
+            "include the person.",
             "word_rarity": "Counted in the chosen reports only, so nothing outside them is read.",
         },
     }

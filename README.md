@@ -20,8 +20,8 @@ code do the sums and the checks. If the reports do not hold the answer, it says 
 - **Sums done by code.** The model names the figures and the operation. Code confirms each figure, then calculates
   and shows the working.
 - **You choose the reports.** They are fixed before the search starts, and nothing else is read.
-- **Access enforced in the database.** Each passage carries the group that may read it, and Postgres checks this on
-  every row. What a person may not read never reaches the model.
+- **Access down to the page.** A report manager can keep some pages for a smaller group. Each passage carries the group
+  that may read it, Postgres checks this on every row, and what a person may not read never reaches the model.
 - **Questions with several steps.** An agent searches, reads statements and calculates, within limits on steps, time and cost.
 - **Made for any report.** The code names no company, currency or kind of report, and a test keeps it that way.
 - **Low cost.** A question costs about $0.0006, and daily spending limits are built in.

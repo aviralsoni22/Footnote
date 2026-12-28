@@ -6,7 +6,7 @@ import type { Account } from '@/types';
 
 interface UploadDialogProps {
   me: Account;
-  onUpload: (file: File, group: string) => Promise<boolean>; // false if this exact file is already there
+  onUpload: (file: File, group: string, readers: string) => Promise<boolean>; // false if this exact file is already there
   onDone: (isNew: boolean) => void;
   onClose: () => void;
 }
@@ -15,6 +15,7 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
   const picker = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [group, setGroup] = useState('');
+  const [readers, setReaders] = useState(''); // who may read it until its pages are marked, if not all of the group
   const [isOver, setIsOver] = useState(false); // a file is being held over the drop area
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
@@ -28,7 +29,7 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
     setIsSending(true);
     setError('');
     try {
-      onDone(await onUpload(file!, group));
+      onDone(await onUpload(file!, group, readers));
       close();
     } catch (problem) {
       setError((problem as ApiError).message);
@@ -63,12 +64,23 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
             <legend>Who may see it?</legend>
             {me.groups.map((name) => (
               <label key={name} className="option">
-                <input type="radio" name="group" checked={group === name} onChange={() => setGroup(name)} />
+                <input type="radio" name="group" checked={group === name} onChange={() => { setGroup(name); setReaders(''); }} />
                 {name}
               </label>
             ))}
           </fieldset>
           <p className="small" aria-live="polite">{whoSees(group)}</p>
+          {group && me.narrower_groups[group].length > 0 && (
+            <label className="field">
+              Does it have private pages?
+              <select value={readers} disabled={isSending} onChange={(event) => setReaders(event.target.value)}>
+                <option value="">No, all of it is for this group</option>
+                {me.narrower_groups[group].map((name) => (
+                  <option key={name} value={name}>Yes. Only {name} until marked</option>
+                ))}
+              </select>
+            </label>
+          )}
           {error && <p className="note" role="alert">{error}</p>}
 
           <div className="buttons">

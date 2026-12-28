@@ -1,6 +1,6 @@
 // Turns the server's plain text into pieces the page can draw.
 
-import type { Answer, Report, Source } from '@/types';
+import type { Answer, PageToMark, Report, Source } from '@/types';
 
 export type AnswerPart = { text: string } | { sources: Source[] };
 export type PageBlock = { text: string } | { rows: string[][] };
@@ -81,8 +81,21 @@ export function niceName(name: string): string {
   return name.toLowerCase().replace(/(?<![\p{L}'])\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
-export function pageName(source: Source): string {
+export function pageName(source: Pick<Source, 'printed_page' | 'page_index'>): string {
   return source.printed_page ? `page ${source.printed_page}` : `sheet ${source.page_index}`;
+}
+
+// The private pages of a report as runs, such as pages 12 to 15 for one group.
+export function privateRanges(pages: PageToMark[], reportGroups: string[]) {
+  const ranges: { from: string; to: string; readers: string }[] = [];
+  pages.forEach((page, i) => {
+    if (reportGroups.includes(page.readers)) return;
+    const name = pageName(page);
+    const goesOn = i > 0 && pages[i - 1].readers === page.readers;
+    if (goesOn) ranges.at(-1)!.to = name;
+    else ranges.push({ from: name, to: name, readers: page.readers });
+  });
+  return ranges;
 }
 
 export function reportKind(report: Pick<Report, 'report_type' | 'period'>): string {

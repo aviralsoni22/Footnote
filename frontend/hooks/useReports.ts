@@ -53,8 +53,13 @@ export function useReports() {
     await load();
   };
 
-  const upload = async (file: File, group: string) => {
-    const { is_new: isNew } = await api.upload(file, group);
+  const mark = async (id: number, firstPage: number, lastPage: number, group: string) => {
+    await api.post(`/reports/${id}/private-pages`, { first_page: firstPage, last_page: lastPage, group });
+    await load();
+  };
+
+  const upload = async (file: File, group: string, readers: string) => {
+    const { is_new: isNew } = await api.upload(file, group, readers);
     await load();
     return isNew;
   };
@@ -62,6 +67,6 @@ export function useReports() {
   return {
     reports, examples, error, load,
     readyCount: ready.length, tickedIds,
-    toggle, tickAll, remove, upload,
+    toggle, tickAll, remove, mark, upload,
   };
 }

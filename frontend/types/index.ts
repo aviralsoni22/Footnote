@@ -8,6 +8,7 @@ export interface DemoAccount {
 }
 
 export interface Account extends DemoAccount {
+  narrower_groups: Record<string, string[]>; // for each group, those that can keep some of its people out
   file_types: string[]; // that the server can read, such as .html
   upload_megabytes: number;
 }
@@ -19,7 +20,7 @@ export interface Report {
   report_type: string | null;
   file_name: string;
   state: 'Loading' | 'Ready' | 'Needs attention';
-  note: string | null;
+  note?: string | null; // only for those who manage reports
   groups: string[];
 }
 
@@ -56,6 +57,7 @@ export interface Answer {
   worked_out: Calculation[];
   sources: Source[];
   cost: number | null;
+  partly_private: boolean; // the chosen reports have pages this person may not read
 }
 
 export type AskEvent =
@@ -63,6 +65,14 @@ export type AskEvent =
   | { step: string }
   | { answer: Answer }
   | { error: string };
+
+// A page of a report, for a manager who chooses which ones are private.
+export interface PageToMark {
+  page_index: number;
+  printed_page: number | null;
+  readers: string; // the group that may read it
+  sections: string[];
+}
 
 export interface ReportPage {
   passages: { id: string; text: string }[];

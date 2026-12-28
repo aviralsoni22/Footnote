@@ -41,10 +41,11 @@ export const api = {
   delete: async (path: string) => {
     await request('DELETE', path);
   },
-  upload: async (file: File, group: string) => {
+  upload: async (file: File, group: string, readers: string) => {
     const headers = {
       'X-File-Name': encodeURIComponent(file.name),
       'X-Group': encodeURIComponent(group),
+      'X-Readers': encodeURIComponent(readers),
     };
     const response = await request('POST', '/reports', { headers, body: file });
     return (await response.json()) as { id: number; is_new: boolean };

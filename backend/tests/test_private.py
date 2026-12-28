@@ -2,6 +2,7 @@
 
 import json
 
+import numpy as np
 import pytest
 
 from app import server, upload
@@ -22,7 +23,7 @@ from tests.test_database import (  # noqa: F401, some are fixtures
 )
 from tests.test_database import add as load
 from tests.test_server import ask, client, log_in, report_ids  # noqa: F401
-from tests.test_upload import add
+from tests.test_upload import SAMPLES, add
 
 TABLES = ("passages", "vectors", "words")
 SECRET = "Layoffs of 4321 people are planned"
@@ -368,3 +369,13 @@ def test_notes_about_private_pages_are_only_for_managers(client, owner):  # noqa
     for username, sees in (("employee", False), ("manager", True)):
         log_in(client, username)
         assert ("Mark the pages" in client.get("/reports").text) == sees
+
+
+def test_the_made_up_budget_has_a_page_that_can_be_private(owner, pool):  # noqa: F811
+    report_id, *_ = add(owner, SAMPLES / "department-budget.html", "admin", "Finance")
+    mark(owner, "admin", report_id, 2, 2, "Leadership")
+    for username, sees in (("manager", False), ("admin", True)):
+        chosen = choose(pool, username, "MARKETING.BUDGET")
+        chosen.embed_question = lambda question: np.ones(4096, dtype=np.float32)
+        found = chosen.passages("Which single cost needs approval?")
+        assert any("$100 thousand" in passage["text"] for passage in found) == sees

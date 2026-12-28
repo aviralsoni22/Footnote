@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { coverOf } from './cover.ts';
-import { niceName, splitCitations, splitFigures, splitLead, splitPage } from './text.ts';
+import { niceName, privateRanges, splitCitations, splitFigures, splitLead, splitPage } from './text.ts';
 
 const source = (id: string, page_index: number) => ({
   id, page_index, report_id: 1, subject: 'Acme', period: '2026', report_type: '10-K',
@@ -10,7 +10,7 @@ const source = (id: string, page_index: number) => ({
 });
 
 const answer = (text: string) => ({
-  text, refused: false, warnings: [], proved: [], cost: 0,
+  text, refused: false, partly_private: false, warnings: [], proved: [], cost: 0,
   sources: [source('ACME-2026-3-1', 3), source('ACME-2026-3-2', 3), source('KO-2025A-4-1', 4)],
   worked_out: [{ id: 'R1', formula: '', notes: [], sources: ['ACME-2026-3-1', 'KO-2025A-4-1'] }],
 });
@@ -55,6 +55,17 @@ test('only a long answer is cut after its first sentence', () => {
   assert.deepEqual(splitLead(`${first} ${'More. '.repeat(40)}`)[0], first);
   assert.deepEqual(splitLead('These are the figures that were asked for, by year:\n- 2026: 5\n- 2025: 4'), [
     'These are the figures that were asked for, by year:', '- 2026: 5\n- 2025: 4',
+  ]);
+});
+
+test('private pages next to each other are shown as one range', () => {
+  const page = (page_index: number, readers: string, printed_page: number | null = page_index) => (
+    { page_index, printed_page, readers, sections: [] }
+  );
+  const pages = [page(1, 'Finance'), page(2, 'Leadership'), page(3, 'Leadership'), page(4, 'Finance'), page(5, 'Leadership', null)];
+  assert.deepEqual(privateRanges(pages, ['Finance']), [
+    { from: 'page 2', to: 'page 3', readers: 'Leadership' },
+    { from: 'sheet 5', to: 'sheet 5', readers: 'Leadership' },
   ]);
 });
 

@@ -45,6 +45,8 @@ export function AnswerCard({ asked, answer, openSource, otherExample, onOpen, on
         </div>
       )}
 
+      {answer.partly_private && <p className="small">Some parts of these reports are not open to you.</p>}
+
       {answer.warnings.length > 0 && (
         <div className="note">
           <h3>Check this before you use it</h3>

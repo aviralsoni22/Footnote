@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Cover } from '@/components/Cover';
 import { Dialog } from '@/components/Dialog';
 import { Logo } from '@/components/Logo';
+import { PrivateDialog } from '@/components/PrivateDialog';
 import { UploadDialog } from '@/components/UploadDialog';
 import type { useReports } from '@/hooks/useReports';
 import { ApiError } from '@/lib/api';
@@ -87,9 +88,13 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
                   key={report.id}
                   report={report}
                   isTicked={tickedIds.includes(report.id)}
-                  mayRemove={me.may_manage_reports}
+                  me={me}
                   showsGroups={me.groups.length > 1}
                   onToggle={() => library.toggle(report.id)}
+                  onMark={async (first, last, group) => {
+                    await library.mark(report.id, first, last, group);
+                    setNotice(`Saved who may read those pages: ${nameOf(report)}`);
+                  }}
                   onRemove={async () => {
                     await library.remove(report.id);
                     // The button that had the focus is gone. Wait until the question has closed too.
@@ -133,15 +138,18 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
 interface ReportRowProps {
   report: Report;
   isTicked: boolean;
-  mayRemove: boolean;
+  me: Account;
   showsGroups: boolean;
   onToggle: () => void;
+  onMark: (firstPage: number, lastPage: number, group: string) => Promise<void>;
   onRemove: () => Promise<void>;
 }
 
-function ReportRow({ report, isTicked, mayRemove, showsGroups, onToggle, onRemove }: ReportRowProps) {
+function ReportRow({ report, isTicked, me, showsGroups, onToggle, onMark, onRemove }: ReportRowProps) {
   const [isAsking, setIsAsking] = useState(false);
+  const [isMarking, setIsMarking] = useState(false);
   const name = nameOf(report);
+  const narrower = report.groups.flatMap((group) => me.narrower_groups[group] ?? []);
 
   return (
     <li className={isTicked ? 'reportrow' : 'reportrow unticked'}>
@@ -149,18 +157,28 @@ function ReportRow({ report, isTicked, mayRemove, showsGroups, onToggle, onRemov
         <Cover reportId={report.id} isLoading={report.state === 'Loading'} />
         <span className="reportname">
           <span>{name}</span>
-          <small className={report.state === 'Needs attention' ? 'problem' : undefined}>
+          <small className={report.state !== 'Loading' && report.note ? 'problem' : undefined}>
             {noteOf(report, showsGroups)}
           </small>
         </span>
         <input type="checkbox" checked={isTicked} disabled={report.state !== 'Ready'} onChange={onToggle} />
       </label>
-      {mayRemove && report.state !== 'Loading' && (
-        <button className="cross" aria-label={`Remove ${name}`} onClick={() => setIsAsking(true)}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" /></svg>
-        </button>
+      {me.may_manage_reports && report.state !== 'Loading' && (
+        <span className="rowbuttons">
+          {report.state === 'Ready' && narrower.length > 0 && (
+            <button aria-label={`Private pages of ${name}`} title="Private pages" onClick={() => setIsMarking(true)}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v7H5zM7 9V7a3 3 0 0 1 6 0v2" /></svg>
+            </button>
+          )}
+          <button aria-label={`Remove ${name}`} title="Remove" onClick={() => setIsAsking(true)}>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" /></svg>
+          </button>
+        </span>
       )}
 
+      {isMarking && (
+        <PrivateDialog narrower={narrower} report={report} name={name} onSave={onMark} onClose={() => setIsMarking(false)} />
+      )}
       {isAsking && <RemoveQuestion name={name} onRemove={onRemove} onClose={() => setIsAsking(false)} />}
     </li>
   );
@@ -210,7 +228,7 @@ function nameOf(report: Report) {
 
 function noteOf(report: Report, showsGroups: boolean) {
   if (report.state === 'Loading') return 'Reading the file';
-  if (report.state === 'Needs attention') return report.note;
+  if (report.note) return report.note;
 
   const kind = reportKind(report);
   return showsGroups ? `${kind} · ${report.groups.join(', ')}` : kind;
