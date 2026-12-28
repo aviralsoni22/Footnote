@@ -75,6 +75,52 @@ def test_health(client, monkeypatch):
     assert "docker" not in response.text
 
 
+def test_a_server_without_its_database_is_alive_but_not_ready(client, monkeypatch):
+    monkeypatch.setattr(server.app.state.pool, "connection", broken(StoreError("away")))
+    assert client.get("/alive").json() == {"status": "ok"}
+    assert client.get("/health").status_code == 503
+
+
+def test_a_stop_waits_for_a_running_answer(owner, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(server, "get_settings", lambda: SETTINGS)
+    monkeypatch.setattr(app_database, "embed", lambda *given, **options: Vectors(VECTORS[:1]))
+    asked = threading.Event()
+
+    def slow(*given, **options):
+        asked.set()
+        time.sleep(0.5)
+        return model(PAGE["loc"], cost=0.003)(*given)
+
+    monkeypatch.setattr(server, "ask_model", slow)
+    with TestClient(server.app) as client:
+        log_in(client, "employee")
+        library = server.Library(server.app.state.pool, "employee", SETTINGS)
+        server.set_aside(library)
+        chosen = library.choose([report_ids(owner)["ACME"]])
+        # The person leaves after the first line, so only the server knows about the answer.
+        next(server.events(lambda say: server.answer("Revenue?", chosen, False, say), chosen))
+        assert asked.wait(5)
+    assert spent(owner) == pytest.approx(0.003)
+
+
+def test_a_stop_does_not_wait_for_ever(owner, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(
+        server, "get_settings", lambda: SETTINGS.model_copy(update={"stop_seconds": 0})
+    )
+    free = threading.Event()
+    started = time.perf_counter()
+    with TestClient(server.app):
+        server.in_background(free.wait, 20)
+    assert time.perf_counter() - started < 10
+    free.set()
+
+
+def test_several_servers_need_one_session_secret():
+    with pytest.raises(ValueError, match="same SESSION_SECRET"):
+        Settings(_env_file=None, servers=2)
+    assert Settings(_env_file=None, servers=2, session_secret="s" * 32).servers == 2
+
+
 def test_every_other_route_needs_a_login(client):
     assert client.get("/demo-accounts").json()[0] == {
         "username": "employee",

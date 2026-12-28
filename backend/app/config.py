@@ -69,6 +69,9 @@ class Settings(BaseSettings):
 
     # Let a visitor pick a role with no password. Turn it off wherever a report is private.
     demo_login: bool = True
+
+    servers: int = 1  # how many copies of this server share the work
+    stop_seconds: int = 120  # how long to let running answers finish before a stop
     # Signs the login cookie. If empty, a new one is made at each start and everyone logs in again.
     session_secret: SecretStr = SecretStr("")
     session_https_only: bool = False  # turn on wherever the site uses https
@@ -96,6 +99,11 @@ class Settings(BaseSettings):
             )
         if secrets[0] and not self.session_https_only:
             raise ValueError("With PAGE_SECRET, also set SESSION_HTTPS_ONLY=true.")
+        if self.servers > 1 and not secrets[1]:
+            raise ValueError(
+                "With more than one server, set the same SESSION_SECRET on all of them. Otherwise a "
+                "login on one is not known on the others."
+            )
         return self
 
 

@@ -15,4 +15,5 @@ COPY app app
 USER footnote
 ENV PATH=/srv/backend/.venv/bin:$PATH PYTHONUNBUFFERED=1
 # Most hosts choose the port and say so in PORT. "exec" lets the server hear a request to stop.
-CMD ["sh", "-c", "exec uvicorn app.server:app --host 0.0.0.0 --port ${PORT:-8000} --no-server-header --no-access-log"]
+# STOP_SECONDS is how long running answers may take to finish. See app/config.py.
+CMD ["sh", "-c", "exec uvicorn app.server:app --host 0.0.0.0 --port ${PORT:-8000} --timeout-graceful-shutdown ${STOP_SECONDS:-120} --no-server-header --no-access-log"]

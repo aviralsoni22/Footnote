@@ -18,7 +18,7 @@ from contextvars import ContextVar, copy_context
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 from queue import SimpleQueue
-from threading import Event, Thread
+from threading import Event, Thread, current_thread
 from typing import Annotated
 from urllib.parse import unquote
 
@@ -68,6 +68,7 @@ MOST_REQUEST_BYTES = 100_000  # for everything but an uploaded file
 FILE_TYPES = [".html", ".htm"]  # what app/reports.py can read
 CHECK_UPLOADS_SECONDS = 10  # how often to look for an upload another server left unfinished
 
+running: set[Thread] = set()  # answers being written, and the upload worker
 request_id: ContextVar[str] = ContextVar("request_id", default="-")
 
 
@@ -102,10 +103,15 @@ async def lifespan(app: FastAPI):
     app.state.new_upload, app.state.stopping = Event(), Event()
     saved.if_possible(lambda: saved.forget_old(app.state.pool, app.state.settings))
     if app.state.settings.allow_changes:  # looking for uploads would keep a hosted database awake
-        Thread(target=load_uploads, args=[app.state], daemon=True).start()
+        in_background(load_uploads, app.state)
     yield
     app.state.stopping.set()
     app.state.new_upload.set()
+    # Let answers finish even if the person has left, so that their cost is counted. An upload that
+    # is cut off starts again on another server.
+    end = time.monotonic() + app.state.settings.stop_seconds
+    for thread in list(running):
+        thread.join(max(0, end - time.monotonic()))
     app.state.pool.close()
 
 
@@ -116,6 +122,18 @@ app.add_middleware(  # keeps the login in a signed cookie, which the page's scri
     max_age=12 * 60 * 60,
     https_only=get_settings().session_https_only,
 )
+
+
+def in_background(work: Callable, *given) -> None:
+    def run() -> None:
+        try:
+            work(*given)
+        finally:
+            running.discard(current_thread())
+
+    thread = Thread(target=run, daemon=True)
+    running.add(thread)
+    thread.start()
 
 
 def owner_connection(settings) -> psycopg.Connection:
@@ -176,7 +194,11 @@ def refuse(request: Request) -> JSONResponse | None:
     settings, path = request.app.state.settings, request.url.path
     secret = settings.page_secret.get_secret_value()
     given = request.headers.get("x-page-secret", "")
-    if secret and path != "/health" and not hmac.compare_digest(secret.encode(), given.encode()):
+    if (
+        secret
+        and path not in ("/alive", "/health")
+        and not hmac.compare_digest(secret.encode(), given.encode())
+    ):
         return JSONResponse({"detail": "Please use the web page."}, 403)
     is_file = request.method == "POST" and path == "/reports"
     if "transfer-encoding" in request.headers and not is_file:
@@ -238,8 +260,16 @@ def library_of(request: Request) -> Library:
 MyLibrary = Annotated[Library, Depends(library_of)]
 
 
+@app.get("/alive")
+def alive() -> dict:
+    """The program runs. If this fails, start it again."""
+    return {"status": "ok"}
+
+
 @app.get("/health")
 def health(request: Request):
+    """It can answer questions. If this fails, send people to another server, but do not start this one
+    again: the database may be away, and that would not bring it back."""
     with clear_errors(), request.app.state.pool.connection() as connection:
         connection.execute("select from reports limit 0")
     return {"status": "ok"}
@@ -419,7 +449,7 @@ def events(work: Callable[[Callable[[str], None]], dict], chosen: ChosenReports)
             last = {"error": WENT_WRONG}
         waiting.put(last)
 
-    Thread(target=copy_context().run, args=[run], daemon=True).start()
+    in_background(copy_context().run, run)
     event = {"reports": chosen.ids()}
     yield json.dumps(event) + "\n"
     while "answer" not in event and "error" not in event:
