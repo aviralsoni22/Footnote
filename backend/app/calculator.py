@@ -179,7 +179,7 @@ def cells(line: str) -> list[str]:
 
 
 def check_figure(given: dict, chunks: dict[str, dict]) -> tuple[Figure, list[str]]:
-    """Return the figure as the passage prints it, and notes on anything not confirmed."""
+    """Return the figure as the passage prints it, and a warning for anything not confirmed."""
     if not isinstance(given, dict):
         raise CalculationError("a figure was not described properly")
     label, printed, unit, period, chunk_id = (
@@ -200,7 +200,7 @@ def check_figure(given: dict, chunks: dict[str, dict]) -> tuple[Figure, list[str
         raise CalculationError(f"{asked['digits']} is not printed in {chunk_id}")
     digits = places[0]["value"]
 
-    notes = []
+    warnings = []
     years = {int(year) for year in YEAR.findall(period)}
     if len(years) > 1:
         raise CalculationError(f"{label} names more than one year: {period}")
@@ -215,7 +215,11 @@ def check_figure(given: dict, chunks: dict[str, dict]) -> tuple[Figure, list[str
             )
         places = right or [place for place in places if not place["years"]]
     if year and not any(year in place["years"] for place in places):
-        notes.append(f"The year of {asked['digits']} could not be checked against a heading.")
+        warnings.append(
+            f"uses {asked['digits']} for {year}, but we could not confirm the year on its page"
+        )
+    if dated and not year:
+        warnings.append(f"uses {asked['digits']} without saying for which year")
 
     # The passage decides the sign. The model only chooses when both are printed.
     signs = {place["negative"] for place in places}
@@ -239,7 +243,9 @@ def check_figure(given: dict, chunks: dict[str, dict]) -> tuple[Figure, list[str
         raise CalculationError(f"{chunk_id} does not say that {asked['digits']} is in {scale}s")
     stated = UNITS_NOTE.search(text)
     if stated and not scale and not says_percent and digits.as_tuple().exponent == 0:
-        notes.append(f"{chunk_id} gives amounts in {stated[1].lower()}s. Check the unit.")
+        warnings.append(
+            f"uses {asked['digits']} without a unit, but its page counts in {stated[1].lower()}s"
+        )
     currency = "" if says_percent else currency_in(words)
     in_text = currencies_printed(text)
     if currency and in_text and currency not in in_text:
@@ -253,7 +259,7 @@ def check_figure(given: dict, chunks: dict[str, dict]) -> tuple[Figure, list[str
         year=year,
         chunk=chunk,
         rows={place["row"] for place in places if place["row"]},
-    ), notes
+    ), warnings
 
 
 def earlier_result(given: dict, result: Result) -> Figure:
@@ -322,12 +328,12 @@ def calculate(
     for item in given:
         earlier = (results or {}).get(str(item.get("id"))) if isinstance(item, dict) else None
         if earlier:
-            figure, extra = earlier_result(item, earlier), ["Uses unrounded earlier results."]
-            warnings += [warning for warning in earlier.warnings if warning not in warnings]
+            figure, found = earlier_result(item, earlier), earlier.warnings
+            notes = ["Uses unrounded earlier results."]
         else:
-            figure, extra = check_figure(item, by_id)
+            figure, found = check_figure(item, by_id)
         figures.append(figure)
-        notes += [note for note in extra if note not in notes]
+        warnings += [warning for warning in found if warning not in warnings]
 
     used = [(f.chunk["id"], f.value, f.year, f.label.lower()) for f in figures]
     if len(set(used)) < len(used):

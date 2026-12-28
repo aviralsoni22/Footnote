@@ -8,7 +8,7 @@ import pytest
 
 from app import search
 from app.ask import answer_question, show
-from app.calculator import CalculationError, about, calculate, read_request
+from app.calculator import CalculationError, about, calculate, check_figure, read_request
 from app.llm import Reply
 
 BASE = {"subject": "Acme Inc.", "code": "ACME", "year": 2026, "section": "Item 7"}
@@ -79,7 +79,7 @@ OLD_MARGIN = figure("20.0", "2025", "gross margin", "percent")
         # Different scales, equally exact: 1.500 billion less 1,200 million is 0.3 billion
         (
             "difference",
-            [figure("1.500", label="returns", unit="$ billion", source=EXACT), REVENUE],
+            [figure("1.500", "", "returns", "$ billion", EXACT), REVENUE],
             "0.3",
             "$0.3 billion higher",
         ),
@@ -244,7 +244,7 @@ def test_only_payments_in_a_cash_flow_statement_lose_their_brackets():
 
 
 def test_rounded_figures_and_double_counting_are_warned_about():
-    rounded = figure("1.5", label="returns", unit="$ billion", source=PROSE)
+    rounded = figure("1.5", "", "returns", "$ billion", PROSE)
     assert "approximate" in calculate("difference", [rounded, REVENUE], CHUNKS).warnings[0]
     parts = [paid("(8,779)"), paid("(9,000)", label="total paid")]
     assert "counted twice" in calculate("sum", parts, [DIVIDENDS]).warnings[0]
@@ -253,8 +253,24 @@ def test_rounded_figures_and_double_counting_are_warned_about():
 def test_doubts_are_shown():
     people = figure("6,000", label="staff", unit="people", source=PROSE)
     result = calculate("ratio", [REVENUE, people], CHUNKS)
-    assert "mixes amounts of money" in result.warnings[0]
-    assert "year of 6,000 could not be checked" in result.notes[0]
+    assert "6,000 for 2026, but we could not confirm the year" in result.warnings[0]
+    assert "mixes amounts of money" in result.warnings[1]
+
+
+@pytest.mark.parametrize(
+    ("given", "warning"),
+    [
+        (figure("$1.5", unit="$ billion", source=PROSE), "we could not confirm the year"),
+        (figure("1,200", unit="$"), "without a unit, but its page counts in millions"),
+        (figure("1,200", period=""), "without saying for which year"),
+        (figure("1,200"), None),
+        (figure("25.0%", unit="%"), None),
+    ],
+)
+def test_a_year_or_unit_that_was_not_confirmed_is_a_warning(given, warning):
+    _, warnings = check_figure(given, {chunk["id"]: chunk for chunk in CHUNKS})
+    assert len(warnings) == bool(warning)
+    assert not warning or warning in warnings[0]
     rows = calculate("growth", [REVENUE, figure("800", "2025", "costs")], CHUNKS)
     assert "two different rows" in rows.warnings[0]
     years = calculate("share", [figure("900", label="costs"), BEFORE], CHUNKS)

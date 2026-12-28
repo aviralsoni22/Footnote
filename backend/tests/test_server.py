@@ -188,6 +188,25 @@ def test_only_checked_figures_count_as_proved(answer, refused, warnings, proved)
     assert server.proved_figures(found) == proved
 
 
+def test_a_figure_with_an_unconfirmed_year_is_not_proved(client, owner, monkeypatch):  # noqa: F811
+    log_in(client, "employee")
+    owner.execute("update reports set decimal_mark = '.'")
+    figures = [
+        {"label": label, "value": value, "unit": unit, "period": "2026", "id": passage}
+        for label, value, unit, passage in (
+            ("revenue", "331,839", "million", "ACME-2026-1-1"),  # neither passage names a year
+            ("total assets", "5", "", "ACME-2026-1-3"),
+        )
+    ]
+    request = json.dumps({"calculations": [{"operation": "ratio", "figures": figures}] * 2})
+    monkeypatch.setattr(server, "ask_model", model(request))
+    answer = ask(client, [report_ids(owner)["ACME"]])[-1]["answer"]
+    assert "times" in answer["text"]
+    assert answer["proved"] == []  # so no green line and no yellow marks
+    assert len(answer["warnings"]) == len(set(answer["warnings"])) == 2
+    assert "331,839 for 2026, but we could not confirm the year" in answer["warnings"][0]
+
+
 def test_the_agent_shows_its_steps(client, owner, monkeypatch):  # noqa: F811
     log_in(client, "employee")
     read = {"tool": "statement", "subject": "ACME", "which": "balance sheet"}

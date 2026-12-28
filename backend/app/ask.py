@@ -142,7 +142,7 @@ def calculated_answer(reply: Reply, wanted: list, chunks: list[dict]) -> Answer:
         ids = dict.fromkeys(figure.chunk["id"] for figure in result.figures)
         lines.append(f"{result.sentence} [{', '.join(ids)}]")
         results.append(result)
-        warnings += result.warnings
+        warnings += [warning for warning in result.warnings if warning not in warnings]
     sources = {f.chunk["id"]: f.chunk for result in results for f in result.figures}
     text = "\n".join(lines)
     return Answer(replace(reply, text=text), False, list(sources.values()), warnings, results)
