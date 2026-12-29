@@ -121,10 +121,11 @@ def searching() -> dict:
         "left_over_places": "Filled from the merged ranking.",
         "places_per_subject": search.SUBJECT_PLACES,
         "several_subjects": "If the question names several subjects, each is searched on its own.",
-        "statements_added": f"For each subject named, its {', '.join(STATEMENTS)} are added to the "
+        "statements_added": f"For each subject named, or the only one in the chosen reports, its {', '.join(STATEMENTS)} are added to the "
         "chunks found, if its reports have them: for the years in the question, or else the newest.",
         "statements_found_by": "The official data tags on their figures, listed in rules.json. The "
-        "printed title is used only if no table has the tags.",
+        "printed title is used only if no table has the tags, as in a PDF. If more words follow the "
+        "title, the table must also have the usual rows. The longest such table is taken.",
         "most_subjects": default("max_subjects"),
         "subject_filter": "If the question names a subject, such as a company, or its short code, "
         "only the reports on it are searched. Otherwise all the chosen reports are.",

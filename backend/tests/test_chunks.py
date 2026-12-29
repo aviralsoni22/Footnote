@@ -1,5 +1,8 @@
+import pytest
+
 from app.ask import cited_ids
-from app.chunks import TEXT_LIMIT, count_tokens, embedding_pieces, make_chunks, statement_name
+from app.chunks import TEXT_LIMIT, count_tokens, embedding_pieces, is_statement, make_chunks
+from app.rules import STATEMENTS
 
 TABLE = "|  | 2026 | 2025 |\n| --- | --- | --- |\n| Cash | $5 | $4 |"
 UNLABELLED = "|  |  |  |\n| --- | --- | --- |\n| Debt | $9 | $8 |"
@@ -86,13 +89,33 @@ def test_table_within_the_limit_is_embedded_whole():
     assert "Cash $5 $4" in piece
 
 
-def test_main_statements_are_named_only_when_the_title_stands_alone():
-    table = "\n|  | 2026 |\n| --- | --- |\n| Total assets | 5 |"
-    assert statement_name("Acme\nCONSOLIDATED BALANCE SHEETS" + table) == "balance sheet"
-    assert statement_name("Acme\nCASH FLOWS STATEMENTS" + table) == "cash flow statement"
-    assert statement_name("Acme\nIncome Statements" + table) == "income statement"
-    assert statement_name("See the consolidated balance sheets for details." + table) is None
-    assert statement_name("Acme\nStatements of Comprehensive Income" + table) is None
+@pytest.mark.parametrize(
+    ("title", "rows", "name"),
+    [
+        ("CONSOLIDATED BALANCE SHEETS", ["Cash"], "balance sheet"),
+        ("CASH FLOWS STATEMENTS", ["Cash"], "cash flow statement"),
+        ("Income Statements", ["Cash"], "income statement"),
+        ("See the consolidated balance sheets for details.", ["Total assets", "Net assets"], None),
+        ("Statements of Comprehensive Income", ["Sales", "Net income"], None),
+        # With more words after the title, the usual rows must be there too.
+        ("Balance sheet as at 31 May 2026", ["Total assets", "Total equity"], "balance sheet"),
+        ("Income statement, continued", ["Revenue", "Profit for the year"], "income statement"),
+        ("Income statement effect of leases", ["Rent", "Interest"], None),
+        # Key figures have no official tag, so they always need the rows.
+        ("Key figures (consolidated)", ["Sales", "Net profit"], "key figures"),
+        ("Financial highlights", ["Total revenue", "Operating income"], "key figures"),
+        ("Key figures", ["Employees", "Sales"], None),
+    ],
+)
+def test_a_main_table_is_known_by_its_title_and_rows(title, rows, name):
+    text = f"Acme\n{title}\n|  | 2026 |\n| --- | --- |\n" + "\n".join(f"| {r} | 5 |" for r in rows)
+    assert [n for n, rule in STATEMENTS.items() if is_statement(text, rule)] == [name] * bool(name)
+
+
+def test_the_longest_of_several_tables_is_the_main_one():
+    long = TABLE + "\n| Debt | $1 | $2 |"
+    chunks = chunks_of([text("Balance sheet"), table(TABLE)], [text("Balance sheet"), table(long)])
+    assert [c["statement"] for c in chunks if c["kind"] == "table"] == [None, "balance sheet"]
 
 
 def test_tags_decide_the_statement_and_titles_are_only_a_fallback():

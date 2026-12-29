@@ -31,12 +31,14 @@
 
   "statements": {
     "balance sheet": {
-      "title": "(?:consolidated )?balance sheets?",
-      "tags": [["Assets"], ["LiabilitiesAndStockholdersEquity", "EquityAndLiabilities"]]
+      "title": "(?:consolidated )?(?:balance sheets?|statements? of financial position)",
+      "tags": [["Assets"], ["LiabilitiesAndStockholdersEquity", "EquityAndLiabilities"]],
+      "rows": ["total assets", "total (?:shareholders.? |stockholders.? )?(?:equity|liabilities)|net assets"]
     },
     "income statement": {
-      "title": "(?:consolidated )?(?:income statements?|statements? of (?:income|operations|earnings))",
-      "tags": [["NetIncomeLoss", "ProfitLoss"], ["EarningsPerShare*", "BasicEarningsLossPerShare*"]]
+      "title": "(?:consolidated )?(?:income statements?|statements? of (?:income|operations|earnings|profit (?:or|and) loss)|profit (?:or|and) loss (?:statement|account))",
+      "tags": [["NetIncomeLoss", "ProfitLoss"], ["EarningsPerShare*", "BasicEarningsLossPerShare*"]],
+      "rows": ["sales|revenues?|turnover|income", "net (?:income|profit|loss|earnings)|(?:profit|loss|income|result) (?:for|of) the"]
     },
     "cash flow statement": {
       "title": "(?:consolidated )?(?:cash flows? statements?|statements? of cash flows?)",
@@ -44,7 +46,12 @@
         ["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"],
         ["NetCashProvidedByUsedInInvestingActivities", "CashFlowsFromUsedInInvestingActivities"]
       ],
+      "rows": ["operating activities|operations", "investing activities|investments?"],
       "paid_out_rows": "^(?!.*\\b(?:proceeds|net cash|received|income|loss)\\b).*\\b(?:payments?|purchases?|repurchased?|repurchases|additions to|dividends|repayments?)\\b"
+    },
+    "key figures": {
+      "title": "(?:consolidated |group |financial )*(?:key (?:financial )?(?:figures|data|indicators)|(?:financial|performance) highlights|(?:selected|summary) (?:consolidated )?financial (?:data|information))",
+      "rows": ["sales|revenues?|turnover", "profit|income|earnings|loss"]
     }
   },
 

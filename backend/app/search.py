@@ -162,12 +162,14 @@ class Passages:
         return named
 
     def passages(self, question: str) -> list[dict]:
-        """The best chunks, plus the main statements of each subject named.
+        """The best chunks, plus the main statements of each subject named, or of the only one.
 
         A statement is one long table, so search ranks it low even when one of its rows is the
         answer. Each subject is searched on its own, so one cannot crowd out another.
         """
-        named = self.subjects_to_compare(question)
+        subjects = {code for code, _, _ in self.loaded()}
+        # With reports on one subject, "the group's sales" can only mean that one.
+        named = self.subjects_to_compare(question) or (list(subjects) if len(subjects) == 1 else [])
         if not named:
             return self.search(question)
         places = PLACES if len(named) == 1 else SUBJECT_PLACES

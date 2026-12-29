@@ -290,13 +290,15 @@ def mark_statements(pages: list[dict]) -> None:
     """
     tables = [(b, b.pop("tags")) for page in pages for b in page["blocks"] if "tags" in b]
     for statement, rule in STATEMENTS.items():
-        found = [(len(tags), block) for block, tags in tables if has_tags(tags, rule["tags"])]
+        found = [(len(tags), block) for block, tags in tables if has_tags(tags, rule.get("tags"))]
         if found:
             max(found, key=lambda pair: pair[0])[1]["statement"] = statement
 
 
-def has_tags(tags: set[str], needed: list[list[str]]) -> bool:
+def has_tags(tags: set[str], needed: list[list[str]] | None) -> bool:
     """Every group needs one of its tags. A star at the end of a tag stands for any ending."""
+    if not needed:  # such as the key figures, which have no official tag
+        return False
 
     def has(wanted: str) -> bool:
         if wanted.endswith("*"):

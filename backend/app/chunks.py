@@ -7,6 +7,7 @@ from itertools import groupby
 from app.rules import RULES, STATEMENTS, rules_for
 
 TEXT_LIMIT = 400  # tokens in one text chunk
+MOST_AFTER_TITLE = 80  # characters
 NEARBY_BLOCKS = 2  # how many blocks before a table to look at for its heading
 NEARBY_CHARACTERS = 300  # how much of each to keep
 INHERITED = "(Column headings inherited from the table above.)"
@@ -93,18 +94,37 @@ def table_text(blocks: list[dict], position: int) -> str:
     return "\n".join([*nearby, table["text"]])
 
 
-def statement_name(text: str) -> str | None:
-    """Which main statement a table is, if its title is on a line of its own above it."""
-    titles = text.split("\n|", 1)[0].splitlines()
+def name_statements(chunks: list[dict]) -> None:
+    """Name each main statement that no official tag named, as in a PDF, by its title and its rows.
+
+    Only one table for each: the longest. The parent company or a segment can have a shorter one.
+    """
+    tagged = {chunk["statement"] for chunk in chunks}
     for name, rule in STATEMENTS.items():
-        if any(re.fullmatch(rule["title"], title.strip(), re.IGNORECASE) for title in titles):
-            return name
-    return None
+        tables = [c for c in chunks if c["kind"] == "table" and not c["statement"]]
+        found = [c for c in tables if name not in tagged and is_statement(c["text"], rule)]
+        if found:
+            max(found, key=lambda chunk: chunk["text"].count("\n"))["statement"] = name
+
+
+def is_statement(text: str, rule: dict) -> bool:
+    """Whether the title stands on a line of its own above the table, and the usual rows are in it.
+
+    An official statement with nothing but its title on that line is known by that alone.
+    """
+    titles = [line.strip() for line in text.split("\n|", 1)[0].splitlines()]
+    if "tags" in rule and any(re.fullmatch(rule["title"], t, re.IGNORECASE) for t in titles):
+        return True
+    more = rf"(?:{rule['title']})(?:[\s,:(].{{0,{MOST_AFTER_TITLE}}})?"  # "for the year ended 2026"
+    names = [row.split("|")[1].strip() for row in text.splitlines() if row.startswith("|")]
+    return any(re.fullmatch(more, t, re.IGNORECASE) for t in titles) and all(
+        any(re.search(rf"\b(?:{row})\b", name, re.IGNORECASE) for name in names)
+        for row in rule["rows"]
+    )
 
 
 def make_chunks(report: dict) -> list[dict]:
     blocks = [dict(block) for page in report["pages"] for block in page["blocks"]]
-    tagged = {block.get("statement") for block in blocks}
     rules = rules_for(report["report_type"])
     sections = RULES["sections"].get(rules.get("sections"), {})
     period = report["period"]
@@ -136,10 +156,6 @@ def make_chunks(report: dict) -> list[dict]:
                 paragraphs = [page_blocks[i]["text"] for i in group]
                 found += [(kind, section, text, None) for text in join_paragraphs(paragraphs)]
         for number, (kind, section, text, statement) in enumerate(found, start=1):
-            if kind == "table" and not statement:
-                # Without tags, the printed title decides.
-                by_title = statement_name(text)
-                statement = by_title if by_title not in tagged else None
             first_line = ", ".join(filter(None, [*about, section or sections.get("before_first")]))
             chunks.append(
                 {
@@ -157,6 +173,7 @@ def make_chunks(report: dict) -> list[dict]:
                     "text": f"{first_line}\n{text}",
                 }
             )
+    name_statements(chunks)
     return chunks
 
 

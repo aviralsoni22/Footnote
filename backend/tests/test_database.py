@@ -294,6 +294,10 @@ def test_the_years_in_a_question_choose_the_reports(pool, owner):
     assert statements("How did Acme assets change from 2024 to 2026?") == {2024, 2026}
     assert statements("Acme assets in 2023") == {2024}  # the next report prints earlier years
     assert chosen.years_to_use("ACME", "Acme assets in 2030") == set()
+    # "the group" can only mean Acme when no other subject is chosen.
+    acme = choose(pool, "employee", "ACME")
+    found = acme.passages("What were the assets of the group in 2025?")
+    assert {c["year"] for c in found if c["statement"]} == {2025}
     # With no year named, search covers all of them, and the newest statement is always added.
     assert "ACME-2026-1-3" in {c["id"] for c in chosen.passages("Acme assets")}
     old = Tools(chosen, "Acme assets in 2024").run(

@@ -83,8 +83,8 @@ window.FOOTNOTE = {
   "left_over_places": "Filled from the merged ranking.",
   "places_per_subject": 6,
   "several_subjects": "If the question names several subjects, each is searched on its own.",
-  "statements_added": "For each subject named, its balance sheet, income statement, cash flow statement are added to the chunks found, if its reports have them: for the years in the question, or else the newest.",
-  "statements_found_by": "The official data tags on their figures, listed in rules.json. The printed title is used only if no table has the tags.",
+  "statements_added": "For each subject named, or the only one in the chosen reports, its balance sheet, income statement, cash flow statement, key figures are added to the chunks found, if its reports have them: for the years in the question, or else the newest.",
+  "statements_found_by": "The official data tags on their figures, listed in rules.json. The printed title is used only if no table has the tags, as in a PDF. If more words follow the title, the table must also have the usual rows. The longest such table is taken.",
   "most_subjects": 5,
   "subject_filter": "If the question names a subject, such as a company, or its short code, only the reports on it are searched. Otherwise all the chosen reports are."
  },
