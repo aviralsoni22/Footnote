@@ -163,7 +163,7 @@ class Library:
         try:
             with clear_errors(), pool.connection() as connection:
                 person = connection.execute(
-                    "select id, role, may_manage_reports, session_version, must_change_password, row_security_active('passages') as protected "
+                    "select id, role, may_manage_reports, may_manage_people, session_version, must_change_password, row_security_active('passages') as protected "
                     "from users join roles on roles.name = role where username = %s and (active or not %s)",
                     [username, must_be_active],
                 ).fetchone()
@@ -176,6 +176,7 @@ class Library:
         self.user_id = person["id"]
         self.role = person["role"]
         self.may_manage_reports = person["may_manage_reports"]
+        self.may_manage_people = person["may_manage_people"]
         self.session_version = person[
             "session_version"
         ]  # a login cookie with another one has ended

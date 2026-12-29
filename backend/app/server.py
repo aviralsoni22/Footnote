@@ -49,6 +49,14 @@ from app.llm import LLMError, NoProvider, ask_model
 from app.load import DEMO
 from app.numbers import NUMBER, numbers_in, read_number
 from app.passwords import BadPassword, Hasher, TooBusy
+from app.people import (
+    BadChange,
+    add_group,
+    add_person,
+    change_person,
+    list_people,
+    reset_password,
+)
 from app.private import mark_pages
 from app.rules import DATE
 from app.search import QuestionError
@@ -167,8 +175,9 @@ def bad_question(request: Request, error: QuestionError):
     return JSONResponse({"detail": str(error)}, 400)
 
 
+@app.exception_handler(BadChange)
 @app.exception_handler(BadPassword)
-def bad_password(request: Request, error: BadPassword):
+def bad_change(request: Request, error: BadChange | BadPassword):
     return JSONResponse({"detail": str(error)}, 400)
 
 
@@ -303,6 +312,7 @@ def person_of(request: Request) -> Library:
     if session["is_demo"]:  # many visitors share one demo person, so each has their own limit
         library.spender = visitor_of(request) or session["visitor"]
     library.may_manage_reports &= settings.allow_changes
+    library.may_manage_people &= settings.allow_changes and not session["is_demo"]
     return library
 
 
@@ -418,12 +428,84 @@ def me(library: Me) -> dict:
         "username": library.username,
         "role": library.role,
         "may_manage_reports": library.may_manage_reports,
+        "may_manage_people": library.may_manage_people,
         "must_change_password": library.must_change_password,
         "groups": library.groups(),
         "narrower_groups": library.narrower_groups() if library.may_manage_reports else {},
         "file_types": FILE_TYPES,
         "upload_megabytes": library.settings.upload_megabytes,
     }
+
+
+# ---------- People ----------
+
+
+def admin_of(library: MyLibrary) -> Library:
+    if not library.may_manage_people:
+        raise NotAllowed("You cannot manage people here.")
+    return library
+
+
+Admin = Annotated[Library, Depends(admin_of)]
+
+
+class Rights(BaseModel):
+    role: str
+    groups: list[str]
+
+
+class NewPerson(Rights):
+    username: str
+
+
+class ChangedPerson(Rights):
+    active: bool
+
+
+class NewGroup(BaseModel):
+    name: str
+
+
+@app.get("/people")
+def people(admin: Admin) -> dict:
+    with owner_connection(admin.settings) as connection:
+        return list_people(connection, admin.username)
+
+
+@app.post("/people", status_code=201)
+def new_person(wanted: NewPerson, request: Request, admin: Admin) -> dict:
+    hasher = request.app.state.door.hasher
+    with owner_connection(admin.settings) as connection:
+        added = add_person(
+            connection, hasher, admin.username, wanted.username, wanted.role, wanted.groups
+        )
+    log.info("%s added %s: %s", admin.username, added["username"], wanted.model_dump())
+    return added
+
+
+@app.put("/people/{username}", status_code=204)
+def changed_person(username: str, wanted: ChangedPerson, admin: Admin) -> None:
+    with owner_connection(admin.settings) as connection:
+        change_person(
+            connection, admin.username, username, wanted.role, wanted.groups, wanted.active
+        )
+    log.info("%s changed %s: %s", admin.username, username, wanted.model_dump())
+
+
+@app.post("/people/{username}/temporary-password")
+def temporary_password(username: str, request: Request, admin: Admin) -> dict:
+    hasher = request.app.state.door.hasher
+    with owner_connection(admin.settings) as connection:
+        given = reset_password(connection, hasher, admin.username, username)
+    log.info("%s gave %s a temporary password", admin.username, username)
+    return given
+
+
+@app.post("/groups", status_code=204)
+def new_group(wanted: NewGroup, admin: Admin) -> None:
+    with owner_connection(admin.settings) as connection:
+        add_group(connection, admin.username, wanted.name)
+    log.info("%s added the group %r", admin.username, wanted.name)
 
 
 # ---------- Reading ----------
