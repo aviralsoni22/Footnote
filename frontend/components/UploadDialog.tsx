@@ -60,6 +60,12 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
             {file ? 'Choose another file' : `${me.file_types.join(' or ')}, up to ${me.upload_megabytes} MB`}
           </button>
 
+          {me.chart_pages > 0 && (
+            <p className="small">
+              Charts can be read in a PDF only: up to {me.chart_pages} pages of them, for about ${me.chart_dollars} at most.
+            </p>
+          )}
+
           <fieldset disabled={isSending}>
             <legend>Who may see it?</legend>
             {me.groups.map((name) => (

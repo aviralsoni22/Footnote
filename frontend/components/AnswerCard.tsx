@@ -37,6 +37,10 @@ export function AnswerCard({ asked, answer, openSource, otherExample, onOpen, on
         </p>
       )}
 
+      {answer.reads_chart && (
+        <p className="note">This answer reads a chart. Compare it with the picture of the page.</p>
+      )}
+
       {answer.refused && (
         <div className="note">
           <p>No guess was made. Try another wording, or choose more reports.</p>

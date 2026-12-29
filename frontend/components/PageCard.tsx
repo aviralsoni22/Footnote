@@ -14,7 +14,8 @@ export function PageCard({ sources, source, onOpen }: PageCardProps) {
   const { page, error } = usePage(source.report_id, source.page_index);
   const paper = useRef<HTMLDivElement>(null);
   const name = pageName(source);
-  const [wantsPicture, setWantsPicture] = useState(false);
+  const [wantsPicture, setWantsPicture] = useState(source.kind === 'chart');
+  useEffect(() => setWantsPicture(source.kind === 'chart'), [source]);
   const showsPicture = wantsPicture && !!page?.has_picture;
 
   // Bring the first figure into view inside the desk, without moving the whole window.

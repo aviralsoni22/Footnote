@@ -14,6 +14,8 @@ export interface Account extends DemoAccount {
   narrower_groups: Record<string, string[]>; // for each group, those that can keep some of its people out
   file_types: string[]; // that the server can read, such as .html
   upload_megabytes: number;
+  chart_pages: number; // the most pages with charts read in one file; 0 if charts are off
+  chart_dollars: number;
 }
 
 export interface Person {
@@ -55,6 +57,7 @@ export interface Source {
   subject: string;
   period: string;
   report_type: string;
+  kind: 'text' | 'table' | 'chart';
   page_index: number;
   printed_page: number | null;
   figures: string[]; // the numbers to highlight, as the page prints them
@@ -71,6 +74,7 @@ export interface Answer {
   text: string;
   refused: boolean;
   warnings: string[];
+  reads_chart: boolean; // a model read a cited chart, so its figures are not proved
   proved: string[]; // the figures in the text that passed every check, as they are written there
   worked_out: Calculation[];
   sources: Source[];

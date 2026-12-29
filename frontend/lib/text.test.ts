@@ -5,12 +5,12 @@ import { coverOf } from './cover.ts';
 import { ageOf, niceName, privateRanges, splitCitations, splitFigures, splitLead, splitPage } from './text.ts';
 
 const source = (id: string, page_index: number) => ({
-  id, page_index, report_id: 1, subject: 'Acme', period: '2026', report_type: '10-K',
+  id, page_index, report_id: 1, subject: 'Acme', period: '2026', report_type: '10-K', kind: 'text' as const,
   printed_page: page_index, figures: [],
 });
 
 const answer = (text: string) => ({
-  text, refused: false, partly_private: false, warnings: [], proved: [], cost: 0,
+  text, refused: false, partly_private: false, reads_chart: false, warnings: [], proved: [], cost: 0,
   sources: [source('ACME-2026-3-1', 3), source('ACME-2026-3-2', 3), source('KO-2025A-4-1', 4)],
   worked_out: [{ id: 'R1', formula: '', notes: [], sources: ['ACME-2026-3-1', 'KO-2025A-4-1'] }],
 });
