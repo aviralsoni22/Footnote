@@ -45,10 +45,16 @@ def ask_model(
     client: openai.OpenAI | None = None,
     model: str | None = None,
     max_tokens: int | None = None,
+    picture: str = "",
 ) -> Reply:
+    """`picture` is a PNG in base64, for a model that accepts pictures."""
     model = model or get_settings().llm_model
     max_tokens = max_tokens or get_settings().llm_reply_tokens
     client = client or make_client()
+    content = [{"type": "text", "text": message}]
+    if picture:
+        address = {"url": f"data:image/png;base64,{picture}"}
+        content.append({"type": "image_url", "image_url": address})
     started = time.perf_counter()
     with clear_errors(model, "LLM_MODEL"):
         response = in_time(
@@ -56,7 +62,7 @@ def ask_model(
                 model=model,
                 messages=[
                     {"role": "system", "content": instructions},
-                    {"role": "user", "content": message},
+                    {"role": "user", "content": content if picture else message},
                 ],
                 max_tokens=max_tokens,
                 extra_body=provider_rule(),

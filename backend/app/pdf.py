@@ -17,6 +17,7 @@ from PIL import Image
 from pypdfium2 import raw
 
 from app.pdf_blocks import find_tables, read_blocks
+from app.pdf_charts import find_chart
 from app.pdf_lines import Line, in_reading_order, read_letters
 from app.reports import (
     PAGE_FOOTER,
@@ -176,10 +177,14 @@ def read_pdf(content: bytes, most_pages: int) -> dict:
         raise Unreadable(
             f"It has {len(document)} pages, and the most that can be read is {most_pages}."
         )
-    pages, pictures = [], []
+    pages, pictures, chart_pages = [], [], []
     for page in document:
         pages.append(in_reading_order(read_letters(page)))
         pictures.append(picture_of(page))
+        if chart := find_chart(page):
+            # All of its words, also those printed on their side, which are not in the lines.
+            words = page.get_textpage().get_text_range() if chart == "drawn" else None
+            chart_pages.append((len(pages), words))
         page.close()
     if not any(pages):
         raise Unreadable(NO_TEXT)
@@ -198,6 +203,7 @@ def read_pdf(content: bytes, most_pages: int) -> dict:
         "untagged": True,
         "pages": finished,
         "pictures": pictures,
+        "chart_pages": chart_pages,  # (page, its words if the chart is drawn, or None for a picture)
     }
 
 
