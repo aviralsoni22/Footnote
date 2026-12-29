@@ -144,6 +144,7 @@ def answering() -> dict:
             "Every number in the answer appears in a cited passage.",
             "For a calculation, every figure is printed in the passage it names.",
             "Numbers are read the way the report prints them. An unclear one is not used in a sum.",
+            "A figure from a chart never counts as checked, and is never used in a sum.",
             "Where a heading gives the year, the figure sits under the right one.",
         ],
         "private_providers_only": default("private_providers_only"),

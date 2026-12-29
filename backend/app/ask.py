@@ -8,6 +8,7 @@ import sys
 from dataclasses import dataclass, field, replace
 
 from app.calculator import CalculationError, Result, calculate, plain, read_request, rounded
+from app.charts import is_chart, without_guesses
 from app.database import StoreError, open_reports
 from app.llm import LLMError, NoReply, Reply, ask_model
 from app.numbers import NUMBER, numbers_in
@@ -48,6 +49,10 @@ to take it away use sum, not difference. unit is the currency and scale the pass
 - If any figure is missing from the passages, reply with {NOT_FOUND}: as above."""
 
 
+CHART_RULE = """(The passage above says what a chart shows. If a table or text gives the same figure, use that \
+one. Call each of its estimates an estimate, and say that it was read from a chart.)"""
+
+
 @dataclass
 class Answer:
     reply: Reply
@@ -64,7 +69,8 @@ def make_message(question: str, chunks: list[dict]) -> str:
 
 def quoted(chunk: dict) -> str:
     text = chunk["text"].replace("<", "&lt;")  # a passage cannot close its own tag
-    return f'<passage id="{chunk["id"]}">\n{text}\n</passage>'
+    rule = f"\n{CHART_RULE}" if is_chart(chunk) else ""
+    return f'<passage id="{chunk["id"]}">\n{text}\n</passage>{rule}'
 
 
 def cited_ids(text: str) -> list[str]:
@@ -84,17 +90,21 @@ def check_answer(text: str, chunks: list[dict], worked_out="") -> tuple[list[dic
     if not ids:
         warnings.append("gives no source")
     supported = numbers_in(worked_out)
-    printed = set()
+    printed, guessed = set(), set()
     for chunk in sources:
-        supported |= numbers_in(chunk["text"], chunk.get("decimal_mark", ""))
-        printed |= set(NUMBER.findall(chunk["text"]))
+        text_of_chunk = without_guesses(chunk)
+        supported |= numbers_in(text_of_chunk, chunk.get("decimal_mark", ""))
+        printed |= set(NUMBER.findall(text_of_chunk))
+        guessed |= set(NUMBER.findall(chunk["text"])) - printed
     claims = CITATION.sub("", text)
     for name in {chunk["report_type"] for chunk in chunks} | set(REPORT_TYPES):
         claims = re.sub(rf"\b{re.escape(name)}\b", "", claims)  # its digits are not a figure
     for match in dict.fromkeys(NUMBER.findall(claims)):
         claimed = numbers_in(match)
         if match not in printed and not (claimed and claimed <= supported):
-            warnings.append(f"gives {match}, which is not in the cited sources")
+            is_guess = match in guessed
+            what = "only an estimate from a chart" if is_guess else "not in the cited sources"
+            warnings.append(f"gives {match}, which is {what}")
     return sources, warnings
 
 

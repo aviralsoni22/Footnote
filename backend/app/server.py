@@ -34,6 +34,7 @@ from app import saved
 from app.agent import run_agent
 from app.ask import CITATION, NO_ANSWER, Answer, answer_question
 from app.calculator import YEAR
+from app.charts import is_chart
 from app.config import get_settings
 from app.database import (
     ChosenReports,
@@ -436,6 +437,8 @@ def me(library: Me) -> dict:
         "narrower_groups": library.narrower_groups() if library.may_manage_reports else {},
         "file_types": FILE_TYPES,
         "upload_megabytes": library.settings.upload_megabytes,
+        "chart_pages": library.settings.chart_pages,
+        "chart_dollars": library.settings.chart_dollars,
     }
 
 
@@ -667,6 +670,7 @@ def as_json(found: Answer) -> dict:
         "refused": found.refused,
         "warnings": found.warnings,
         "proved": proved_figures(found),
+        "reads_chart": any(map(is_chart, found.sources)),
         "worked_out": [
             {
                 "id": r.id,
@@ -677,7 +681,7 @@ def as_json(found: Answer) -> dict:
             for r in found.calculations
         ],
         "sources": [
-            {name: chunk[name] for name in (*about, "page_index", "printed_page")}
+            {name: chunk[name] for name in (*about, "kind", "page_index", "printed_page")}
             | {"figures": figures_used(found, chunk)}
             for chunk in found.sources
         ],
@@ -692,9 +696,9 @@ def proved_figures(found: Answer) -> list[str]:
     """The figures in the answer that the page may mark as proved.
 
     Every number was checked against its page, or worked out from numbers that were. One failed
-    check is a warning, and then nothing is marked.
+    check is a warning, and then nothing is marked. A model read the charts, so they prove nothing.
     """
-    if found.refused or found.warnings:
+    if found.refused or found.warnings or any(map(is_chart, found.sources)):
         return []
     text = DATE.sub("", CITATION.sub("", found.reply.text))
     for name in {chunk["report_type"] for chunk in found.sources}:

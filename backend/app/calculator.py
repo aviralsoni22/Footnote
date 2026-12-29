@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
 
+from app.charts import is_chart
 from app.numbers import read_number, split_numbers
 from app.rules import (
     CURRENCY_SIGN,
@@ -190,6 +191,8 @@ def check_figure(given: dict, chunks: dict[str, dict]) -> tuple[Figure, list[str
     chunk = chunks.get(chunk_id)
     if not chunk:
         raise CalculationError(f"{label} is said to come from a passage that was not retrieved")
+    if is_chart(chunk):
+        raise CalculationError(f"{label} was read from a chart, which is not exact enough")
     numbers = list(PRINTED.finditer(printed))
     if len(numbers) != 1:
         raise CalculationError(f"{label} needs exactly one number, not '{printed}'")
