@@ -7,6 +7,7 @@ them, and a wide gap parts a line into cells.
 import math
 import re
 from collections import Counter
+from itertools import pairwise
 from operator import itemgetter
 
 from pypdfium2 import raw
@@ -20,6 +21,9 @@ CELL_GAP = 0.9  # a space is about 0.3, also in lines stretched to the margin
 RAISED = 0.8  # a smaller letter that stands higher is a footnote mark
 
 RUN_GAP = 0.5  # the space between two columns of text can be narrower than between two cells
+
+PARAGRAPH_LINES = 3  # fewer can be a long label in a table
+PARAGRAPH_WIDTH = 6  # letter sizes
 
 
 class Line:
@@ -65,6 +69,7 @@ class Run:
     def __init__(self, letter):
         self.letters = [letter]
         self.left, self.right, self.bottom, self.top, _ = letter
+        self.in_paragraph = False
 
     def add(self, letter) -> None:
         self.letters.append(letter)
@@ -86,6 +91,10 @@ class Run:
     @property
     def middle(self) -> float:
         return (self.top + self.bottom) / 2
+
+    @property
+    def has_words(self) -> bool:
+        return any(letter[4].isalpha() for letter in self.letters)
 
     @property
     def is_value(self) -> bool:
@@ -171,5 +180,111 @@ def make_line(letters) -> Line:
     )
 
 
+# ---------- Columns of text ----------
+
+
 def in_reading_order(letters) -> list[Line]:
-    return join_runs(find_runs(letters))
+    runs = find_runs(letters)
+    mark_paragraphs(runs)
+    return read_columns(runs)
+
+
+def mark_paragraphs(runs: list[Run]) -> None:
+    """Lines close under each other are running text if most of them reach the right edge.
+
+    Many of its lines also start in the middle of a sentence. The labels of a table do not.
+    """
+    stacks: list[list[Run]] = []
+    for run in sorted(runs, key=lambda run: -run.middle):
+        for stack in reversed(stacks):
+            above = stack[-1]
+            if (
+                abs(run.left - above.left) < 2 * run.size
+                and abs(run.size - above.size) < 0.1 * run.size
+                and 0.5 * run.size < above.middle - run.middle < 1.5 * run.size
+            ):
+                stack.append(run)
+                break
+        else:
+            stacks.append([run])
+    for stack in stacks:
+        left, right = min(run.left for run in stack), max(run.right for run in stack)
+        full = [run for run in stack if run.right > right - 0.25 * (right - left)]
+        goes_on = [run for run in stack if run.letters[0][4].islower()]
+        if (
+            len(stack) >= PARAGRAPH_LINES
+            and right - left > PARAGRAPH_WIDTH * stack[0].size
+            and len(full) > 0.6 * len(stack)
+            and len(goes_on) > 0.3 * len(stack)
+        ):
+            for run in stack:
+                run.in_paragraph = True
+
+
+def read_columns(runs: list[Run]) -> list[Line]:
+    """The left column before the right one. What stands across both starts them again below it."""
+    best = max(
+        find_columns_of_text(runs), key=lambda found: len(found[1]) + len(found[2]), default=None
+    )
+    if best is None:
+        return join_runs(runs)
+    return [line for part in best if part for line in read_columns(part)]
+
+
+def find_columns_of_text(runs: list[Run]):
+    """Every way to part these into what is above, a left side, a right side and what is below."""
+    text = [run for run in runs if run.in_paragraph]
+    for edge in {round(run.left) - 1 for run in text} | {round(run.right) + 1 for run in text}:
+        across = [run.middle for run in runs if run.left < edge < run.right - 1]
+        across += table_rows_across(runs, edge)
+        for top, bottom in pairwise([math.inf, *sorted(across, reverse=True), -math.inf]):
+            lines = [run for run in text if bottom < run.middle < top]
+            if not lines:
+                continue
+            if bottom > -math.inf:  # the title of a table across the page belongs to the table
+                bottom = min(run.middle for run in lines) - 0.1
+            if len({run.left < edge for run in lines}) == 1:  # text beside something else
+                top = max(run.middle for run in lines) + 0.1
+                bottom = min(run.middle for run in lines) - 0.1
+            inside = [run for run in runs if bottom < run.middle < top]
+            left = [run for run in inside if run.left < edge]
+            right = [run for run in inside if run.left >= edge]
+            if left and right and are_columns(left, right):
+                above = [run for run in runs if run.middle >= top]
+                yield above, left, right, [run for run in runs if run.middle <= bottom]
+
+
+def table_rows_across(runs: list[Run], edge: float) -> list[float]:
+    """The height of each figure right of the edge whose label is left of it."""
+    found = []
+    for figure in runs:
+        if figure.left < edge or not figure.is_value:
+            continue
+        before = [run for run in runs if run.right <= figure.left and share_a_line(run, figure)]
+        label = max(before, key=lambda run: run.right, default=None)
+        if label and label.left < edge and not label.in_paragraph:
+            found.append(figure.middle)
+    return found
+
+
+def share_a_line(a: Run, b: Run) -> bool:
+    return abs(a.middle - b.middle) < 0.15 * min(a.size, b.size)
+
+
+def are_columns(left: list[Run], right: list[Run]) -> bool:
+    """Two columns of text, or text beside something else. The parts of one table are neither."""
+    text_left, text_right = (
+        sum(run.in_paragraph for run in side) >= PARAGRAPH_LINES for side in (left, right)
+    )
+    if text_left and text_right:
+        return True
+    if not text_left and not text_right:
+        return False
+    text, other = (left, right) if text_left else (right, left)
+    level = [run for run in other if any(share_a_line(run, line) for line in text)]
+    if len(level) < 0.5 * len(other):
+        return True
+    firsts = [
+        run for run in right if not any(o.left < run.left and share_a_line(o, run) for o in right)
+    ]
+    return text_left and sum(run.has_words for run in firsts) > 0.5 * len(firsts)

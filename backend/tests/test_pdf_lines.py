@@ -40,6 +40,42 @@ def test_a_raised_footnote_mark_is_not_part_of_the_amount():
     ]
 
 
+def test_two_columns_are_read_one_after_the_other():
+    words = "some running text that goes on to the edge of it"
+    left = [(50, 700 - 12 * n, f"left {n} {words}") for n in range(4)]
+    right = [(320, 700 - 12 * n, f"right {n} {words}") for n in range(4)]
+    title = (
+        50,
+        750,
+        "A title over both columns that is as wide as the whole page of this report, or nearly so",
+    )
+    found = [line.text.split()[0] + line.text.split()[1] for line in read([title, *right, *left])]
+    assert found == ["Atitle", *(f"left{n}" for n in range(4)), *(f"right{n}" for n in range(4))]
+
+
+def test_columns_at_other_heights_are_not_woven_together():
+    # Three narrow columns, whose lines stand 4 points higher or lower than those beside them.
+    lines = ("Sales in the north", "went up again, and", "that was more than", "we had hoped for.")
+    page = [
+        (50 + 110 * column, 700 - 4 * column - 12 * row, line)
+        for column in range(3)
+        for row, line in enumerate(lines)
+    ]
+    assert [line.text for line in read(page)] == [*lines] * 3
+
+
+def test_a_table_under_two_columns_stays_whole():
+    text = "some running text that goes on to the edge"
+    page = [(x, 700 - 12 * row, text) for x in (50, 320) for row in range(4)]
+    page += [(50, 600, "Sales by region")]
+    page += [(50, 580 - 14 * n, f"Region {n}") for n in range(3)]
+    page += [(400, 580 - 14 * n, f"{n},000") for n in range(3)]
+    assert cells(page)[-4:] == [
+        ["Sales by region"],
+        *([f"Region {n}", f"{n},000"] for n in range(3)),
+    ]
+
+
 def test_a_table_beside_labels_is_not_two_columns():
     page = [
         (50, 700 - 12 * n, f"A long label for the row number {n}, longer still") for n in range(4)
