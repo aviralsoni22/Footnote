@@ -14,12 +14,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 import psycopg
-from lxml import etree
 
 from app.chunks import make_chunks
 from app.config import Settings, get_settings
 from app.database import NotAllowed, StoreError, clear_errors
 from app.embeddings import embed
+from app.files import read_file
 from app.llm import LLMError, ask_model
 from app.load import group_called, load_report, start_report
 from app.private import (
@@ -32,7 +32,7 @@ from app.private import (
     private_pages,
     sees_all,
 )
-from app.reports import find_problems, read_report
+from app.reports import Unreadable, find_problems
 from app.rules import NAME_ENDING, rules_for
 from app.search import IGNORED, plain_words, split_pieces
 
@@ -266,10 +266,9 @@ def fill_report(
         [report_id],
     ).fetchone()
     try:
-        report = read_report(file_name, file)
-    except (etree.XMLSyntaxError, ValueError):
-        reason = "It is not a complete web page file, so it could not be read."
-        return fail(connection, report_id, reason)
+        report = read_file(file_name, file, settings)
+    except Unreadable as error:
+        return fail(connection, report_id, str(error))
     if problems := find_problems(report):
         return fail(connection, report_id, f"Not used, because {'; '.join(problems)}.")
     chunks = make_chunks(report)

@@ -77,7 +77,7 @@ WENT_WRONG = "Something went wrong. Please try again."
 ONE_JSON_A_LINE = "application/x-ndjson"
 REMEMBER_BROWSER_SECONDS = 30 * 24 * 60 * 60  # that someone signed in here. Not the login itself
 MOST_REQUEST_BYTES = 100_000  # for everything but an uploaded file
-FILE_TYPES = [".html", ".htm"]  # what app/reports.py can read
+FILE_TYPES = [".pdf", ".html", ".htm"]  # what app/files.py can read
 CHECK_UPLOADS_SECONDS = 10  # how often to look for an upload another server left unfinished
 
 running: set[Thread] = set()  # answers being written, and the upload worker
@@ -760,7 +760,7 @@ async def add(
         raise NotAllowed("You cannot add reports here.")
     name = Path(unquote(x_file_name).replace("\\", "/")).name[:200]
     if Path(name).suffix.lower() not in FILE_TYPES:
-        raise HTTPException(400, f"Only these files can be read for now: {', '.join(FILE_TYPES)}.")
+        raise HTTPException(400, f"Only these files can be read: {', '.join(FILE_TYPES)}.")
     settings, state = library.settings, request.app.state
     file = bytearray()
     async for part in request.stream():

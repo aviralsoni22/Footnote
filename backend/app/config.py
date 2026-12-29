@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     saved_answers_most: int = 10_000  # beyond this, the oldest go first
 
     upload_megabytes: int = 50
+    pdf_pages: int = 1000  # the most in one file
+    pdf_seconds: int = 120  # to read one
+    pdf_memory_mb: int = 1500  # for reading one, on Linux
     upload_tries: int = 3  # if the server stops or the model service is away
     question_characters: int = 1000
     daily_spending_limit: float = 0.25  # US dollars for each office, starting again at midnight UTC

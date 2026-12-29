@@ -580,7 +580,7 @@ def test_examples_are_only_for_reports_the_person_can_see(client, owner):  # noq
 
 def test_files_that_cannot_be_used(client, owner, monkeypatch):  # noqa: F811
     log_in(client, "manager")
-    assert send(client, b"%PDF", "report.pdf").status_code == 400
+    assert send(client, b"PK", "report.docx").status_code == 400
     broken_file = loaded(client, send(client, b"not a page").json()["id"])
     assert broken_file["state"] == "Needs attention"
     assert "could not be read" in broken_file["note"]

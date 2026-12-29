@@ -14,6 +14,7 @@ from app.embeddings import Embedded
 from app.llm import LLMError, Reply
 from app.reports import read_report
 from app.search import QuestionError
+from tests.make_pdf import LOCKED, make_pdf
 from tests.test_database import SETTINGS, database, owner, pool  # noqa: F401, they are fixtures
 
 SAMPLES = Path(__file__).resolve().parents[2] / "samples"
@@ -298,3 +299,24 @@ def test_a_file_that_stops_the_server_is_given_up_after_a_few_tries(owner, tmp_p
     assert row[0] == "Needs attention"
     assert "several times" in row[1]
     assert paid == [("manager", "manager", None)]  # what the earlier tries cost is not known
+
+
+def test_a_pdf_becomes_a_report_like_any_other(owner, tmp_path):  # noqa: F811
+    path = tmp_path / "policy.pdf"
+    table = [(50, 650, "Limit"), (300, 650, "2026"), (50, 636, "Hotel"), (300, 636, "$ 120")]
+    path.write_bytes(make_pdf([[(50, 700, "Hotels have a limit."), *table]], "Travel policy 2026"))
+    report_id, state, note = add(owner, path)
+    assert (state, note) == ("Ready", None)
+    found = owner.execute(
+        "select kind, text from passages where report_id = %s order by id", [report_id]
+    ).fetchall()
+    assert [kind for kind, _ in found] == ["text", "table"]
+    assert "| Hotel | $120 |" in found[1][1]
+
+
+def test_a_locked_pdf_says_what_to_do(owner, tmp_path):  # noqa: F811
+    path = tmp_path / "locked.pdf"
+    path.write_bytes(make_pdf([[(50, 700, "Secret")]], extra=LOCKED))
+    _, state, note = add(owner, path)
+    assert state == "Needs attention"
+    assert "locked with a password" in note
