@@ -66,6 +66,8 @@ def add_headings(tables_and_text: list[dict]) -> None:
     """
     previous = None
     for block in tables_and_text:
+        if block["type"] == "chart":  # it stands at the end of its page, and parts no table
+            continue
         is_table = block["type"] == "table"
         if is_table and not has_headings(block["text"]) and previous:
             above, own = heading_row(previous["text"]), heading_row(block["text"])
@@ -128,6 +130,8 @@ def make_chunks(report: dict) -> list[dict]:
                     (kind, section, table_text(page_blocks, i), page_blocks[i].get("statement"))
                     for i in group
                 ]
+            elif kind == "chart":
+                found += [(kind, section, page_blocks[i]["text"], None) for i in group]
             else:
                 paragraphs = [page_blocks[i]["text"] for i in group]
                 found += [(kind, section, text, None) for text in join_paragraphs(paragraphs)]
@@ -162,7 +166,7 @@ def embedding_pieces(chunk: dict, limit: int) -> list[str]:
     Each group repeats the introduction and headings, and search points it back to the
     whole table, so no row is lost to the embedding model's length limit.
     """
-    if chunk["kind"] == "text":
+    if chunk["kind"] != "table":
         return [chunk["text"]]
     intro, table = chunk["text"].split("\n| ", 1)
     headings, _, *rows = table.split("\n")

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import psycopg
 
+from app.charts import add_charts
 from app.chunks import make_chunks
 from app.config import Settings, get_settings
 from app.database import NotAllowed, StoreError, clear_errors
@@ -276,6 +277,8 @@ def fill_report(
     if problem := replacing_problem(connection, username, office_id, chunks, group, readers):
         return fail(connection, report_id, problem)
 
+    chart_note = add_charts(report, settings, ask)  # after the free checks, because it costs
+    chunks = make_chunks(report)
     pieces, owners = split_pieces(chunks, settings.embedding_piece_tokens)
     vectors = embed(pieces, settings=settings).vectors
     has_other_names = rules_for(report["report_type"]).get("has_other_names")
@@ -287,10 +290,12 @@ def fill_report(
             )
             save_pictures(connection, report_id, report.get("pictures", []))
             connection.execute("delete from uploads where report_id = %s", [report_id])
-            if left_out := save_names(connection, office_id, chunks[0]["code"], names, group_id):
+            left_out = save_names(connection, office_id, chunks[0]["code"], names, group_id)
+            taken = f"Already used for another subject: {', '.join(left_out)}." if left_out else ""
+            if note := " ".join(filter(None, [taken, chart_note])):
                 connection.execute(
                     "update reports set note = concat_ws(' ', note, %s::text) where id = %s",
-                    [f"Already used for another subject: {', '.join(left_out)}.", report_id],
+                    [note, report_id],
                 )
     except CannotReplace as error:  # someone marked pages while it was being read
         fail(connection, report_id, str(error))

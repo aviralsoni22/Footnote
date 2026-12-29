@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     pdf_pages: int = 1000  # the most in one file
     pdf_seconds: int = 300  # to read one and make its pictures
     pdf_memory_mb: int = 1500  # for reading one, on Linux
+    # Charts in a PDF are described once, when it is added.
+    chart_model: str = "mistralai/mistral-5-flash"  # must accept pictures
+    chart_pages: int = 20  # the most pages with charts in one file; 0 reads none
+    chart_dollars: float = 0.02  # no further chart is read once a file has cost this much
     upload_tries: int = 3  # if the server stops or the model service is away
     question_characters: int = 1000
     daily_spending_limit: float = 0.25  # US dollars for each office, starting again at midnight UTC

@@ -131,7 +131,7 @@ def load_report(
                 about["year"],
                 about["period"],
                 about["report_type"],
-                decimal_mark(chunk["text"] for chunk in chunks),
+                decimal_mark(c["text"] for c in chunks if c["kind"] != "chart"),
                 settings.embedding_model,
                 report_id,
             ],

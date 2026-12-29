@@ -157,7 +157,9 @@ def groups_for(
 def texts_by_page(chunks: list[dict]) -> dict[int, tuple]:
     pages = defaultdict(list)
     for chunk in chunks:
-        pages[chunk["page_index"]].append(chunk["text"])
+        texts = pages[chunk["page_index"]]
+        if chunk["kind"] != "chart":  # a model never describes a chart twice in the same words
+            texts.append(chunk["text"])
     return {page: tuple(texts) for page, texts in pages.items()}
 
 
@@ -175,7 +177,8 @@ def has_changed(private: dict[tuple, int], chunks: list[dict]) -> bool:
 def private_pages(connection: psycopg.Connection, report_id: int | None) -> dict[tuple, int]:
     """The text of each page that is not open to the whole of the report's group, and its group."""
     rows = connection.execute(
-        "select array_agg(text order by passages.id), min(group_id) from passages "
+        "select coalesce(array_agg(text order by passages.id) filter (where kind <> 'chart'), '{}'), "
+        "min(group_id) from passages "
         "where report_id = %(report)s and page_index in ("
         "    select page_index from passages where report_id = %(report)s and group_id not in ("
         "        select group_id from report_groups where report_id = %(report)s)) "
