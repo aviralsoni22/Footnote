@@ -145,7 +145,13 @@ def vector_text(vector: np.ndarray) -> str:
 class Library:
     """The reports one person may see, and the pages of them that they may read."""
 
-    def __init__(self, pool: ConnectionPool, username: str, settings: Settings):
+    def __init__(
+        self,
+        pool: ConnectionPool,
+        username: str,
+        settings: Settings,
+        must_be_active: bool = True,
+    ):
         self.pool = pool
         self.settings = settings
         self.username = username
@@ -154,8 +160,8 @@ class Library:
             with clear_errors(), pool.connection() as connection:
                 person = connection.execute(
                     "select id, role, may_manage_reports, row_security_active('passages') as protected "
-                    "from users join roles on roles.name = role where username = %s",
-                    [username],
+                    "from users join roles on roles.name = role where username = %s and (active or not %s)",
+                    [username, must_be_active],
                 ).fetchone()
         except psycopg.errors.InsufficientPrivilege as error:  # it did not share the roles
             raise StoreError(OLD_DATABASE) from error

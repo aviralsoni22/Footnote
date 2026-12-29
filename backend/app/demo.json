@@ -2,9 +2,9 @@
   "office": "Demo office",
   "shared_with": "Everyone",
   "roles": [
-    {"name": "Employee", "may_manage_reports": false},
-    {"name": "Report manager", "may_manage_reports": true},
-    {"name": "Admin", "may_manage_reports": true}
+    {"name": "Employee", "may_manage_reports": false, "may_manage_people": false},
+    {"name": "Report manager", "may_manage_reports": true, "may_manage_people": false},
+    {"name": "Admin", "may_manage_reports": true, "may_manage_people": true}
   ],
   "people": [
     {"username": "employee", "role": "Employee", "groups": ["Everyone"]},

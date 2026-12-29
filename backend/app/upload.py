@@ -50,7 +50,7 @@ def manager(connection: psycopg.Connection, username: str) -> tuple[int, int]:
     """The person's id and office, if they may add and remove reports."""
     person = connection.execute(
         "select users.id, office_id from users join roles on roles.name = role "
-        "where username = %s and may_manage_reports",
+        "where username = %s and may_manage_reports and active",
         [username],
     ).fetchone()
     if not person:

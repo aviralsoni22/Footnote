@@ -503,6 +503,23 @@ def test_a_manager_adds_a_report_asks_about_it_and_removes_it(client, owner, tmp
     assert client.get(f"/reports/{report['id']}/pages/1").status_code == 404
 
 
+def test_what_someone_switched_off_has_spent_still_counts(client, owner, tmp_path, monkeypatch):  # noqa: F811
+    def switch_off(*given, **options):
+        owner.execute("update users set active = false where username = 'manager'")
+        return fake_embed(*given, **options)
+
+    monkeypatch.setattr(server, "embed", switch_off)
+    log_in(client, "manager")
+    report_id = send(client, annual_report(tmp_path).read_bytes()).json()["id"]
+    log_in(client, "admin")
+    assert loaded(client, report_id)["state"] == "Ready"
+    for _ in range(100):  # the amount set aside is replaced by the real cost, just after
+        if 0 < spent(owner) < SETTINGS.agent_max_cost:
+            break
+        time.sleep(0.05)
+    assert 0 < spent(owner) < SETTINGS.agent_max_cost
+
+
 def test_who_may_add_and_remove(client, owner):  # noqa: F811
     ids = report_ids(owner)
     log_in(client, "employee")

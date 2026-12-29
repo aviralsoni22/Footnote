@@ -9,6 +9,7 @@ From the backend folder:
 import json
 import sys
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 
 import numpy as np
@@ -37,15 +38,24 @@ do $$ declare ours text; begin
 end $$"""
 
 
-def add_demo(connection: psycopg.Connection) -> None:
-    """The office, roles and ready-made accounts in demo.json."""
+def add_office(connection: psycopg.Connection, groups: Iterable[str]) -> None:
+    """The office and roles in demo.json, with these groups and nobody in them."""
     connection.execute("insert into offices (name) values (%s)", [DEMO["office"]])
     cursor = connection.cursor()
-    cursor.executemany("insert into roles values (%(name)s, %(may_manage_reports)s)", DEMO["roles"])
-    groups = dict.fromkeys(name for person in DEMO["people"] for name in person["groups"])
+    cursor.executemany(
+        "insert into roles (name, may_manage_reports, may_manage_people) "
+        "values (%(name)s, %(may_manage_reports)s, %(may_manage_people)s)",
+        DEMO["roles"],
+    )
     cursor.executemany(
         "insert into groups (office_id, name) select id, %s from offices", [[g] for g in groups]
     )
+
+
+def add_demo(connection: psycopg.Connection) -> None:
+    """The office, roles and ready-made accounts in demo.json."""
+    add_office(connection, dict.fromkeys(g for person in DEMO["people"] for g in person["groups"]))
+    cursor = connection.cursor()
     cursor.executemany(
         "insert into users (office_id, username, role) "
         "select id, %(username)s, %(role)s from offices",

@@ -610,7 +610,8 @@ def load_uploads(state) -> None:
     """
 
     def pay(username: str, spender: str, cost: float | None) -> None:
-        library = Library(state.pool, username, state.settings)
+        # Someone switched off while the file was read has still spent this.
+        library = Library(state.pool, username, state.settings, must_be_active=False)
         library.spender = spender
         settle(library, cost)
 
