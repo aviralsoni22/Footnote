@@ -124,7 +124,8 @@ Only Caddy can be reached from outside.
    ```
 
 4. Make the first backup of it: `docker compose exec backup sh /backup.sh now`
-5. Open http://localhost:8080 and follow step 5 above.
+5. Make the first admin. It asks for a password: `docker compose run --rm server python -m app.people YOURNAME`
+6. Open http://localhost:8080, sign in, and add the others under "People and groups".
 
 - **More servers:** change `SERVERS` in `deploy/.env` and run step 2 again.
 - **A new version:** run `sh deploy/update.sh` (on Windows, in Git Bash). It starts new servers before it stops the old ones.
@@ -154,8 +155,8 @@ docker compose exec backup sh /backup.sh restore
 docker compose exec backup sh /backup.sh restore footnote-20261227-093000.dump
 ```
 
-- **Everything since the backup is undone.** Mark again the pages that were made private since, and remove again the
-  reports that were removed. Until then, people can read them.
+- **Everything since the backup is undone.** Mark again the pages that were made private since, remove again the
+  reports that were removed, and switch off again the people who left. Until then, they can sign in and read them.
 - The database from before is kept as `footnote_before_` and the time. It holds private text too, so delete it when you
   are sure: `docker compose exec database dropdb -U footnote_owner NAME`. A restore that failed can leave a
   `footnote_new_` in the same way. `docker compose exec database psql -U footnote_owner -l footnote` lists them all.
@@ -169,7 +170,8 @@ whether your plan includes them. Restore into a new database, compare the report
 
 ## If you allow uploads
 
-- **Set** `ALLOW_CHANGES=true` and `DATABASE_OWNER_URL`. Only do this where you trust everyone who can log in.
+- **Set** `ALLOW_CHANGES=true` and `DATABASE_OWNER_URL`. Without `DEMO_LOGIN`, only the people an admin added
+  can log in, and adding people needs both settings too.
 - **Keep one server always running, with its processor on between requests.** Reports are read in the background.
   A host that stops idle machines also stops that work.
 - **Nothing is lost if it stops.** The file waits in the database, and the next server to start reads it from the

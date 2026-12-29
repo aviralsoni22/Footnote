@@ -10,9 +10,25 @@ export interface DemoAccount {
 export interface Account extends DemoAccount {
   is_demo: boolean; // they picked a role, so there is no password
   must_change_password: boolean; // an admin made the one they have
+  may_manage_people: boolean;
   narrower_groups: Record<string, string[]>; // for each group, those that can keep some of its people out
   file_types: string[]; // that the server can read, such as .html
   upload_megabytes: number;
+}
+
+export interface Person {
+  username: string;
+  role: string;
+  groups: string[];
+  active: boolean;
+  has_password: boolean;
+  must_change_password: boolean;
+}
+
+export interface Office {
+  people: Person[];
+  roles: string[]; // to choose from
+  groups: string[];
 }
 
 export interface Report {

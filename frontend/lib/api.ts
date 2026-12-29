@@ -35,8 +35,12 @@ function json(body: unknown): RequestInit {
 
 export const api = {
   get: async <T>(path: string): Promise<T> => (await request('GET', path)).json(),
-  post: async (path: string, body: unknown = {}) => {
-    await request('POST', path, json(body));
+  post: async <T = void>(path: string, body: unknown = {}): Promise<T> => {
+    const response = await request('POST', path, json(body));
+    return (response.status === 204 ? undefined : await response.json()) as T;
+  },
+  put: async (path: string, body: unknown) => {
+    await request('PUT', path, json(body));
   },
   delete: async (path: string) => {
     await request('DELETE', path);

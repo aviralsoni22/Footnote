@@ -4,6 +4,7 @@ import { Cover } from '@/components/Cover';
 import { Dialog } from '@/components/Dialog';
 import { Logo } from '@/components/Logo';
 import { PasswordForm } from '@/components/PasswordForm';
+import { PeopleDialog } from '@/components/PeopleDialog';
 import { PrivateDialog } from '@/components/PrivateDialog';
 import { UploadDialog } from '@/components/UploadDialog';
 import type { useReports } from '@/hooks/useReports';
@@ -23,6 +24,7 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
   const [isOpen, setIsOpen] = useState(false); // only matters on a phone, where the list starts closed
   const [isUploading, setIsUploading] = useState(false);
   const [isChanging, setIsChanging] = useState(false); // their own password
+  const [isManaging, setIsManaging] = useState(false); // the people of the office
   const [notice, setNotice] = useState('');
   const findBox = useRef<HTMLInputElement>(null);
 
@@ -115,6 +117,9 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
               Upload a report
             </button>
           )}
+          {me.may_manage_people && (
+            <button className="plain" onClick={() => setIsManaging(true)}>People and groups</button>
+          )}
           <p className="small" role="status">
             {notice || (isReading && 'You can choose the new report once it has been read.')}
           </p>
@@ -134,6 +139,7 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
           onClose={() => setIsUploading(false)}
         />
       )}
+      {isManaging && <PeopleDialog me={me.username} onClose={() => setIsManaging(false)} />}
       {isChanging && (
         <Dialog title="Change your password" isBusy={false} onClose={() => setIsChanging(false)}>
           {(close) => (
