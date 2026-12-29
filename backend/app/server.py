@@ -48,7 +48,7 @@ from app.database import (
 from app.embeddings import embed
 from app.llm import LLMError, NoProvider, ask_model
 from app.load import DEMO
-from app.numbers import NUMBER, numbers_in, read_number
+from app.numbers import numbers_in, printed_numbers, whole_numbers
 from app.passwords import BadPassword, Hasher, TooBusy
 from app.people import (
     BadChange,
@@ -703,7 +703,7 @@ def proved_figures(found: Answer) -> list[str]:
     text = DATE.sub("", CITATION.sub("", found.reply.text))
     for name in {chunk["report_type"] for chunk in found.sources}:
         text = text.replace(name, "")  # its digits are not a figure
-    figures = dict.fromkeys(NUMBER.findall(text))
+    figures = dict.fromkeys(whole_numbers(text))
     return [figure for figure in figures if len(figure) > 1 and not YEAR.fullmatch(figure)]
 
 
@@ -719,12 +719,12 @@ def figures_used(found: Answer, chunk: dict) -> list[str]:
         for figure in result.figures:
             if not figure.result and figure.chunk["id"] == chunk["id"]:
                 claims.add(abs(figure.value))
-    copied = {text for text in NUMBER.findall(answer) if len(text) > 1}
-    printed = dict.fromkeys(NUMBER.findall(text))
+    copied = {text for text in whole_numbers(answer) if len(text) > 1}
+    printed, _ = printed_numbers(text, mark)
     return [
         text
-        for text in printed
-        if (text in copied or read_number(text, mark) in claims) and not YEAR.fullmatch(text)
+        for text, value in printed.items()
+        if (text in copied or value in claims) and not YEAR.fullmatch(text)
     ]
 
 

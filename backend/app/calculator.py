@@ -152,7 +152,7 @@ def places_printed(asked: str, text: str, mark: str) -> list[dict]:
         previous = line
         parts = cells(line) if table else [line]
         for column, part in enumerate(parts):
-            halves = split_numbers(part, mark)
+            halves = split_numbers(part, text, mark)
             for match in PRINTED.finditer(part):
                 if read_number(match["digits"], mark) != wanted:
                     continue

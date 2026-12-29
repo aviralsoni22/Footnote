@@ -4,7 +4,7 @@ import pytest
 
 from app.ask import check_answer
 from app.calculator import CalculationError, calculate
-from app.numbers import decimal_mark, numbers_in, read_number
+from app.numbers import decimal_mark, numbers_in, printed_numbers, read_number
 from app.search import SearchIndex
 
 
@@ -95,3 +95,39 @@ def test_half_a_number_is_never_used(printed):
 def test_an_answer_is_checked_in_the_reports_own_marks(claim, is_right):
     _, warnings = check_answer(f"It was {claim} [NORD-2026-1-1].", GERMAN)
     assert (warnings == []) is is_right
+
+
+@pytest.mark.parametrize(
+    ("text", "clear", "unclear"),
+    [
+        ("| Sales | 12 433 | 11 980 |", {12433, 11980}, 0),  # never over the border of a column
+        ("Sales were 8 696 million", {8696}, 0),
+        ("Sales were 8\u202f696", {8696}, 0),
+        ("Umsatz 8 696,5 Mio. €", {Decimal("8696.5")}, 0),
+        ("Sales of CHF 1'234", {1234}, 0),
+        ("Sales 450 230", set(), 3),  # one number, or two years
+        ("Sales 12 433 11 980 in all", set(), 6),
+        ("Up from 1,250 to 450 230 people", {1250, 450, 230}, 0),  # commas part thousands here
+        ("In 2026 450 people left", {2026, 450}, 0),
+    ],
+)
+def test_thousands_parted_by_a_space(text, clear, unclear):
+    found, not_clear = printed_numbers(text, ".")
+    assert (set(found.values()), len(not_clear)) == (clear, unclear)
+
+
+@pytest.mark.parametrize(
+    ("answer", "warning"),
+    [
+        ("Sales were 8 696", ""),
+        ("Sales were 8,696", ""),
+        ("Sales were 9 696", "gives 9 696, which is not in the cited sources"),
+        ("Sales were 696", "gives 696, which is not in the cited sources"),
+        ("Costs were 450 230", "gives 450 230, which is perhaps two numbers on the cited page"),
+        ("Costs were 450", "gives 450, which is perhaps two numbers on the cited page"),
+    ],
+)
+def test_half_of_a_number_is_never_checked(answer, warning):
+    text = "Costs 450 230\n|  | 2026 | 2025 |\n| --- | --- | --- |\n| Sales | 8 696 | 9 449 |"
+    _, warnings = check_answer(f"{answer} [NORD-2026-1-1].", passage(text))
+    assert warnings == [warning] * bool(warning)

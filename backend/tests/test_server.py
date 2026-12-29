@@ -262,6 +262,7 @@ def test_a_date_is_not_marked_as_a_figure(answer, marked):
         ("On June 30, 2026 it kept $1,250 million, or 4.5% [A-1].", False, [], ["1,250", "4.5"]),
         ("The 10-K for 2026 names 7 shops [A-1].", False, [], []),
         ("It kept 1,250 and 999 [A-1].", False, ["gives 999, which is not there"], []),
+        ("It kept 1 250 million [A-1].", False, [], ["1 250"]),  # whole, not 250 alone
         ("NOT FOUND: only 1,250 is given.", True, [], []),
     ],
 )

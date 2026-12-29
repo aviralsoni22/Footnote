@@ -39,6 +39,13 @@ def currency_in(text: str) -> str:
     return ""
 
 
+def is_unit(word: str) -> bool:
+    """Whether a word after a number is a currency or a scale, such as "CHF" or "Mio."."""
+    word = word.strip(".,;:)").lower()
+    short = {short for scale in RULES["scales"].values() for short in scale["short"]}
+    return word in SCALES or word in short or bool(currency_in(word))
+
+
 def currencies_printed(text: str) -> set[str]:
     """Only signs and codes in capitals: a word such as "euros" may be about something else."""
     codes = {name.upper(): c for c, names in RULES["currencies"].items() for name in names}

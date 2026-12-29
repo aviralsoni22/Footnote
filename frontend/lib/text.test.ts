@@ -40,6 +40,8 @@ test('only whole figures are highlighted', () => {
   assert.deepEqual(splitFigures('5,200, 15,200 and 5,200.5', ['5,200']), ['', '5,200', ', 15,200 and 5,200.5']);
   assert.deepEqual(splitFigures('$4.5%.', ['4.5']), ['', '$4.5%', '.']);
   assert.deepEqual(splitFigures('Marge 12,5 %', ['12,5']), ['Marge ', '12,5 %', '']);
+  assert.deepEqual(splitFigures('8 696, 12 696 and 696', ['8 696', '696']), ['', '8 696', ', 12 696 and ', '696', '']);
+  assert.deepEqual(splitFigures('In 2026 450 left', ['450']), ['In 2026 ', '450', ' left']);
   assert.deepEqual(splitFigures('none', []), ['none']);
 });
 

@@ -9,6 +9,7 @@ export type PageBlock = { text: string } | { rows: string[][] };
 const ID = '(?:R\\d+|[\\p{L}\\p{N}.]+-\\d+[\\p{L}\\p{N}]*-\\d+-\\d+)';
 const LONG_ANSWER = 220; // characters
 const SHORTEST_LEAD = 40;
+const GAP = "[ \\u00a0\\u2009\\u202f'’]"; // what can part the thousands, besides a comma or a point
 const CITATION = new RegExp(`\\s*\\[(${ID}(?:\\s*[,;]\\s*${ID})*)\\]`, 'gu');
 
 // "Sales rose 5% [R1]." becomes the words, and the pages behind [R1].
@@ -67,12 +68,15 @@ export function splitPage(text: string): PageBlock[] {
 }
 
 // Cuts text around the figures. Every second piece is a figure: "in 2026, 5,200 units" with
-// "5,200" gives ["in 2026, ", "5,200", " units"], and leaves 15,200 alone. A "$" before it or a "%"
-// after it belongs to the figure.
+// "5,200" gives ["in 2026, ", "5,200", " units"], and leaves 15,200 alone, and the 696 of 8 696. A "$"
+// before it or a "%" after it belongs to the figure.
 export function splitFigures(text: string, figures: string[]): string[] {
   if (!figures.length) return [text];
-  const either = figures.map((figure) => figure.replaceAll('.', '\\.')).join('|');
-  return text.split(new RegExp(`((?:\\p{Sc}\\s?)?(?<![\\d.,])(?:${either})(?![\\d]|[.,]\\d)(?:\\s?%)?)`, 'u'));
+  const longestFirst = [...figures].sort((a, b) => b.length - a.length); // 8 696 before 8
+  const either = longestFirst.map((figure) => figure.replaceAll('.', '\\.')).join('|');
+  const start = `(?<![\\d.,]|(?<!\\d)\\d{1,3}${GAP}(?=\\d{3}(?!\\d)))`;
+  const end = `(?!\\d|[.,]\\d|${GAP}\\d{3}(?!\\d))`;
+  return text.split(new RegExp(`((?:\\p{Sc}\\s?)?${start}(?:${either})${end}(?:\\s?%)?)`, 'u'));
 }
 
 // Official reports often print names in capitals.

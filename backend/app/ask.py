@@ -11,7 +11,7 @@ from app.calculator import CalculationError, Result, calculate, plain, read_requ
 from app.charts import is_chart, without_guesses
 from app.database import StoreError, open_reports
 from app.llm import LLMError, NoReply, Reply, ask_model
-from app.numbers import NUMBER, numbers_in
+from app.numbers import numbers_in, printed_numbers, whole_numbers
 from app.rules import REPORT_TYPES
 from app.search import Passages, QuestionError
 
@@ -90,20 +90,25 @@ def check_answer(text: str, chunks: list[dict], worked_out="") -> tuple[list[dic
     if not ids:
         warnings.append("gives no source")
     supported = numbers_in(worked_out)
-    printed, guessed = set(), set()
+    printed, unclear, guessed = set(), set(), set()
     for chunk in sources:
         text_of_chunk = without_guesses(chunk)
-        supported |= numbers_in(text_of_chunk, chunk.get("decimal_mark", ""))
-        printed |= set(NUMBER.findall(text_of_chunk))
-        guessed |= set(NUMBER.findall(chunk["text"])) - printed
+        clear, not_clear = printed_numbers(text_of_chunk, chunk.get("decimal_mark", ""))
+        supported |= {value for value in clear.values() if value is not None}
+        printed |= set(clear)
+        unclear |= not_clear
+        guessed |= set(whole_numbers(chunk["text"])) - printed - unclear
     claims = CITATION.sub("", text)
     for name in {chunk["report_type"] for chunk in chunks} | set(REPORT_TYPES):
         claims = re.sub(rf"\b{re.escape(name)}\b", "", claims)  # its digits are not a figure
-    for match in dict.fromkeys(NUMBER.findall(claims)):
+    for match in dict.fromkeys(whole_numbers(claims)):
         claimed = numbers_in(match)
         if match not in printed and not (claimed and claimed <= supported):
-            is_guess = match in guessed
-            what = "only an estimate from a chart" if is_guess else "not in the cited sources"
+            what = "not in the cited sources"
+            if match in guessed:
+                what = "only an estimate from a chart"
+            elif match in unclear:
+                what = "perhaps two numbers on the cited page"
             warnings.append(f"gives {match}, which is {what}")
     return sources, warnings
 
