@@ -149,7 +149,7 @@ docs/                 the explainer page, and how to go online
 
 ## Good to know
 
-- The login is a demo without passwords, so do not load private files.
+- The login is a demo without passwords, so do not load private files. It is off unless `DEMO_LOGIN=true` is set.
 - An AI model can still be wrong, so check the page beside the answer.
 
 ## License

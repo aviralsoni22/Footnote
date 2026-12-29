@@ -1,6 +1,7 @@
 """Loading, replacing and removing reports, against a real Postgres. Models are stand-ins."""
 
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -277,7 +278,10 @@ def test_an_upload_survives_a_restart(owner, tmp_path):  # noqa: F811
             upload.load_next(first, SETTINGS, embed=killed)
         # While that server holds the job, another one leaves it alone.
         assert not upload.load_next(owner, SETTINGS, embed=fake_embed, ask=says("[]"))
-    assert upload.load_next(owner, SETTINGS, embed=fake_embed, ask=says("[]"))
+    for _ in range(50):  # Postgres needs a moment to notice that the first one has gone
+        if upload.load_next(owner, SETTINGS, embed=fake_embed, ask=says("[]")):
+            break
+        time.sleep(0.1)
     states = owner.execute("select state from reports where id = %s", [report_id]).fetchall()
     assert states == [("Ready",)]
     assert owner.execute("select count(*) from uploads").fetchone() == (0,)

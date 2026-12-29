@@ -167,8 +167,34 @@ def test_a_changed_cookie_is_refused(client):
 
 def test_demo_login_can_be_turned_off(client):
     client.app.state.settings = SETTINGS.model_copy(update={"demo_login": False})
-    assert client.get("/demo-accounts").json() == []
-    assert client.post("/login", json={"username": "admin"}).status_code == 403
+    assert client.get("/demo-accounts").status_code == 404
+    assert client.post("/login", json={"username": "admin"}).status_code == 404
+
+
+def test_a_login_ends(client, monkeypatch):
+    log_in(client, "employee")
+    later = time.time() + SETTINGS.session_hours * 60 * 60 + 1
+    monkeypatch.setattr(server.time, "time", lambda: later)
+    assert client.get("/reports").status_code == 401
+
+
+def test_other_rights_end_a_login(client, owner):  # noqa: F811
+    log_in(client, "employee")
+    owner.execute("update users set session_version = session_version + 1")
+    assert client.get("/reports").status_code == 401
+
+
+def test_another_site_cannot_change_anything(client):
+    log_in(client, "employee")
+    for site in ("cross-site", "same-site"):
+        assert client.post("/logout", headers={"sec-fetch-site": site}).status_code == 403
+    assert client.post("/logout", headers={"sec-fetch-site": "same-origin"}).status_code == 204
+
+
+def test_the_cookie_is_out_of_reach_of_scripts_and_other_sites(client):
+    response = client.post("/login", json={"username": "employee"})
+    cookie = response.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=lax" in cookie
 
 
 # ---------- Reading ----------

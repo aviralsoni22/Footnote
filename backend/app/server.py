@@ -119,7 +119,6 @@ app = FastAPI(title="FootNote", lifespan=lifespan)
 app.add_middleware(  # keeps the login in a signed cookie, which the page's scripts cannot read
     SessionMiddleware,
     secret_key=get_settings().session_secret.get_secret_value() or secrets.token_hex(),
-    max_age=12 * 60 * 60,
     https_only=get_settings().session_https_only,
 )
 
@@ -200,6 +199,12 @@ def refuse(request: Request) -> JSONResponse | None:
         and not hmac.compare_digest(secret.encode(), given.encode())
     ):
         return JSONResponse({"detail": "Please use the web page."}, 403)
+    # The browser says where a request comes from, and a page cannot change that.
+    if request.method != "GET" and request.headers.get("sec-fetch-site") not in (
+        None,  # not a browser, so nobody's cookie is at risk
+        "same-origin",
+    ):
+        return JSONResponse({"detail": "Please use the web page."}, 403)
     is_file = request.method == "POST" and path == "/reports"
     if "transfer-encoding" in request.headers and not is_file:
         return JSONResponse({"detail": "Please say how long the request is."}, 411)
@@ -214,8 +219,7 @@ def visitor_of(request: Request) -> str:
     Clearing cookies does not change it. One home often has a whole /64 of new-style addresses, so
     those count as one.
     """
-    settings = request.app.state.settings
-    if not settings.page_secret.get_secret_value():
+    if not request.app.state.settings.page_secret.get_secret_value():
         return ""
     try:
         address = ip_address(request.headers.get("x-visitor-address", ""))
@@ -223,7 +227,7 @@ def visitor_of(request: Request) -> str:
         home = str(ip_network(f"{address}/{64 if address.version == 6 else 32}", strict=False))
     except ValueError:
         home = "unknown"  # all of these share one limit
-    key = settings.session_secret.get_secret_value().encode()
+    key = request.app.state.settings.session_secret.get_secret_value().encode()
     return hmac.new(key, home.encode(), "sha256").hexdigest()[:16]
 
 
@@ -243,17 +247,31 @@ class Login(BaseModel):
     username: str
 
 
+def start_session(request: Request, username: str, is_demo: bool) -> None:
+    library = Library(request.app.state.pool, username, request.app.state.settings)
+    request.session.update(
+        username=username,
+        version=library.session_version,
+        is_demo=is_demo,
+        ends=time.time() + library.settings.session_hours * 60 * 60,
+    )
+
+
 def library_of(request: Request) -> Library:
     """The reports of whoever is logged in."""
-    username = request.session.get("username")
-    if not username:
+    session, settings = request.session, request.app.state.settings
+    if not session.get("username") or session.get("ends", 0) < time.time():
         raise HTTPException(401, "Please log in.")
     try:
-        library = Library(request.app.state.pool, username, request.app.state.settings)
-    except NotAllowed as error:  # the account was removed after they logged in
+        library = Library(request.app.state.pool, session["username"], settings)
+    except NotAllowed as error:  # they were switched off after they logged in
         raise HTTPException(401, "Please log in.") from error
-    library.spender = visitor_of(request) or request.session["visitor"]
-    library.may_manage_reports &= library.settings.allow_changes
+    # A cookie from the role picker is worth nothing on a server for real people.
+    if session["version"] != library.session_version or session["is_demo"] > settings.demo_login:
+        raise HTTPException(401, "Please log in.")
+    if session["is_demo"]:  # many visitors share one demo person, so each has their own limit
+        library.spender = visitor_of(request) or session["visitor"]
+    library.may_manage_reports &= settings.allow_changes
     return library
 
 
@@ -275,12 +293,15 @@ def health(request: Request):
     return {"status": "ok"}
 
 
-@app.get("/demo-accounts")
+def demo_only(request: Request) -> None:
+    if not request.app.state.settings.demo_login:
+        raise HTTPException(404, "Not Found")
+
+
+@app.get("/demo-accounts", dependencies=[Depends(demo_only)])
 def demo_accounts(request: Request) -> list[dict]:
-    """The roles a visitor can pick from. Empty when the demo login is off."""
+    """The roles a visitor can pick from. Where the demo is off, this does not exist."""
     settings = request.app.state.settings
-    if not settings.demo_login:
-        return []
     managers = {role["name"] for role in DEMO["roles"] if role["may_manage_reports"]}
     return [
         person | {"may_manage_reports": person["role"] in managers and settings.allow_changes}
@@ -288,13 +309,12 @@ def demo_accounts(request: Request) -> list[dict]:
     ]
 
 
-@app.post("/login")
+@app.post("/login", dependencies=[Depends(demo_only)])
 def login(wanted: Login, request: Request) -> dict:
     limit(request, "login", request.app.state.settings.logins_per_minute)
-    # ponytail: no passwords, only the demo accounts. Real accounts come before private files.
-    if wanted.username not in {account["username"] for account in demo_accounts(request)}:
+    if wanted.username not in {person["username"] for person in DEMO["people"]}:
         raise HTTPException(403, "There is no such demo account.")
-    request.session["username"] = wanted.username
+    start_session(request, wanted.username, is_demo=True)
     # Kept when they switch roles, so that does not start their daily limit again.
     # Clearing cookies does, unless the page says which address they come from (page_secret).
     request.session.setdefault("visitor", secrets.token_hex(8))

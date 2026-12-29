@@ -75,6 +75,7 @@ Give the host the `backend` folder, which holds the `Dockerfile`, and these sett
 | `SESSION_SECRET` | The first secret. It signs the login cookies |
 | `PAGE_SECRET` | The second secret. The server then answers only your page |
 | `SESSION_HTTPS_ONLY` | `true` |
+| `DEMO_LOGIN` | `true`, so visitors pick a role. Without it nobody can log in yet |
 | `ALLOW_CHANGES` | `false`, so visitors cannot add or remove reports |
 | `SERVERS` | How many copies may run at once. All of them need the same two secrets |
 | `STOP_SECONDS` | How long to let running answers finish before a stop. The default is 120. Some hosts allow only 10 seconds: then choose 4, because it is used twice |

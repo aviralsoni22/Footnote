@@ -27,6 +27,7 @@ SETTINGS = Settings(
     _env_file=None,
     database_url=f"postgresql://footnote_app{LOCAL}",
     database_owner_url=f"postgresql://footnote_owner{LOCAL}",
+    demo_login=True,
     database_connections=1,  # everyone shares one connection, so nothing may be left behind on it
 )
 OWNER = SETTINGS.database_owner_url.get_secret_value()

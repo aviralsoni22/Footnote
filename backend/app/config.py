@@ -75,8 +75,10 @@ class Settings(BaseSettings):
     password_lanes: int = 1
     passwords_at_once: int = 4  # how many may be checked together, as each one takes that memory
 
-    # Let a visitor pick a role with no password. Turn it off wherever a report is private.
-    demo_login: bool = True
+    session_hours: float = 12  # then everyone logs in again
+
+    # A demo: a visitor picks a role with no password. Off unless you ask for it.
+    demo_login: bool = False
 
     servers: int = 1  # how many copies of this server share the work
     stop_seconds: int = 120  # how long to let running answers finish before a stop

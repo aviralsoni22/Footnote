@@ -125,7 +125,9 @@ def test_long_titles_that_start_alike_get_different_codes():
 # ---------- Nothing is hard-coded ----------
 
 DATA_FILES = ("rules.json", "demo.json")
-US_ONLY = r"\bSEC\b|\bfilings?\b|\btickers?\b|\bfiscal\b|\b10-[KQ]\b|\bdei:|\bus-gaap\b"
+US_ONLY = (
+    r"\bSEC\b(?!-fetch-site)|\bfilings?\b|\btickers?\b|\bfiscal\b|\b10-[KQ]\b|\bdei:|\bus-gaap\b"
+)
 
 
 def test_no_company_report_type_or_group_is_named_in_the_code():
