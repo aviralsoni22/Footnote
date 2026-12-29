@@ -67,6 +67,14 @@ class Settings(BaseSettings):
 
     command_line_user: str = "admin"  # whose reports the commands use, as there is no sign-in
 
+    # Passwords. The memory, rounds and lanes are the least that OWASP advises for Argon2id. When one
+    # goes up, each password is saved again the next time its owner signs in.
+    password_least_characters: int = 15
+    password_memory_kib: int = 19_456
+    password_rounds: int = 2
+    password_lanes: int = 1
+    passwords_at_once: int = 4  # how many may be checked together, as each one takes that memory
+
     # Let a visitor pick a role with no password. Turn it off wherever a report is private.
     demo_login: bool = True
 
