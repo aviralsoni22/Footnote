@@ -75,9 +75,16 @@ class Settings(BaseSettings):
     password_lanes: int = 1
     passwords_at_once: int = 4  # how many may be checked together, as each one takes that memory
 
-    session_hours: float = 12  # then everyone logs in again
+    # Wrong passwords. After the free tries a person waits 1 second, then 2, 4 and so on. A wait always
+    # ends, or else a stranger could shut somebody out by guessing.
+    free_tries_per_account: int = 5
+    free_tries_per_address: int = 50  # an office often shares one
+    longest_wait_seconds: int = 300
+    temporary_password_hours: int = 72  # one that an admin made, until its owner chooses their own
+    session_hours: float = 12  # then everyone signs in again
 
-    # A demo: a visitor picks a role with no password. Off unless you ask for it.
+    # A demo: a visitor picks a role with no password. Off unless you ask for it, and always off in a
+    # database where someone has a password.
     demo_login: bool = False
 
     servers: int = 1  # how many copies of this server share the work

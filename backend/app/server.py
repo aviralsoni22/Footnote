@@ -48,9 +48,11 @@ from app.embeddings import embed
 from app.llm import LLMError, NoProvider, ask_model
 from app.load import DEMO
 from app.numbers import NUMBER, numbers_in, read_number
+from app.passwords import BadPassword, Hasher, TooBusy
 from app.private import mark_pages
 from app.rules import DATE
 from app.search import QuestionError
+from app.sign_in import Door, SignInRefused
 from app.upload import begin_report, load_next, remove_report
 
 log = logging.getLogger("footnote")
@@ -60,10 +62,12 @@ NO_PROVIDER = (
     "The AI service that keeps nothing you send is busy right now. FootNote does not use one that "
     "keeps your text, so please try again in a minute."
 )
+MANY_SIGNING_IN = "Many people are signing in right now. Please try again in a minute."
 WENT_WRONG = "Something went wrong. Please try again."
 
 
 ONE_JSON_A_LINE = "application/x-ndjson"
+REMEMBER_BROWSER_SECONDS = 30 * 24 * 60 * 60  # that someone signed in here. Not the login itself
 MOST_REQUEST_BYTES = 100_000  # for everything but an uploaded file
 FILE_TYPES = [".html", ".htm"]  # what app/reports.py can read
 CHECK_UPLOADS_SECONDS = 10  # how often to look for an upload another server left unfinished
@@ -100,6 +104,7 @@ async def lifespan(app: FastAPI):
     set_up_logs()
     app.state.settings = get_settings()
     app.state.pool = connect(app.state.settings)
+    app.state.door = Door(app.state.pool, app.state.settings, Hasher(app.state.settings))
     app.state.new_upload, app.state.stopping = Event(), Event()
     saved.if_possible(lambda: saved.forget_old(app.state.pool, app.state.settings))
     if app.state.settings.allow_changes:  # looking for uploads would keep a hosted database awake
@@ -119,6 +124,7 @@ app = FastAPI(title="FootNote", lifespan=lifespan)
 app.add_middleware(  # keeps the login in a signed cookie, which the page's scripts cannot read
     SessionMiddleware,
     secret_key=get_settings().session_secret.get_secret_value() or secrets.token_hex(),
+    max_age=REMEMBER_BROWSER_SECONDS,
     https_only=get_settings().session_https_only,
 )
 
@@ -159,6 +165,26 @@ def database_failed(request: Request, error: StoreError):
 @app.exception_handler(QuestionError)
 def bad_question(request: Request, error: QuestionError):
     return JSONResponse({"detail": str(error)}, 400)
+
+
+@app.exception_handler(BadPassword)
+def bad_password(request: Request, error: BadPassword):
+    return JSONResponse({"detail": str(error)}, 400)
+
+
+@app.exception_handler(SignInRefused)
+def sign_in_refused(request: Request, error: SignInRefused):
+    log.warning("A password was refused, from %s", visitor_of(request) or "this computer")
+    if error.wait_seconds:
+        return JSONResponse(
+            {"detail": str(error)}, 429, headers={"Retry-After": str(error.wait_seconds)}
+        )
+    return JSONResponse({"detail": str(error)}, 403)
+
+
+@app.exception_handler(TooBusy)
+def too_busy(request: Request, error: TooBusy):
+    return JSONResponse({"detail": MANY_SIGNING_IN}, 503)
 
 
 @app.exception_handler(RequestValidationError)
@@ -227,8 +253,13 @@ def visitor_of(request: Request) -> str:
         home = str(ip_network(f"{address}/{64 if address.version == 6 else 32}", strict=False))
     except ValueError:
         home = "unknown"  # all of these share one limit
+    return scramble(request, home)
+
+
+def scramble(request: Request, text: str) -> str:
+    """The same each time, but nobody who reads the database can tell what it was."""
     key = request.app.state.settings.session_secret.get_secret_value().encode()
-    return hmac.new(key, home.encode(), "sha256").hexdigest()[:16]
+    return hmac.new(key, text.encode(), "sha256").hexdigest()[:16]
 
 
 def limit(request: Request, kind: str, most: int) -> None:
@@ -257,8 +288,8 @@ def start_session(request: Request, username: str, is_demo: bool) -> None:
     )
 
 
-def library_of(request: Request) -> Library:
-    """The reports of whoever is logged in."""
+def person_of(request: Request) -> Library:
+    """Whoever is logged in, even if they may do nothing yet but choose their own password."""
     session, settings = request.session, request.app.state.settings
     if not session.get("username") or session.get("ends", 0) < time.time():
         raise HTTPException(401, "Please log in.")
@@ -275,7 +306,16 @@ def library_of(request: Request) -> Library:
     return library
 
 
+def library_of(request: Request) -> Library:
+    """The reports of whoever is logged in."""
+    library = person_of(request)
+    if library.must_change_password:
+        raise NotAllowed("Please choose your own password first.")
+    return library
+
+
 MyLibrary = Annotated[Library, Depends(library_of)]
+Me = Annotated[Library, Depends(person_of)]
 
 
 @app.get("/alive")
@@ -293,14 +333,22 @@ def health(request: Request):
     return {"status": "ok"}
 
 
-def demo_only(request: Request) -> None:
+def is_demo(request: Request) -> bool:
+    """Whether a visitor may pick a role. Never where real people have passwords."""
     if not request.app.state.settings.demo_login:
+        return False
+    with clear_errors(), request.app.state.pool.connection() as connection:
+        return not connection.execute("select has_passwords() as found").fetchone()["found"]
+
+
+def demo_only(request: Request) -> None:
+    if not is_demo(request):
         raise HTTPException(404, "Not Found")
 
 
 @app.get("/demo-accounts", dependencies=[Depends(demo_only)])
 def demo_accounts(request: Request) -> list[dict]:
-    """The roles a visitor can pick from. Where the demo is off, this does not exist."""
+    """The roles a visitor can pick from. The page asks for a password where this does not exist."""
     settings = request.app.state.settings
     managers = {role["name"] for role in DEMO["roles"] if role["may_manage_reports"]}
     return [
@@ -321,17 +369,56 @@ def login(wanted: Login, request: Request) -> dict:
     return me(library_of(request))
 
 
+class SignIn(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/sign-in")
+def sign_in(typed: SignIn, request: Request) -> dict:
+    """For real people. Where a visitor can pick a role, this does not exist."""
+    if is_demo(request):
+        raise HTTPException(404, "Not Found")
+    limit(request, "login", request.app.state.settings.logins_per_minute)
+    account, address = scramble(request, typed.username.strip().casefold()), visitor_of(request)
+    # Someone who signed in from this browser before does not wait because a stranger guesses.
+    if address and request.session.get("known") == account:
+        account = ""
+    username = request.app.state.door.enter(typed.username, typed.password, account, address)
+    start_session(request, username, is_demo=False)
+    request.session["known"] = scramble(request, username)
+    log.info("%s signed in", username)
+    return me(person_of(request))
+
+
+class NewPassword(BaseModel):
+    old: str
+    new: str
+
+
+@app.post("/password", status_code=204)
+def change_password(typed: NewPassword, request: Request, library: Me) -> None:
+    """Every other browser this person is signed in with has to sign in again."""
+    if request.session["is_demo"]:
+        raise NotAllowed("The demo has no passwords.")
+    account, address = scramble(request, library.username), visitor_of(request)
+    request.app.state.door.change(library, typed.old, typed.new, account, address)
+    start_session(request, library.username, is_demo=False)
+    log.info("%s changed their password", library.username)
+
+
 @app.post("/logout", status_code=204)
 def logout(request: Request) -> None:
     request.session.pop("username", None)
 
 
 @app.get("/me")
-def me(library: MyLibrary) -> dict:
+def me(library: Me) -> dict:
     return {
         "username": library.username,
         "role": library.role,
         "may_manage_reports": library.may_manage_reports,
+        "must_change_password": library.must_change_password,
         "groups": library.groups(),
         "narrower_groups": library.narrower_groups() if library.may_manage_reports else {},
         "file_types": FILE_TYPES,

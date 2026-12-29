@@ -100,7 +100,11 @@ def clear_errors() -> Iterator[None]:
             "The database did not answer. If it is not running, start Docker Desktop, then run this "
             "in the project folder: docker compose up -d"
         ) from error
-    except (psycopg.errors.UndefinedTable, psycopg.errors.UndefinedColumn) as error:
+    except (
+        psycopg.errors.UndefinedTable,
+        psycopg.errors.UndefinedColumn,
+        psycopg.errors.UndefinedFunction,
+    ) as error:
         raise StoreError(OLD_DATABASE) from error
 
 
@@ -159,7 +163,7 @@ class Library:
         try:
             with clear_errors(), pool.connection() as connection:
                 person = connection.execute(
-                    "select id, role, may_manage_reports, session_version, row_security_active('passages') as protected "
+                    "select id, role, may_manage_reports, session_version, must_change_password, row_security_active('passages') as protected "
                     "from users join roles on roles.name = role where username = %s and (active or not %s)",
                     [username, must_be_active],
                 ).fetchone()
@@ -175,6 +179,7 @@ class Library:
         self.session_version = person[
             "session_version"
         ]  # a login cookie with another one has ended
+        self.must_change_password = person["must_change_password"]
 
     @contextmanager
     def connection(self) -> Iterator[psycopg.Connection]:
