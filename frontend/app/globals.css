@@ -173,12 +173,13 @@ tr > :first-child { padding-left: 0; padding-right: 8px; text-align: left; }
 }
 .reportsfoot { display: grid; gap: 6px; padding: 14px 18px 12px; border-top: 1px solid rgb(255 255 255 / 20%); }
 .reportsfoot [role='status']:empty { display: none; }
-.signedin { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; font-size: 14.5px; }
+.signedin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 0 4px; font-size: 14.5px; }
 .signedin .plain { flex: none; }
 
 /* Tick boxes: white on cobalt, cobalt on white. */
 input[type='checkbox'] { --on: var(--cobalt); --off: var(--soft); --sign: #fff; appearance: none; flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border: 1.75px solid var(--off); border-radius: 7px; cursor: pointer; }
 .reports input[type='checkbox'] { --on: #fff; --off: rgb(255 255 255 / 65%); --sign: var(--cobalt); }
+.reports dialog input[type='checkbox'] { --on: var(--cobalt); --off: var(--soft); --sign: #fff; }
 input[type='checkbox']:is(:checked, :indeterminate) { border-color: var(--on); background: var(--on); }
 input[type='checkbox']:checked::after { content: ''; width: 10px; height: 5px; border: solid var(--sign); border-width: 0 0 2.5px 2.5px; transform: translateY(-1.5px) rotate(-45deg); }
 input[type='checkbox']:indeterminate::after { content: ''; width: 10px; height: 2.5px; border: 0; border-radius: 2px; background: var(--sign); transform: none; }
@@ -272,6 +273,14 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
 .option:has(:checked) { background: var(--cobalt-tint); box-shadow: inset 0 0 0 2px var(--cobalt); }
 .option input { width: 18px; height: 18px; margin: 0; accent-color: var(--cobalt); }
 .field { display: grid; gap: 8px; font-weight: 600; }
+.field input { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid #c5caea; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; }
+.signin { display: grid; gap: 16px; }
+.login .option:has(:checked) { color: var(--ink); }
+.login .option input:not(:checked) { --off: #fff; }
+.login .signin { width: 100%; max-width: 420px; margin: 24px 0 auto; }
+.login .signin h2 { font: 600 16px/1.3 var(--sans); }
+.login .signin .small { margin: 0; }
+.login .signin .button:not(.light) { background: var(--mark); color: var(--ink); }
 select { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid #c5caea; border-radius: 12px; background: #fff; color: inherit; font: inherit; font-weight: 500; }
 .range { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
 .whole { grid-column: 1 / -1; }

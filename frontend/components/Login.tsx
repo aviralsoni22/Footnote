@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react';
 
 import { Logo } from '@/components/Logo';
+import { SignInForm } from '@/components/SignInForm';
 import { api, ApiError } from '@/lib/api';
 import { EXAMPLE } from '@/lib/example';
 import type { DemoAccount } from '@/types';
 
 interface LoginProps {
   onLogIn: (username: string) => Promise<void>;
+  onSignIn: (username: string, password: string) => Promise<void>;
 }
 
-export function Login({ onLogIn }: LoginProps) {
+export function Login({ onLogIn, onSignIn }: LoginProps) {
   const [accounts, setAccounts] = useState<DemoAccount[] | null>(null);
+  const [hasPasswords, setHasPasswords] = useState(false);
   const [error, setError] = useState('');
   const [entering, setEntering] = useState('');
 
   useEffect(() => {
     api.get<DemoAccount[]>('/demo-accounts')
       .then(setAccounts)
-      .catch((problem: ApiError) => setError(problem.message));
+      .catch((problem: ApiError) => {
+        if (problem.status === 404) setHasPasswords(true); // the role picker is off
+        else setError(problem.message);
+      });
   }, []);
 
   const enter = async (username: string) => {
@@ -42,8 +48,8 @@ export function Login({ onLogIn }: LoginProps) {
           Ask your company reports a question. FootNote answers, and opens the page that proves it.
         </p>
 
-        {accounts?.length === 0 && <p className="intro">The demo is closed right now.</p>}
-        {accounts !== null && accounts.length > 0 && (
+        {hasPasswords && <SignInForm onSignIn={onSignIn} />}
+        {accounts !== null && (
           <section>
             <h2>Choose a role to enter the demo</h2>
             {accounts.map((account) => (

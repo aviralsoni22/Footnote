@@ -309,10 +309,11 @@ def person_of(request: Request) -> Library:
     # A cookie from the role picker is worth nothing on a server for real people.
     if session["version"] != library.session_version or session["is_demo"] > settings.demo_login:
         raise HTTPException(401, "Please log in.")
-    if session["is_demo"]:  # many visitors share one demo person, so each has their own limit
+    library.is_demo = session["is_demo"]
+    if library.is_demo:  # many visitors share one demo person, so each has their own limit
         library.spender = visitor_of(request) or session["visitor"]
     library.may_manage_reports &= settings.allow_changes
-    library.may_manage_people &= settings.allow_changes and not session["is_demo"]
+    library.may_manage_people &= settings.allow_changes and not library.is_demo
     return library
 
 
@@ -427,6 +428,7 @@ def me(library: Me) -> dict:
     return {
         "username": library.username,
         "role": library.role,
+        "is_demo": library.is_demo,
         "may_manage_reports": library.may_manage_reports,
         "may_manage_people": library.may_manage_people,
         "must_change_password": library.must_change_password,

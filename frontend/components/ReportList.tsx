@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Cover } from '@/components/Cover';
 import { Dialog } from '@/components/Dialog';
 import { Logo } from '@/components/Logo';
+import { PasswordForm } from '@/components/PasswordForm';
 import { PrivateDialog } from '@/components/PrivateDialog';
 import { UploadDialog } from '@/components/UploadDialog';
 import type { useReports } from '@/hooks/useReports';
@@ -21,6 +22,7 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
   const [find, setFind] = useState('');
   const [isOpen, setIsOpen] = useState(false); // only matters on a phone, where the list starts closed
   const [isUploading, setIsUploading] = useState(false);
+  const [isChanging, setIsChanging] = useState(false); // their own password
   const [notice, setNotice] = useState('');
   const findBox = useRef<HTMLInputElement>(null);
 
@@ -117,8 +119,9 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
             {notice || (isReading && 'You can choose the new report once it has been read.')}
           </p>
           <div className="signedin">
-            <span>Signed in as <strong>{me.role}</strong></span>
-            <button className="plain" onClick={onLeave}>Switch role</button>
+            <span>Signed in as <strong>{me.is_demo ? me.role : me.username}</strong></span>
+            {!me.is_demo && <button className="plain" onClick={() => setIsChanging(true)}>Change password</button>}
+            <button className="plain" onClick={onLeave}>{me.is_demo ? 'Switch role' : 'Sign out'}</button>
           </div>
         </div>
       </div>
@@ -130,6 +133,19 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
           onDone={(isNew) => setNotice(isNew ? '' : 'This exact file is already in the list.')}
           onClose={() => setIsUploading(false)}
         />
+      )}
+      {isChanging && (
+        <Dialog title="Change your password" isBusy={false} onClose={() => setIsChanging(false)}>
+          {(close) => (
+            <PasswordForm
+              username={me.username}
+              isTemporary={false}
+              onDone={() => { setNotice('Saved your new password. Other browsers have to sign in again.'); close(); }}
+            >
+              <button className="button outlined" type="button" onClick={close}>Cancel</button>
+            </PasswordForm>
+          )}
+        </Dialog>
       )}
     </aside>
   );

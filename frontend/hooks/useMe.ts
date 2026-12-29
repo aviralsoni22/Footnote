@@ -25,10 +25,15 @@ export function useMe() {
     await load();
   };
 
+  const signIn = async (username: string, password: string) => {
+    await api.post('/sign-in', { username, password });
+    await load();
+  };
+
   const logOut = async () => {
-    await api.post('/logout').catch(() => {}); // back to the roles even if the server is away
+    await api.post('/logout').catch(() => {}); // back to the first page even if the server is away
     setMe(null);
   };
 
-  return { me, error, load, logIn, logOut };
+  return { me, error, load, logIn, signIn, logOut };
 }
