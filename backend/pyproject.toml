@@ -13,6 +13,7 @@ dependencies = [
     "uvicorn[standard]>=0.58.0",
     "itsdangerous>=2.2.0",
     "argon2-cffi>=25.1.0",
+    "pypdfium2>=5.16.1",
 ]
 
 [dependency-groups]
