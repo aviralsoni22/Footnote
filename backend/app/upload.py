@@ -4,6 +4,7 @@ From the backend folder. This uses a little OpenRouter credit, to embed the text
   uv run python -m app.upload "path/to/report.html" Everyone
 """
 
+import base64
 import hashlib
 import json
 import logging
@@ -284,6 +285,7 @@ def fill_report(
             load_report(
                 connection, settings, chunks, vectors, owners, group, office, report_id, readers
             )
+            save_pictures(connection, report_id, report.get("pictures", []))
             connection.execute("delete from uploads where report_id = %s", [report_id])
             if left_out := save_names(connection, office_id, chunks[0]["code"], names, group_id):
                 connection.execute(
@@ -292,6 +294,15 @@ def fill_report(
                 )
     except CannotReplace as error:  # someone marked pages while it was being read
         fail(connection, report_id, str(error))
+
+
+def save_pictures(connection: psycopg.Connection, report_id: int, pictures: list[str]) -> None:
+    """Keep the picture of each page. Only a PDF has them."""
+    with connection.cursor().copy(
+        "copy page_pictures (report_id, page_index, picture) from stdin"
+    ) as copy:
+        for index, picture in enumerate(pictures, start=1):
+            copy.write_row((report_id, index, base64.b64decode(picture)))
 
 
 def replacing_problem(

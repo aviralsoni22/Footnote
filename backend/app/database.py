@@ -226,6 +226,15 @@ class Library:
                 [report_id, page_index],
             ).fetchall()
 
+    def picture(self, report_id: int, page_index: int) -> bytes | None:
+        """The picture of one page, if it has one and is theirs to see."""
+        with self.connection() as connection:
+            found = connection.execute(
+                "select picture from page_pictures where report_id = %s and page_index = %s",
+                [report_id, page_index],
+            ).fetchone()
+        return found and found["picture"]
+
     def pages(self, report_id: int) -> list[dict]:
         """Each page of a report that this person may read, its group, and the sections on it."""
         with self.connection() as connection:

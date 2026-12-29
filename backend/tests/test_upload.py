@@ -312,6 +312,8 @@ def test_a_pdf_becomes_a_report_like_any_other(owner, tmp_path):  # noqa: F811
     ).fetchall()
     assert [kind for kind, _ in found] == ["text", "table"]
     assert "| Hotel | $120 |" in found[1][1]
+    [picture] = owner.execute("select picture from page_pictures").fetchall()
+    assert picture[0].startswith(b"\x89PNG")
 
 
 def test_a_locked_pdf_says_what_to_do(owner, tmp_path):  # noqa: F811

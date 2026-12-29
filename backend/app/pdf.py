@@ -4,6 +4,8 @@ PDFium, the library that reads the file, is not made for several threads, and a 
 So app/files.py runs this in a program of its own.
 """
 
+import base64
+import io
 import json
 import re
 import sys
@@ -11,6 +13,7 @@ from collections import Counter
 from itertools import pairwise
 
 import pypdfium2 as pdfium
+from PIL import Image
 from pypdfium2 import raw
 
 from app.pdf_blocks import find_tables, read_blocks
@@ -27,6 +30,8 @@ from app.reports import (
 from app.rules import DATE, NAME_ENDING, REPORT_TYPES, RULES, UNKNOWN_TYPE, rules_for
 
 EDGE_LINES = 3  # where running headers, footers and page numbers are
+PICTURE_DPI = 110  # sharp enough to read, at about 50 KB for each page
+MOST_PIXELS = 2000  # along the longer side, for a page as large as a poster
 NEEDS_PASSWORD = "It is locked with a password. Save a copy without one, and add that."
 DAMAGED = "It is damaged or not complete, so it could not be read."
 NO_TEXT = "It is a scan: it has pictures of pages, but no text that can be searched."
@@ -171,9 +176,10 @@ def read_pdf(content: bytes, most_pages: int) -> dict:
         raise Unreadable(
             f"It has {len(document)} pages, and the most that can be read is {most_pages}."
         )
-    pages = []
+    pages, pictures = [], []
     for page in document:
         pages.append(in_reading_order(read_letters(page)))
+        pictures.append(picture_of(page))
         page.close()
     if not any(pages):
         raise Unreadable(NO_TEXT)
@@ -187,7 +193,21 @@ def read_pdf(content: bytes, most_pages: int) -> dict:
         page = finish_page(index, read_blocks(lines), sections, has_footer=False)
         finished.append(page | {"printed_page": number})
     add_sections(finished, sections)
-    return {**facts, "untagged": True, "pages": finished}
+    return {
+        **facts,
+        "untagged": True,
+        "pages": finished,
+        "pictures": pictures,
+    }
+
+
+def picture_of(page) -> str:
+    """The page as a PNG, in base64 so that it fits in JSON. A printed page needs few colours."""
+    scale = min(PICTURE_DPI / 72, MOST_PIXELS / max(page.get_size()))
+    picture = page.render(scale=scale).to_pil().quantize(64, method=Image.Quantize.FASTOCTREE)
+    file = io.BytesIO()
+    picture.save(file, "PNG")
+    return base64.b64encode(file.getvalue()).decode()
 
 
 def main() -> None:

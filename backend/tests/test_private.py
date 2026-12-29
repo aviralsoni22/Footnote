@@ -197,6 +197,27 @@ def test_the_cited_page_hides_what_is_private(client, owner, budget):  # noqa: F
     assert len(client.get(f"{path}/1").json()["passages"]) == 2
 
 
+def test_the_picture_of_a_page_is_as_private_as_its_words(client, owner, budget):  # noqa: F811
+    for number in (1, 2, 3):
+        owner.execute("insert into page_pictures values (%s, %s, 'png')", [budget, number])
+
+    def opened(username):
+        log_in(client, username)
+        paths = [f"/reports/{budget}/pages/{number}/picture" for number in (1, 2, 3, 99)]
+        return [client.get(path).status_code for path in paths]
+
+    assert opened("admin") == [200, 200, 200, 404]
+    assert opened("manager") == [200, 404, 200, 404]
+    assert opened("employee") == [404, 404, 404, 404]
+    # One private passage is enough to close the picture, because it shows the whole page.
+    owner.execute(
+        "update passages set page_index = 1 where report_id = %s and page_index = 2", [budget]
+    )
+    assert opened("manager") == [404, 404, 200, 404]
+    page = client.get(f"/reports/{budget}/pages/1").json()
+    assert page["passages"] and not page["has_picture"]
+
+
 def test_who_may_mark(client, owner, pool, budget):  # noqa: F811
     def post(first, last, group, report_id=budget):
         body = {"first_page": first, "last_page": last, "group": group}

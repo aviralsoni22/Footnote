@@ -26,7 +26,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -532,7 +532,19 @@ def page(report_id: int, page_index: int, library: MyLibrary) -> dict:
     if not passages:
         raise HTTPException(404, "There is no such page.")
     about = ("report_id", "subject", "period", "report_type", "page_index", "printed_page")
-    return {name: passages[0][name] for name in about} | {"passages": as_printed(passages)}
+    return {name: passages[0][name] for name in about} | {
+        "passages": as_printed(passages),
+        "has_picture": library.picture(report_id, page_index) is not None,
+    }
+
+
+@app.get("/reports/{report_id}/pages/{page_index}/picture")
+def picture(report_id: int, page_index: int, library: MyLibrary) -> Response:
+    """The page as it is printed. Never kept by the browser, because a page can become private."""
+    found = library.picture(report_id, page_index)
+    if not found:
+        raise HTTPException(404, "There is no picture of this page.")
+    return Response(found, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 def as_printed(passages: list[dict]) -> list[dict]:

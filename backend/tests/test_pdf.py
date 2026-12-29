@@ -1,6 +1,10 @@
 """PDF pages to text and tables, and what a PDF says it is about."""
 
+import base64
+import io
+
 import pytest
+from PIL import Image
 
 from app.chunks import make_chunks
 from app.pdf import DAMAGED, NEEDS_PASSWORD, NO_TEXT, read_pdf
@@ -105,3 +109,10 @@ def test_what_a_pdf_is_about(title, cover, expected):
 def test_what_cannot_be_read_says_why(file, reason):
     with pytest.raises(Unreadable, match=reason[:40]):
         read_pdf(file, 2)
+
+
+def test_each_page_has_a_picture():
+    [first, second] = read_pdf(make_pdf([[(50, 700, "One")], [(50, 700, "Two")]]), 10)["pictures"]
+    picture = Image.open(io.BytesIO(base64.b64decode(first)))
+    assert picture.format == "PNG" and picture.width > 800
+    assert first != second

@@ -66,7 +66,8 @@ window.FOOTNOTE = {
     "saved_answers",
     "question_vectors",
     "passwords",
-    "failed_sign_ins"
+    "failed_sign_ins",
+    "page_pictures"
    ],
    "order": "Find what the person may see, keep only the reports they chose, then search.",
    "access": "Postgres is the one place that enforces access (row-level security). Each passage carries a group, and every query returns only passages whose report and own group both include the person.",
