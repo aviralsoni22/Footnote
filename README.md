@@ -15,7 +15,8 @@ code do the sums and the checks. If the reports do not hold the answer, it says 
 
 ## Strengths
 
-- **The page behind every figure.** The cited page opens beside the answer, with the checked figures in yellow.
+- **The page behind every figure.** The cited page opens beside the answer, with the checked figures in yellow. A PDF page can
+  also be shown as printed.
 - **Checked by code.** Every citation must be real, and every number must be on a cited page. If not, or if its
   year or unit cannot be confirmed, you see a warning.
 - **Sums done by code.** The model names the figures and the operation. Code confirms each figure, then calculates

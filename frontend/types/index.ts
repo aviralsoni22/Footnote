@@ -94,5 +94,6 @@ export interface PageToMark {
 }
 
 export interface ReportPage {
+  has_picture: boolean; // only a page of a PDF has one
   passages: { id: string; text: string }[];
 }

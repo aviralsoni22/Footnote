@@ -249,6 +249,10 @@ input[type='checkbox']:disabled { opacity: 0.4; cursor: default; }
 .tabs .footnote { flex: none; margin: 0; vertical-align: 0; }
 .paper { flex: 1; overflow: auto; padding: 16px clamp(18px, 2.6vw, 38px) 32px; }
 .paper > .small { margin-top: 22px; color: #3d447a; }
+.views { display: flex; gap: 4px; margin: 10px clamp(18px, 2.6vw, 38px) 0; }
+.views button { min-height: 44px; padding: 6px 16px; border-radius: 11px; font-size: 14.5px; font-weight: 500; }
+.views [aria-pressed='true'] { background: #fff; box-shadow: var(--shadow-card); font-weight: 600; }
+.scan { display: block; width: 100%; min-height: 60vh; border-radius: 2px; background: var(--paper); box-shadow: var(--shadow-sheet); }
 .desk .sheet { animation: land 0.55s var(--ease) backwards; }
 .desk .sheet::before { content: ''; position: absolute; inset: 6px -5px -6px 5px; z-index: -1; border-radius: 2px; background: #fff; opacity: 0.55; box-shadow: 0 6px 18px -8px rgb(27 42 168 / 40%); }
 @keyframes land { from { opacity: 0; transform: translateY(22px) rotate(1.2deg); } }

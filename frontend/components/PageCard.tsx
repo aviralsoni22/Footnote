@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { usePage } from '@/hooks/usePage';
 import { isSamePage, niceName, onePerPage, pageName, reportKind, splitFigures, splitPage } from '@/lib/text';
@@ -14,6 +14,8 @@ export function PageCard({ sources, source, onOpen }: PageCardProps) {
   const { page, error } = usePage(source.report_id, source.page_index);
   const paper = useRef<HTMLDivElement>(null);
   const name = pageName(source);
+  const [wantsPicture, setWantsPicture] = useState(false);
+  const showsPicture = wantsPicture && !!page?.has_picture;
 
   // Bring the first figure into view inside the desk, without moving the whole window.
   useEffect(() => {
@@ -29,7 +31,7 @@ export function PageCard({ sources, source, onOpen }: PageCardProps) {
       const distance = figure.getBoundingClientRect().top - paper.current.getBoundingClientRect().top;
       paper.current.scrollTop += distance - paper.current.clientHeight / 2;
     }
-  }, [page]);
+  }, [page, showsPicture]);
 
   const figuresIn = (passageId: string) =>
     sources.find((s) => s.id === passageId && isSamePage(s, source))?.figures ?? [];
@@ -45,9 +47,23 @@ export function PageCard({ sources, source, onOpen }: PageCardProps) {
         ))}
       </div>
 
+      {page?.has_picture && (
+        <div className="views" role="group" aria-label="How to show the page">
+          <button aria-pressed={!showsPicture} onClick={() => setWantsPicture(false)}>Text</button>
+          <button aria-pressed={showsPicture} onClick={() => setWantsPicture(true)}>As printed</button>
+        </div>
+      )}
+
       {/* tabIndex lets a keyboard scroll the page, and each wide table */}
-      <div className="paper" ref={paper} tabIndex={0} role="region" aria-label={`Text of ${name}`}>
-        <article className="sheet" key={`${source.report_id} ${source.page_index}`}>
+      <div className="paper" ref={paper} tabIndex={0} role="region" aria-label={`${showsPicture ? 'Picture' : 'Text'} of ${name}`}>
+        {showsPicture && (
+          <img
+            className="scan"
+            src={`/api/reports/${source.report_id}/pages/${source.page_index}/picture`}
+            alt={`${name} as it is printed. Its words are under "Text".`}
+          />
+        )}
+        {!showsPicture && <article className="sheet" key={`${source.report_id} ${source.page_index}`}>
           <header className="running">
             <span>{niceName(source.subject)}, {reportKind(source)}</span>
             <span>{name}</span>
@@ -58,8 +74,11 @@ export function PageCard({ sources, source, onOpen }: PageCardProps) {
             <Passage key={passage.id} text={passage.text} figures={figuresIn(passage.id)} />
           ))}
           <footer>{source.printed_page ?? source.page_index}</footer>
-        </article>
-        <p className="small">The text of the report. Its layout is simplified here.</p>
+        </article>}
+        <p className="small">
+          {!showsPicture && 'The text of the report. Its layout is simplified here. '}
+          {page?.has_picture && `This is page ${source.page_index} of the PDF file.`}
+        </p>
       </div>
     </section>
   );
