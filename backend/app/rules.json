@@ -69,6 +69,7 @@
     "BRL": ["brl"], "MXN": ["mxn"], "ZAR": ["zar"], "AED": ["aed"], "SAR": ["sar"], "TRY": ["try"]
   },
 
+  "report_words": "annual quarterly half-year half yearly interim financial review results statements report accounts earnings integrated sustainability and",
   "name_endings": ["inc", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "llc", "gmbh", "ag", "sa", "nv", "asa", "ab", "oyj", "spa"],
   "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sept", "Sep", "Oct", "Nov", "Dec"],
   "common_words": "a an and are as at be by did do does for from had has have how in is it its many much of on or s that the their this to was were what when which who will with"

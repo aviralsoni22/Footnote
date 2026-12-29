@@ -33,6 +33,10 @@ YEAR_OR_DATE = re.compile(r"(\d{1,2}/\d{1,2}/)?(19|20)\d\d(\s*[–-]\s*(19|20)\d
 BULLET = re.compile(r"[•◦▪●·*–-]")
 
 
+class Unreadable(ValueError):
+    """Why a file cannot be used, in words for the person who added it."""
+
+
 # ---------- Walking the HTML ----------
 
 
@@ -240,11 +244,14 @@ def read_pages(body, sections: dict | None = None) -> list[dict]:
     return pages
 
 
-def finish_page(index: int, blocks: list[dict], sections: dict | None) -> dict:
+def finish_page(
+    index: int, blocks: list[dict], sections: dict | None, has_footer: bool = True
+) -> dict:
     """Take the printed number from the footer, drop running headers, attach units notes."""
     printed = None
     last_text = blocks[-1]["text"] if blocks and blocks[-1]["type"] == "text" else ""
-    if footer := PAGE_FOOTER.fullmatch(last_text):
+    footer = PAGE_FOOTER.fullmatch(last_text) if has_footer else None
+    if footer:
         printed = int(footer[1])
         blocks = blocks[:-1]
     header = sections and re.compile(sections["running_header"], re.IGNORECASE)
@@ -372,6 +379,8 @@ def read_report(name: str, content: bytes) -> dict:
 
 def missing_statements(report: dict) -> list[str]:
     """The statements this kind of report must have, but in which no table has their tags."""
+    if report.get("untagged"):  # a PDF has no tags to go by
+        return []
     marked = {block.get("statement") for page in report["pages"] for block in page["blocks"]}
     needed = rules_for(report["report_type"]).get("needs", [])
     return [name for name in needed if name not in marked]
@@ -383,7 +392,9 @@ def find_problems(report: dict) -> list[str]:
     if not any(page["blocks"] for page in report["pages"]):
         problems.append("it has no text")
     has_numbers = any(page["printed_page"] for page in report["pages"])
-    if rules_for(report["report_type"]).get("needs_page_numbers") and not has_numbers:
+    if rules_for(report["report_type"]).get("needs_page_numbers") and not (
+        has_numbers or report.get("untagged")
+    ):
         problems.append("no page numbers were found")
     if missing := missing_statements(report):
         problems.append(f"no {' or '.join(missing)} was found")
