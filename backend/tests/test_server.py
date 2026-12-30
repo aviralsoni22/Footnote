@@ -16,6 +16,7 @@ from app.ask import Answer
 from app.config import Settings
 from app.database import StoreError
 from app.llm import LLMError, NoProvider, NoReply, Reply
+from app.load import DEMO
 from tests.test_database import SETTINGS, VECTORS, database, owner  # noqa: F401, they are fixtures
 from tests.test_upload import annual_report, fake_embed
 
@@ -44,8 +45,14 @@ def client(owner, monkeypatch):  # noqa: F811
         yield client
 
 
+PASSWORDS = {person["username"]: person["password"] for person in DEMO["people"]}
+
+
 def log_in(client, username):
-    assert client.post("/login", json={"username": username}).status_code == 200
+    typed = {"username": username, "password": PASSWORDS[username]}
+    response = client.post("/sign-in", json=typed)
+    assert response.status_code == 200
+    return response
 
 
 def report_ids(owner):  # noqa: F811
@@ -133,12 +140,6 @@ def test_several_servers_need_one_session_secret():
 
 
 def test_every_other_route_needs_a_login(client):
-    assert client.get("/demo-accounts").json()[0] == {
-        "username": "employee",
-        "role": "Employee",
-        "may_manage_reports": False,
-        "groups": ["Everyone"],
-    }
     calls = [("get", "/me"), ("get", "/reports"), ("get", "/reports/1/pages/1")]
     calls += [("delete", "/reports/1"), ("post", "/ask"), ("post", "/reports")]
     for method, path in calls:
@@ -154,7 +155,6 @@ def test_login_and_logout(client):
     assert me["may_manage_reports"]
     client.post("/logout")
     assert client.get("/me").status_code == 401
-    assert client.post("/login", json={"username": "someone"}).status_code == 403
 
 
 def test_a_changed_cookie_is_refused(client):
@@ -163,12 +163,6 @@ def test_a_changed_cookie_is_refused(client):
     client.cookies.clear()
     client.cookies.set("session", "x" + cookie[1:])
     assert client.get("/me").status_code == 401
-
-
-def test_demo_login_can_be_turned_off(client):
-    client.app.state.settings = SETTINGS.model_copy(update={"demo_login": False})
-    assert client.get("/demo-accounts").status_code == 404
-    assert client.post("/login", json={"username": "admin"}).status_code == 404
 
 
 def test_a_login_ends(client, monkeypatch):
@@ -192,7 +186,7 @@ def test_another_site_cannot_change_anything(client):
 
 
 def test_the_cookie_is_out_of_reach_of_scripts_and_other_sites(client):
-    response = client.post("/login", json={"username": "employee"})
+    response = log_in(client, "employee")
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
 
@@ -456,7 +450,10 @@ def test_logins_and_questions_are_limited_by_the_minute(client, owner):  # noqa:
     public(client, logins_per_minute=2, questions_per_minute=2, daily_limit_per_person=1)
     acme = report_ids(owner)["ACME"]
     from_page(client, "1.1.1.1")
-    codes = [client.post("/login", json={"username": "x"}).status_code for _ in range(3)]
+    codes = [
+        client.post("/sign-in", json={"username": "x", "password": "x"}).status_code
+        for _ in range(3)
+    ]
     assert codes == [403, 403, 429]
     from_page(client, "2.2.2.2")
     log_in(client, "employee")
@@ -566,7 +563,6 @@ def test_a_public_demo_can_turn_off_changes(client, owner):  # noqa: F811
     ids = report_ids(owner)
     log_in(client, "admin")
     assert not client.get("/me").json()["may_manage_reports"]
-    assert not any(account["may_manage_reports"] for account in client.get("/demo-accounts").json())
     assert send(client, b"<html/>").status_code == 403
     assert client.delete(f"/reports/{ids['ACME']}").status_code == 403
     assert report_ids(owner) == ids

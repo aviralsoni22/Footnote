@@ -22,10 +22,12 @@ def test_the_first_admin(owner, pool):  # noqa: F811
     assert make_admin(owner, FAST, "Ana", GOOD) == "ana"
     ana = Library(pool, "ana", FAST)
     assert (ana.role, ana.groups()) == ("Admin", ["Everyone", "Finance", "Leadership"])
-    [saved] = owner.execute("select hash from passwords").fetchone()
+    [saved] = owner.execute(
+        "select hash from passwords join users on id = user_id where not is_dummy"
+    ).fetchone()
     assert GOOD not in saved and Hasher(FAST).matches(saved, GOOD)
     make_admin(owner, FAST, "ana", "eight brown horses run")  # she forgot it
-    assert owner.execute("select count(*) from passwords").fetchone() == (1,)
+    assert owner.execute("select has_passwords()").fetchone() == (True,)
 
 
 def test_the_first_admin_of_an_empty_database(owner):  # noqa: F811

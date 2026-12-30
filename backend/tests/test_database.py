@@ -28,6 +28,8 @@ SETTINGS = Settings(
     database_url=f"postgresql://footnote_app{LOCAL}",
     database_owner_url=f"postgresql://footnote_owner{LOCAL}",
     demo_login=True,
+    password_memory_kib=64,  # fast, as every test signs in
+    password_rounds=1,
     database_connections=1,  # everyone shares one connection, so nothing may be left behind on it
 )
 OWNER = SETTINGS.database_owner_url.get_secret_value()
@@ -83,7 +85,8 @@ def owner(database):
     with psycopg.connect(OWNER, autocommit=True) as connection:
         connection.execute("drop schema public cascade; create schema public")
         migrate(connection)
-        loader.add_demo(connection)
+        loader.add_demo_office(connection)
+        loader.add_demo_passwords(connection, SETTINGS)
         for chunks, group in (
             (ACME, "Everyone"),
             (COLA, "Everyone"),

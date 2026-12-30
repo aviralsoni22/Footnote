@@ -49,6 +49,8 @@ class Door:
         except BadChange:
             username = ""
         saved = self.run("select * from saved_password(%s)", username)
+        if saved and saved["is_dummy"] and not settings.demo_login:
+            saved = None
         # A name that does not exist, or is switched off, takes as long and says the same.
         if not self.hasher.matches(saved and saved["hash"], password):
             raise SignInRefused(WRONG)

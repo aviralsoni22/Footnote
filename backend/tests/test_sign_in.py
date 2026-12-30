@@ -7,9 +7,8 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from app import server
-from app.config import Settings
-from app.passwords import Hasher
-from app.people import make_admin, set_password
+from app.passwords import Hasher, set_password
+from app.people import make_admin
 from tests.test_database import SETTINGS, database, owner  # noqa: F401, they are fixtures
 
 GOOD, NEW = "seven brown horses run", "eight green boats float"
@@ -68,7 +67,7 @@ def test_every_refusal_says_the_same(client, owner):  # noqa: F811
         sign_in(client, "manager"),  # the right password, but switched off
         sign_in(client, "nobody"),
         sign_in(client, "ana@example.com"),
-        sign_in(client, "admin"),  # a demo person, who has no password
+        sign_in(client, "admin", "open demo for admins"),  # a demo person, where real people work
     ]
     assert {(r.status_code, r.text) for r in refusals} == {
         (403, '{"detail":"The username or password is not right."}')
@@ -174,25 +173,6 @@ def test_a_password_is_saved_again_when_the_settings_go_up(client, owner):  # no
     assert ("m=64," in before[0], "m=128," in after[0]) == (True, True)
     assert before[1] == after[1]  # nobody has to sign in again for that
     assert sign_in(client).status_code == 200
-
-
-def test_the_role_picker_is_off_unless_asked_for(client):
-    assert Settings(_env_file=None).demo_login is False
-    assert client.get("/demo-accounts").status_code == 404
-    assert client.post("/login", json={"username": "admin"}).status_code == 404
-    use(client, SETTINGS)  # and stays off when real people use the database
-    assert client.post("/login", json={"username": "admin"}).status_code == 404
-    assert sign_in(client).status_code == 200
-
-
-def test_a_cookie_from_the_demo_is_worth_nothing_here(client, owner):  # noqa: F811
-    owner.execute("delete from passwords")
-    use(client, SETTINGS)
-    assert sign_in(client).status_code == 404
-    assert client.post("/login", json={"username": "admin"}).status_code == 200
-    assert client.get("/reports").status_code == 200
-    use(client, REAL)
-    assert client.get("/reports").status_code == 401
 
 
 def test_no_password_is_logged(client, caplog):

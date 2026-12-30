@@ -163,7 +163,7 @@ class Library:
         try:
             with clear_errors(), pool.connection() as connection:
                 person = connection.execute(
-                    "select id, role, may_manage_reports, may_manage_people, session_version, must_change_password, row_security_active('passages') as protected "
+                    "select id, role, may_manage_reports, may_manage_people, session_version, must_change_password, is_dummy, is_dummy and has_passwords() as is_replaced, row_security_active('passages') as protected "
                     "from users join roles on roles.name = role where username = %s and (active or not %s)",
                     [username, must_be_active],
                 ).fetchone()
@@ -181,6 +181,8 @@ class Library:
             "session_version"
         ]  # a login cookie with another one has ended
         self.must_change_password = person["must_change_password"]
+        self.is_demo = person["is_dummy"]
+        self.is_replaced = person["is_replaced"]  # a demo person, where real people work now
 
     @contextmanager
     def connection(self) -> Iterator[psycopg.Connection]:

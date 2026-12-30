@@ -5,6 +5,7 @@ import unicodedata
 from pathlib import Path
 from threading import Semaphore
 
+import psycopg
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
@@ -50,6 +51,26 @@ def check_new(password: str, username: str, least_characters: int, old: str = ""
 
 def make_temporary() -> str:
     return secrets.token_urlsafe(15)
+
+
+def set_password(
+    connection: psycopg.Connection,
+    user_id: int,
+    hashed: str,
+    is_temporary: bool = False,
+    is_dummy: bool = False,
+) -> None:
+    """Every cookie the person had stops working. A dummy one works only in a demo."""
+    connection.execute(
+        "insert into passwords (user_id, hash) values (%s, %s) "
+        "on conflict (user_id) do update set hash = excluded.hash, set_at = now()",
+        [user_id, hashed],
+    )
+    connection.execute(
+        "update users set must_change_password = %s, is_dummy = %s, session_version = session_version + 1 "
+        "where id = %s",
+        [is_temporary, is_dummy, user_id],
+    )
 
 
 class Hasher:

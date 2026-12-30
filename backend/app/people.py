@@ -1,7 +1,7 @@
 """The people of an office: their passwords, role and groups.
 
 Make the first admin, from the backend folder. It asks for the password without showing it. From then
-on the role picker of the demo is off:
+on the accounts of the demo are off:
   uv run python -m app.people USERNAME
 
 The same command gives an admin who forgot theirs a new password. Everyone else asks an admin.
@@ -18,7 +18,7 @@ from app.config import Settings, get_settings
 from app.database import NotAllowed, StoreError, clear_errors
 from app.load import DEMO, add_office
 from app.migrate import migrate
-from app.passwords import BadPassword, Hasher, check_new, make_temporary
+from app.passwords import BadPassword, Hasher, check_new, make_temporary, set_password
 
 USERNAME = re.compile(r"[\w.-]{2,40}")
 MOST_GROUP_CHARACTERS = 40
@@ -36,22 +36,6 @@ def tidy_username(typed: str) -> str:
             "A username has 2 to 40 letters, digits, dots, dashes or underscores. It is not an email."
         )
     return username
-
-
-def set_password(
-    connection: psycopg.Connection, user_id: int, hashed: str, is_temporary: bool = False
-) -> None:
-    """Every cookie the person had stops working."""
-    connection.execute(
-        "insert into passwords (user_id, hash) values (%s, %s) "
-        "on conflict (user_id) do update set hash = excluded.hash, set_at = now()",
-        [user_id, hashed],
-    )
-    connection.execute(
-        "update users set must_change_password = %s, session_version = session_version + 1 "
-        "where id = %s",
-        [is_temporary, user_id],
-    )
 
 
 def office_of(connection: psycopg.Connection, admin: str) -> int:
@@ -73,7 +57,8 @@ def list_people(connection: psycopg.Connection, admin: str) -> dict:
     with connection.transaction():
         office_id = office_of(connection, admin)
         people = connection.execute(
-            "select username, role, active, user_id is not null, must_change_password, array("
+            "select username, role, active, "
+            "user_id is not null and not (is_dummy and has_passwords()), must_change_password, array("
             "    select name from groups join user_groups on group_id = groups.id "
             "    where user_groups.user_id = users.id order by name) "
             "from users left join passwords on user_id = users.id "
@@ -139,7 +124,7 @@ def change_person(
         put_in_groups(connection, office_id, user_id, groups)
         left = connection.execute(
             "select 1 from users join roles on roles.name = role join passwords on user_id = users.id "
-            "where office_id = %s and active and may_manage_people",
+            "where office_id = %s and active and may_manage_people and not is_dummy",
             [office_id],
         ).fetchone()
         if not left:

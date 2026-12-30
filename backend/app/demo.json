@@ -7,9 +7,9 @@
     {"name": "Admin", "may_manage_reports": true, "may_manage_people": true}
   ],
   "people": [
-    {"username": "employee", "role": "Employee", "groups": ["Everyone"]},
-    {"username": "manager", "role": "Report manager", "groups": ["Everyone", "Finance"]},
-    {"username": "admin", "role": "Admin", "groups": ["Everyone", "Finance", "Leadership"]}
+    {"username": "employee", "password": "open demo for staff", "role": "Employee", "groups": ["Everyone"]},
+    {"username": "manager", "password": "open demo for reports", "role": "Report manager", "groups": ["Everyone", "Finance"]},
+    {"username": "admin", "password": "open demo for admins", "role": "Admin", "groups": ["Everyone", "Finance", "Leadership"]}
   ],
   "examples": [
     {"code": "AAPL", "period": "2026", "title": "Apple's operating margin", "several_steps": true, "question": "By how many percentage points did Apple's operating margin change from fiscal 2024 to fiscal 2026?"},

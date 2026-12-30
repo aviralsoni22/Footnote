@@ -19,6 +19,7 @@ from app.config import Settings, get_settings
 from app.database import StoreError, clear_errors, shorten, vector_text
 from app.migrate import migrate
 from app.numbers import decimal_mark
+from app.passwords import Hasher, set_password
 from app.private import groups_for, label_names
 from app.search import read_index, words
 
@@ -52,8 +53,8 @@ def add_office(connection: psycopg.Connection, groups: Iterable[str]) -> None:
     )
 
 
-def add_demo(connection: psycopg.Connection) -> None:
-    """The office, roles and ready-made accounts in demo.json."""
+def add_demo_office(connection: psycopg.Connection) -> None:
+    """The office, roles and people in demo.json. None of them has a password yet."""
     add_office(connection, dict.fromkeys(g for person in DEMO["people"] for g in person["groups"]))
     cursor = connection.cursor()
     cursor.executemany(
@@ -66,6 +67,24 @@ def add_demo(connection: psycopg.Connection) -> None:
         "where username = %(username)s and groups.name = any(%(groups)s)",
         DEMO["people"],
     )
+
+
+def add_demo_passwords(connection: psycopg.Connection, settings: Settings) -> None:
+    """Let the demo's people sign in with the passwords in demo.json, which everyone can read.
+
+    Never without DEMO_LOGIN, and never where a real person has a password.
+    """
+    if not settings.demo_login or connection.execute("select has_passwords()").fetchone()[0]:
+        return
+    without = dict(
+        connection.execute(
+            "select username, id from users where id not in (select user_id from passwords)"
+        ).fetchall()
+    )
+    for person in DEMO["people"]:
+        if person["username"] in without:
+            hashed = Hasher(settings).hash(person["password"])
+            set_password(connection, without[person["username"]], hashed, is_dummy=True)
 
 
 def start_report(connection: psycopg.Connection, office_id: int, file_name: str) -> int:
@@ -202,7 +221,8 @@ def load(connection, settings, codes: set[str] = frozenset(), fresh: bool = Fals
         connection.execute(DELETE_EVERYTHING)
     migrate(connection)
     if not connection.execute("select 1 from offices").fetchone():
-        add_demo(connection)
+        add_demo_office(connection)
+    add_demo_passwords(connection, settings)
     kinds = [(c["code"], c["period"], c["report_type"]) for c in chunks]
     for kind in dict.fromkeys(kinds):
         code, period, report_type = kind

@@ -284,18 +284,16 @@ def limit(request: Request, kind: str, most: int) -> None:
 # ---------- Logging in ----------
 
 
-class Login(BaseModel):
-    username: str
-
-
-def start_session(request: Request, username: str, is_demo: bool) -> None:
+def start_session(request: Request, username: str) -> None:
     library = Library(request.app.state.pool, username, request.app.state.settings)
     request.session.update(
         username=username,
         version=library.session_version,
-        is_demo=is_demo,
         ends=time.time() + library.settings.session_hours * 60 * 60,
     )
+    # Kept when they sign in as somebody else, so that does not start a visitor's daily limit again.
+    # Clearing cookies does, unless the page says which address they come from (page_secret).
+    request.session.setdefault("visitor", secrets.token_hex(8))
 
 
 def person_of(request: Request) -> Library:
@@ -307,10 +305,10 @@ def person_of(request: Request) -> Library:
         library = Library(request.app.state.pool, session["username"], settings)
     except NotAllowed as error:  # they were switched off after they logged in
         raise HTTPException(401, "Please log in.") from error
-    # A cookie from the role picker is worth nothing on a server for real people.
-    if session["version"] != library.session_version or session["is_demo"] > settings.demo_login:
+    # A demo account is worth nothing on a server for real people.
+    is_off = library.is_demo and (library.is_replaced or not settings.demo_login)
+    if session["version"] != library.session_version or is_off:
         raise HTTPException(401, "Please log in.")
-    library.is_demo = session["is_demo"]
     if library.is_demo:  # many visitors share one demo person, so each has their own limit
         library.spender = visitor_of(request) or session["visitor"]
     library.may_manage_reports &= settings.allow_changes
@@ -345,40 +343,22 @@ def health(request: Request):
     return {"status": "ok"}
 
 
-def is_demo(request: Request) -> bool:
-    """Whether a visitor may pick a role. Never where real people have passwords."""
-    if not request.app.state.settings.demo_login:
-        return False
-    with clear_errors(), request.app.state.pool.connection() as connection:
-        return not connection.execute("select has_passwords() as found").fetchone()["found"]
-
-
-def demo_only(request: Request) -> None:
-    if not is_demo(request):
-        raise HTTPException(404, "Not Found")
-
-
-@app.get("/demo-accounts", dependencies=[Depends(demo_only)])
+@app.get("/demo-accounts")
 def demo_accounts(request: Request) -> list[dict]:
-    """The roles a visitor can pick from. The page asks for a password where this does not exist."""
-    settings = request.app.state.settings
-    managers = {role["name"] for role in DEMO["roles"] if role["may_manage_reports"]}
+    """The accounts anyone may use, to show on the login screen. None where real people work."""
+    if not request.app.state.settings.demo_login:
+        return []
+    with clear_errors(), request.app.state.pool.connection() as connection:
+        rows = connection.execute(
+            "select username, role from users where is_dummy and active and not has_passwords()"
+        ).fetchall()
+    roles = {row["username"]: row["role"] for row in rows}
     return [
-        person | {"may_manage_reports": person["role"] in managers and settings.allow_changes}
+        {name: person[name] for name in ("username", "password")}
+        | {"role": roles[person["username"]]}
         for person in DEMO["people"]
+        if person["username"] in roles
     ]
-
-
-@app.post("/login", dependencies=[Depends(demo_only)])
-def login(wanted: Login, request: Request) -> dict:
-    limit(request, "login", request.app.state.settings.logins_per_minute)
-    if wanted.username not in {person["username"] for person in DEMO["people"]}:
-        raise HTTPException(403, "There is no such demo account.")
-    start_session(request, wanted.username, is_demo=True)
-    # Kept when they switch roles, so that does not start their daily limit again.
-    # Clearing cookies does, unless the page says which address they come from (page_secret).
-    request.session.setdefault("visitor", secrets.token_hex(8))
-    return me(library_of(request))
 
 
 class SignIn(BaseModel):
@@ -388,16 +368,13 @@ class SignIn(BaseModel):
 
 @app.post("/sign-in")
 def sign_in(typed: SignIn, request: Request) -> dict:
-    """For real people. Where a visitor can pick a role, this does not exist."""
-    if is_demo(request):
-        raise HTTPException(404, "Not Found")
     limit(request, "login", request.app.state.settings.logins_per_minute)
     account, address = scramble(request, typed.username.strip().casefold()), visitor_of(request)
     # Someone who signed in from this browser before does not wait because a stranger guesses.
     if address and request.session.get("known") == account:
         account = ""
     username = request.app.state.door.enter(typed.username, typed.password, account, address)
-    start_session(request, username, is_demo=False)
+    start_session(request, username)
     request.session["known"] = scramble(request, username)
     log.info("%s signed in", username)
     return me(person_of(request))
@@ -411,11 +388,11 @@ class NewPassword(BaseModel):
 @app.post("/password", status_code=204)
 def change_password(typed: NewPassword, request: Request, library: Me) -> None:
     """Every other browser this person is signed in with has to sign in again."""
-    if request.session["is_demo"]:
-        raise NotAllowed("The demo has no passwords.")
+    if library.is_demo:
+        raise NotAllowed("Everyone shares this demo account, so its password stays as it is.")
     account, address = scramble(request, library.username), visitor_of(request)
     request.app.state.door.change(library, typed.old, typed.new, account, address)
-    start_session(request, library.username, is_demo=False)
+    start_session(request, library.username)
     log.info("%s changed their password", library.username)
 
 
