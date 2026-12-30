@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { ChangeList } from '@/components/ChangeList';
 import { Dialog } from '@/components/Dialog';
 import { PeopleTable } from '@/components/PeopleTable';
+import { TypeList } from '@/components/TypeList';
 import { api, ApiError } from '@/lib/api';
 import type { Account, Office } from '@/types';
 
-const TABS = ['People'] as const;
+const TABS = ['People', 'Types', 'Changes'] as const;
 
 export interface OfficePartProps {
   office: Office;
@@ -57,6 +59,8 @@ export function PeopleDialog({ me, onClose }: { me: Account; onClose: () => void
           </div>
           {!office && !error && <p className="small">Loading the list</p>}
           {office && tab === 'People' && <PeopleTable me={me.username} office={office} isBusy={isBusy} onSave={save} />}
+          {office && tab === 'Types' && <TypeList me={me.username} office={office} isBusy={isBusy} onSave={save} />}
+          {office && tab === 'Changes' && <ChangeList changes={office.changes} />}
           {error && <p className="note" role="alert">{error}</p>}
 
           <div className="buttons">

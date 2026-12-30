@@ -77,6 +77,7 @@ Give the host the `backend` folder, which holds the `Dockerfile`, and these sett
 | `PAGE_SECRET` | The second secret. The server then answers only your page |
 | `SESSION_HTTPS_ONLY` | `true` |
 | `DEMO_LOGIN` | `true`, so the login screen shows three accounts for visitors. Without it they do not work |
+| `DEMO_ADMIN` | Leave it out. It lets the demo's admin change people and types, so a visitor could change what others see |
 | `ALLOW_CHANGES` | `false`, so visitors cannot add or remove reports |
 | `SERVERS` | How many copies may run at once. All of them need the same two secrets |
 | `STOP_SECONDS` | How long to let running answers finish before a stop. The default is 120. Some hosts allow only 10 seconds: then choose 4, because it is used twice |
