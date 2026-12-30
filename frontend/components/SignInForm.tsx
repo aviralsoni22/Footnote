@@ -61,12 +61,12 @@ export function SignInForm({ accounts, onSignIn }: SignInFormProps) {
             <button
               key={account.username}
               type="button"
-              aria-label={`Fill in ${account.username}, ${account.role}`}
+              aria-label={`Fill in ${account.username}, ${account.type}`}
               onClick={() => { setUsername(account.username); setPassword(account.password); setError(''); }}
             >
               <strong>{account.username}</strong>
               <span>{account.password}</span>
-              <span>{account.role}</span>
+              <span>{account.type}</span>
             </button>
           ))}
           <p className="small">Click one to fill it in. Anyone can use them, so please do not add private files.</p>

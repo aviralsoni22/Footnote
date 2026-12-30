@@ -3,11 +3,12 @@
 export interface DemoAccount {
   username: string;
   password: string; // no secret: the login screen shows it
-  role: string;
+  type: string;
 }
 
 export interface Account {
   username: string;
+  type: string; // such as Finance analyst
   role: string;
   groups: string[];
   is_demo: boolean; // a demo account, which everyone shares
@@ -23,8 +24,7 @@ export interface Account {
 
 export interface Person {
   username: string;
-  role: string;
-  groups: string[];
+  type: string;
   active: boolean;
   has_password: boolean;
   must_change_password: boolean;
@@ -32,7 +32,13 @@ export interface Person {
 
 export interface Office {
   people: Person[];
-  roles: string[]; // to choose from
+  types: Type[]; // to choose from
+}
+
+// What the people of one type may do (its role) and read (its groups).
+export interface Type {
+  name: string;
+  role: string;
   groups: string[];
 }
 

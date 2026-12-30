@@ -93,7 +93,6 @@ export function PeopleDialog({ me, onClose }: PeopleDialogProps) {
                 setMade(await api.post(`/people/${encodeURIComponent(username)}/temporary-password`));
                 setOpen(null);
               })}
-              onNewGroup={(name) => save(() => api.post('/groups', { name }))}
             />
           )}
           {error && <p className="note" role="alert">{error}</p>}
@@ -113,7 +112,7 @@ export function PeopleDialog({ me, onClose }: PeopleDialogProps) {
 function aboutPerson(person: Person) {
   if (!person.active) return 'Switched off';
   const state = !person.has_password ? ', has no password' : person.must_change_password ? ', has not chosen a password' : '';
-  return `${person.role}, ${person.groups.join(', ') || 'in no group'}${state}`;
+  return `${person.type}${state}`;
 }
 
 interface PersonFormProps {
@@ -122,30 +121,20 @@ interface PersonFormProps {
   office: Office;
   isBusy: boolean;
   onBack: () => void;
-  onAdd: (wanted: { username: string; role: string; groups: string[] }) => Promise<boolean>;
-  onChange: (username: string, wanted: { role: string; groups: string[]; active: boolean }) => Promise<boolean>;
+  onAdd: (wanted: { username: string; type: string }) => Promise<boolean>;
+  onChange: (username: string, wanted: { type: string; active: boolean }) => Promise<boolean>;
   onNewPassword: (username: string) => Promise<boolean>;
-  onNewGroup: (name: string) => Promise<boolean>;
 }
 
-function PersonForm({ person, isMe, office, isBusy, onBack, onAdd, onChange, onNewPassword, onNewGroup }: PersonFormProps) {
+function PersonForm({ person, isMe, office, isBusy, onBack, onAdd, onChange, onNewPassword }: PersonFormProps) {
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState(person?.role ?? '');
-  const [groups, setGroups] = useState(person?.groups ?? []);
+  const [type, setType] = useState(person?.type ?? '');
   const [active, setActive] = useState(person?.active ?? true);
-  const [newGroup, setNewGroup] = useState('');
 
   const send = (event: FormEvent) => {
     event.preventDefault();
-    if (person) onChange(person.username, { role, groups, active });
-    else onAdd({ username, role, groups });
-  };
-
-  const toggle = (name: string) =>
-    setGroups(groups.includes(name) ? groups.filter((other) => other !== name) : [...groups, name]);
-
-  const addGroup = async () => {
-    if (await onNewGroup(newGroup)) setNewGroup('');
+    if (person) onChange(person.username, { type, active });
+    else onAdd({ username, type });
   };
 
   return (
@@ -157,32 +146,14 @@ function PersonForm({ person, isMe, office, isBusy, onBack, onAdd, onChange, onN
         </label>
       )}
       <label className="field">
-        Role: what they may do
-        <select autoFocus={person !== null} required value={role} onChange={(event) => setRole(event.target.value)}>
-          <option value="" disabled>Choose a role</option>
-          {office.roles.map((name) => <option key={name}>{name}</option>)}
+        Type: what they may do and read
+        <select autoFocus={person !== null} required value={type} onChange={(event) => setType(event.target.value)}>
+          <option value="" disabled>Choose a type</option>
+          {office.types.map((kind) => (
+            <option key={kind.name} value={kind.name}>{kind.name} ({kind.groups.join(', ') || 'no group'})</option>
+          ))}
         </select>
       </label>
-      <fieldset>
-        <legend>Groups: what they may see</legend>
-        {office.groups.map((name) => (
-          <label key={name} className="option">
-            <input type="checkbox" checked={groups.includes(name)} onChange={() => toggle(name)} />
-            {name}
-          </label>
-        ))}
-      </fieldset>
-      <div className="newgroup">
-        <label className="field">
-          Another group
-          <input
-            value={newGroup}
-            onChange={(event) => setNewGroup(event.target.value)}
-            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addGroup(); } }}
-          />
-        </label>
-        <button className="button outlined" type="button" disabled={isBusy || !newGroup.trim()} onClick={addGroup}>Add group</button>
-      </div>
       {person && (
         <>
           <label className="option">
@@ -194,7 +165,7 @@ function PersonForm({ person, isMe, office, isBusy, onBack, onAdd, onChange, onN
               Make a new temporary password
             </button>
           )}
-          <p className="small">{isMe ? 'After a change you sign in again.' : `After a change, ${person.username} has to sign in again.`}</p>
+          <p className="small">A change counts from the next click.</p>
         </>
       )}
       <div className="buttons">

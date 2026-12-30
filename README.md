@@ -28,7 +28,8 @@ code do the sums and the checks. If the reports do not hold the answer, it says 
 - **Made for any report.** The code names no company, currency or kind of report, and a test keeps it that way.
 - **Saved answers.** The same question is answered at once and for free for 24 hours, but only for people in exactly
   the same groups.
-- **Real accounts.** An admin adds people, who sign in with a username and a password. No email is needed.
+- **Real accounts.** An admin adds people and gives each a type, such as Finance analyst: a role and the groups it may read.
+  They sign in with a username and a password. No email is needed.
 - **PDF, Word, text and web page files.** Tables keep their headings, so a figure keeps its row and year.
 - **Charts in a PDF.** A model describes each chart once. Figures it reads from a chart are never shown as checked.
 - **Low cost.** A question costs about $0.0006, and daily spending limits are built in.
