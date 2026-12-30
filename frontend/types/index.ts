@@ -12,7 +12,7 @@ export interface Account extends DemoAccount {
   must_change_password: boolean; // an admin made the one they have
   may_manage_people: boolean;
   narrower_groups: Record<string, string[]>; // for each group, those that can keep some of its people out
-  file_types: string[]; // that the server can read, such as .html
+  file_types: Record<string, string>; // what the server can read, such as ".txt": "text (.txt)"
   upload_megabytes: number;
   chart_pages: number; // the most pages with charts read in one file; 0 if charts are off
   chart_dollars: number;

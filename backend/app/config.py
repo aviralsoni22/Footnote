@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     saved_answers_most: int = 10_000  # beyond this, the oldest go first
 
     upload_megabytes: int = 50
-    pdf_pages: int = 1000  # the most in one file
+    pdf_pages: int = 1000  # the most in one file. These three count for text files too
     pdf_seconds: int = 300  # to read one and make its pictures
     pdf_memory_mb: int = 1500  # for reading one, on Linux
     # Charts in a PDF are described once, when it is added.

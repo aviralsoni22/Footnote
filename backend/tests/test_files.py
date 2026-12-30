@@ -8,6 +8,7 @@ import pytest
 from app import files
 from app.config import Settings
 from app.files import NOT_PDF, NOT_READ, NOT_WEB_PAGE, TOO_LONG, Unreadable, read_file
+from app.text import NOT_TEXT
 from tests.make_pdf import make_pdf
 
 SETTINGS = Settings(_env_file=None)
@@ -20,11 +21,20 @@ def test_a_pdf_is_known_by_its_content():
     assert report["pages"][0]["blocks"][0]["text"] == "Rules for travel."
 
 
+def test_a_text_file_is_read_but_a_web_page_is_never_read_as_one():
+    text = read_file("Travel policy 2026.txt", "Hotels cost £120.".encode("cp1252"), SETTINGS)
+    assert text["pages"][0]["blocks"][0]["text"] == "Hotels cost £120."
+    page = "<html><head><title>Travel policy 2026</title></head><body><p>Words</p></body></html>"
+    report = read_file("policy.txt", page.encode(), SETTINGS)
+    assert report["pages"][0]["blocks"][0]["text"] == "Words"
+
+
 @pytest.mark.parametrize(
     ("name", "content", "reason"),
     [
         ("report.pdf", b"<html><body><p>Words</p></body></html>", NOT_PDF),
         ("report.html", b"<html><body>", NOT_WEB_PAGE),
+        ("report.txt", b"\x89PNG\x00", NOT_TEXT),
         ("report.pdf", make_pdf([[]]), "It is a scan"),
     ],
 )

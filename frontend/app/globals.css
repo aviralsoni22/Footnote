@@ -89,6 +89,8 @@ mark { margin: 0 -0.1em; padding: 0 0.22em; border-radius: 3px; background: line
 /* Paper */
 .sheet { position: relative; padding: clamp(22px, 2.6vw, 40px); border-radius: 2px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sheet); font: 15.5px/1.55 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .sheet > p { margin-top: 12px; overflow-wrap: anywhere; }
+.sheet > .columns { overflow-x: auto; white-space: pre; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+.sheet > .columns + .columns { margin-top: 0; }
 .sheet h2 { font: 500 20px/1.25 var(--serif); letter-spacing: -0.01em; }
 .sheet footer { margin-top: 30px; color: var(--soft); font-size: 14px; line-height: 1; text-align: center; }
 .running { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); color: var(--soft); font: 500 13px/1.4 var(--sans); }

@@ -4,6 +4,9 @@ import { usePage } from '@/hooks/usePage';
 import { isSamePage, niceName, onePerPage, pageName, reportKind, splitFigures, splitPage } from '@/lib/text';
 import type { Source } from '@/types';
 
+// A line of a text file that sets its words with spaces. They mean something only if each letter is as wide.
+const COLUMNS = /^\s{2,}|\S(\s{3,}|\t)\S/;
+
 interface PageCardProps {
   sources: Source[];
   source: Source;
@@ -87,7 +90,7 @@ export function PageCard({ sources, source, onOpen }: PageCardProps) {
 
 function Passage({ text, figures }: { text: string; figures: string[] }) {
   return splitPage(text).map((block, i) => {
-    if ('text' in block) return <p key={i}><Marked text={block.text} figures={figures} /></p>;
+    if ('text' in block) return <p key={i} className={COLUMNS.test(block.text) ? 'columns' : undefined}><Marked text={block.text} figures={figures} /></p>;
 
     const [head, ...rows] = block.rows;
     return (

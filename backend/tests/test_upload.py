@@ -316,6 +316,17 @@ def test_a_pdf_becomes_a_report_like_any_other(owner, tmp_path):  # noqa: F811
     assert picture[0].startswith(b"\x89PNG")
 
 
+def test_a_text_file_is_cited_by_its_lines(owner, tmp_path):  # noqa: F811
+    path = tmp_path / "policy.txt"
+    path.write_text("Travel policy 2026\n\nHotels have a limit of $120 a night.", encoding="utf-8")
+    report_id, state, note = add(owner, path)
+    assert (state, note) == ("Ready", None)
+    [found] = owner.execute(
+        "select place, printed_page from passages where report_id = %s", [report_id]
+    ).fetchall()
+    assert found == ("lines 1 to 3", None)
+
+
 def test_a_locked_pdf_says_what_to_do(owner, tmp_path):  # noqa: F811
     path = tmp_path / "locked.pdf"
     path.write_bytes(make_pdf([[(50, 700, "Secret")]], extra=LOCKED))

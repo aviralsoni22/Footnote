@@ -40,7 +40,9 @@ def join_paragraphs(paragraphs: list[str]) -> list[str]:
     """Pack whole paragraphs together up to the limit."""
     parts, current = [], ""
     for paragraph in paragraphs:
-        for part in split_text(paragraph, TEXT_LIMIT):
+        # A short one keeps its own spaces, because columns in a text file depend on them.
+        is_short = count_tokens(paragraph) <= TEXT_LIMIT
+        for part in [paragraph] if is_short else split_text(paragraph, TEXT_LIMIT):
             joined = f"{current}\n{part}".strip()
             if current and count_tokens(joined) > TEXT_LIMIT:
                 parts.append(current)

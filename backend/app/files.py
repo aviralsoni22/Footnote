@@ -1,19 +1,30 @@
 """Read an uploaded file safely. What it is comes from its content, never from its name.
 
-A PDF comes from outside and is read by a large C library, which can crash, hang or fill the memory.
-So a program of its own reads it, without our keys, and is stopped if it takes too long.
+A file comes from outside, and a PDF is read by a large C library, which can crash, hang or fill the
+memory. So a program of its own reads it, without our keys, and is stopped if it takes too long.
 """
 
 import json
 import os
+import re
 import subprocess
 import sys
+from codecs import BOM_UTF8
 from pathlib import Path
 
 from lxml import etree
 
 from app.config import Settings
 from app.reports import Unreadable, read_report
+
+# What a person may add, and what the page calls it. The server and the page both use this list.
+FILE_TYPES = {
+    ".pdf": "PDF",
+    ".txt": "text (.txt)",
+    ".html": "web page (.html)",
+    ".htm": "web page (.html)",
+}
+WEB_PAGE = re.compile(rb"\s*(<\?xml|<!doctype html|<html)", re.IGNORECASE)
 
 NOT_READ = (
     "It could not be read safely. If it opens on your computer, save it as a new PDF and try again."
@@ -26,20 +37,22 @@ NOT_PDF = "Its name ends in .pdf, but it is not a PDF file."
 def read_file(name: str, content: bytes, settings: Settings) -> dict:
     """The report in the file, as read_report() gives it. Raises Unreadable."""
     if b"%PDF-" in content[:1024]:
-        return {"source": name, **run_reader(content, settings)}
+        return {"source": name, **run_reader("pdf", name, content, settings)}
     if name.lower().endswith(".pdf"):
         raise Unreadable(NOT_PDF)
+    if name.lower().endswith(".txt") and not WEB_PAGE.match(content.removeprefix(BOM_UTF8)):
+        return {"source": name, **run_reader("text", name, content, settings)}
     try:
         return read_report(name, content)
     except (etree.XMLSyntaxError, ValueError):
         raise Unreadable(NOT_WEB_PAGE) from None
 
 
-def run_reader(content: bytes, settings: Settings) -> dict:
+def run_reader(kind: str, name: str, content: bytes, settings: Settings) -> dict:
     limits = [str(settings.pdf_pages), str(settings.pdf_memory_mb)]
     try:
         done = subprocess.run(
-            [sys.executable, "-m", "app.pdf", *limits],
+            [sys.executable, "-m", "app.reader", kind, *limits, name],
             input=content,
             capture_output=True,
             check=False,  # a crash is answered below

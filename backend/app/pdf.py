@@ -1,14 +1,12 @@
 """Read a PDF into the same pages of text and tables that reports.py makes from a web page file.
 
 PDFium, the library that reads the file, is not made for several threads, and a bad file can crash it.
-So app/files.py runs this in a program of its own.
+So app/reader.py runs it in a program of its own.
 """
 
 import base64
 import io
-import json
 import re
-import sys
 from collections import Counter
 from itertools import pairwise
 
@@ -214,21 +212,3 @@ def picture_of(page) -> str:
     file = io.BytesIO()
     picture.save(file, "PNG")
     return base64.b64encode(file.getvalue()).decode()
-
-
-def main() -> None:
-    """Read a PDF from stdin and write it as JSON to stdout. Only app/files.py starts this."""
-    most_pages, memory_mb = map(int, sys.argv[1:])
-    if sys.platform == "linux":  # where the app runs; Windows has no such limit
-        import resource
-
-        resource.setrlimit(resource.RLIMIT_AS, (memory_mb * 1_000_000,) * 2)
-    try:
-        report = read_pdf(sys.stdin.buffer.read(), most_pages)
-    except Unreadable as error:
-        report = {"problem": str(error)}
-    sys.stdout.buffer.write(json.dumps(report).encode())
-
-
-if __name__ == "__main__":
-    main()

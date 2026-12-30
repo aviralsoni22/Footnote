@@ -44,7 +44,7 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
           <input
             ref={picker}
             type="file"
-            accept={me.file_types.join(',')}
+            accept={Object.keys(me.file_types).join(',')}
             hidden
             onChange={(event) => pick(event.target.files?.[0])}
           />
@@ -57,7 +57,7 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
             onDrop={(event) => { event.preventDefault(); setIsOver(false); pick(event.dataTransfer.files[0]); }}
           >
             <strong>{file ? file.name : 'Drop a file here, or choose one'}</strong>
-            {file ? 'Choose another file' : `${me.file_types.join(' or ')}, up to ${me.upload_megabytes} MB`}
+            {file ? 'Choose another file' : `${[...new Set(Object.values(me.file_types))].join(', ')}. Up to ${me.upload_megabytes} MB`}
           </button>
 
           {me.chart_pages > 0 && (
