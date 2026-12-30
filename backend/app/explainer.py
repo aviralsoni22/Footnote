@@ -61,7 +61,7 @@ def chunking() -> dict:
         "token_count": "Our own estimate, set slightly high: about 1 token per word plus 1 for "
         "every 8 letters, 1 per 2 digits and 1 per symbol.",
         "long_paragraphs": "Split between sentences, or between words if one sentence is too long.",
-        "boundaries": "A chunk never crosses a page or a section of the report, so it has one page to cite.",
+        "boundaries": "A chunk never crosses a page or a section of the report, so it has one place to cite. A Word or text file without pages is cited by its heading or its lines.",
         "added_to_front": ["subject", "short code", "period", "section, if the report has them"],
         "tables": f"Never cut. Up to {chunks.NEARBY_BLOCKS} pieces of text just before the table "
         f"({chunks.NEARBY_CHARACTERS} characters each) and its units note are kept with it.",

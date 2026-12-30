@@ -29,7 +29,7 @@ code do the sums and the checks. If the reports do not hold the answer, it says 
 - **Saved answers.** The same question is answered at once and for free for 24 hours, but only for people in exactly
   the same groups.
 - **Real accounts.** An admin adds people, who sign in with a username and a password. No email is needed.
-- **Web page and PDF files.** Tables keep their headings, so a figure keeps its row and year.
+- **PDF, Word, text and web page files.** Tables keep their headings, so a figure keeps its row and year.
 - **Charts in a PDF.** A model describes each chart once. Figures it reads from a chart are never shown as checked.
 - **Low cost.** A question costs about $0.0006, and daily spending limits are built in.
 - **One database.** Postgres holds the reports, both kinds of search and the access rules.
@@ -114,7 +114,7 @@ npm install
 npm run dev
 ```
 
-As Report manager or Admin you can add more reports in the page, as web page or PDF files. Two small made-up ones are in `samples`.
+As Report manager or Admin you can add more reports in the page, as PDF, Word (.docx), text or web page files. Two small made-up ones are in `samples`.
 
 For real accounts, take `DEMO_LOGIN=true` out of `.env` and make the first admin with `uv run python -m app.people YOURNAME`.
 
