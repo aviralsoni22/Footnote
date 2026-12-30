@@ -80,13 +80,8 @@ def test_only_the_very_same_question_counts(client, budget, calls):  # noqa: F81
 def test_people_share_an_answer_only_if_all_their_groups_are_the_same(client, owner, budget, calls):  # noqa: F811
     """Every pair of people, in both orders, with a report that has a private page."""
     owner.execute(
-        "insert into users (office_id, username, role) "
-        "select office_id, 'second ' || username, role from users"
-    )
-    owner.execute(
-        "insert into user_groups select new.id, group_id from user_groups "
-        "join users as old on old.id = user_id join users as new "
-        "on new.username = 'second ' || old.username"
+        "insert into users (office_id, username, type_id) "
+        "select office_id, 'second ' || username, type_id from users"
     )
     names = [name for [name] in owner.execute("select username from users order by id").fetchall()]
     everyone = owner.execute("select id from reports where code = 'ACME'").fetchone()[0]

@@ -51,7 +51,8 @@ Reply with a JSON list of texts and nothing else, such as ["Some Brand"]. Reply 
 def manager(connection: psycopg.Connection, username: str) -> tuple[int, int]:
     """The person's id and office, if they may add and remove reports."""
     person = connection.execute(
-        "select users.id, office_id from users join roles on roles.name = role "
+        "select users.id, users.office_id from users "
+        "join types on types.id = type_id join roles on roles.name = role "
         "where username = %s and may_manage_reports and active",
         [username],
     ).fetchone()

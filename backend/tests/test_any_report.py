@@ -137,7 +137,7 @@ def test_no_company_report_type_or_group_is_named_in_the_code():
     names |= {example["code"] for example in demo["examples"]}
     names |= {name for name in REPORT_TYPES if name != "Report"}
     names |= {path.stem for path in (ROOT / "samples").glob("*.html")}
-    groups = {group for person in demo["people"] for group in person["groups"]}
+    groups = {group for kind in demo["types"] for group in kind["groups"]}
     forbidden = re.compile(
         rf"(?i:{US_ONLY}|\b(?:{'|'.join(map(re.escape, names))})\b)"
         rf"|['\"](?:{'|'.join(map(re.escape, groups))})['\"]"  # as a value: "everyone" is also a word

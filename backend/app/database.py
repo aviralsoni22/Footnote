@@ -163,8 +163,8 @@ class Library:
         try:
             with clear_errors(), pool.connection() as connection:
                 person = connection.execute(
-                    "select id, role, may_manage_reports, may_manage_people, session_version, must_change_password, is_dummy, is_dummy and has_passwords() as is_replaced, row_security_active('passages') as protected "
-                    "from users join roles on roles.name = role where username = %s and (active or not %s)",
+                    "select users.id, types.name as type, role, may_manage_reports, may_manage_people, session_version, must_change_password, is_dummy, is_dummy and has_passwords() as is_replaced, row_security_active('passages') as protected "
+                    "from users join types on types.id = type_id join roles on roles.name = role where username = %s and (active or not %s)",
                     [username, must_be_active],
                 ).fetchone()
         except psycopg.errors.InsufficientPrivilege as error:  # it did not share the roles
@@ -174,6 +174,7 @@ class Library:
         if not person["protected"]:  # the owner of the tables would see every office's reports
             raise StoreError("DATABASE_URL must use the footnote_app user, not the owner.")
         self.user_id = person["id"]
+        self.type = person["type"]
         self.role = person["role"]
         self.may_manage_reports = person["may_manage_reports"]
         self.may_manage_people = person["may_manage_people"]

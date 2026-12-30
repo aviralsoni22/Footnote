@@ -174,7 +174,8 @@ def test_postgres_enforces_access_on_its_own(pool):
     [
         "delete from reports",
         "update report_groups set group_id = 1",
-        "insert into user_groups values (1, 3)",
+        "insert into type_groups values (1, 3)",
+        "update users set type_id = 5",
         "select * from user_groups",
         "alter table reports disable row level security",
     ],
@@ -201,13 +202,9 @@ def test_the_owner_may_not_answer_questions(owner):
 def test_another_office_sees_nothing(pool, owner):
     owner.execute("insert into offices (name) values ('Other office')")
     owner.execute(
-        "insert into users (office_id, username, role) "
-        "select id, 'stranger', 'Admin' from offices where name = 'Other office'"
-    )
-    # Even if someone puts them in a group of the demo office by mistake.
-    owner.execute(
-        "insert into user_groups select users.id, groups.id from users, groups "
-        "where username = 'stranger'"
+        # Even if someone gives them a type of the demo office by mistake.
+        "insert into users (office_id, username, type_id) select offices.id, 'stranger', types.id "
+        "from offices, types where offices.name = 'Other office' and types.name = 'Admin'"
     )
     assert Library(pool, "stranger", SETTINGS).reports() == []
 

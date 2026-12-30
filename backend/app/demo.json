@@ -6,10 +6,17 @@
     {"name": "Report manager", "may_manage_reports": true, "may_manage_people": false},
     {"name": "Admin", "may_manage_reports": true, "may_manage_people": true}
   ],
+  "types": [
+    {"name": "Office staff", "role": "Employee", "groups": ["Everyone"]},
+    {"name": "Finance analyst", "role": "Employee", "groups": ["Everyone", "Finance"]},
+    {"name": "Director", "role": "Employee", "groups": ["Everyone", "Finance", "Leadership"]},
+    {"name": "Report manager", "role": "Report manager", "groups": ["Everyone", "Finance"]},
+    {"name": "Admin", "role": "Admin", "groups": ["Everyone", "Finance", "Leadership"]}
+  ],
   "people": [
-    {"username": "employee", "password": "open demo for staff", "role": "Employee", "groups": ["Everyone"]},
-    {"username": "manager", "password": "open demo for reports", "role": "Report manager", "groups": ["Everyone", "Finance"]},
-    {"username": "admin", "password": "open demo for admins", "role": "Admin", "groups": ["Everyone", "Finance", "Leadership"]}
+    {"username": "employee", "password": "open demo for staff", "type": "Office staff"},
+    {"username": "manager", "password": "open demo for reports", "type": "Report manager"},
+    {"username": "admin", "password": "open demo for admins", "type": "Admin"}
   ],
   "examples": [
     {"code": "AAPL", "period": "2026", "title": "Apple's operating margin", "several_steps": true, "question": "By how many percentage points did Apple's operating margin change from fiscal 2024 to fiscal 2026?"},

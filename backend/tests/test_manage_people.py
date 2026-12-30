@@ -7,11 +7,11 @@ from tests.test_database import database, owner  # noqa: F401, they are fixtures
 from tests.test_server import ask, model, report_ids, spent
 from tests.test_sign_in import GOOD, NEW, REAL, client, sign_in, use  # noqa: F401
 
-STAFF = {"role": "Employee", "groups": ["Everyone"]}
+STAFF = {"type": "Office staff"}
 ROUTES = [
     ("GET", "/people", None),
     ("POST", "/people", {"username": "ben", **STAFF}),
-    ("PUT", "/people/employee", {"role": "Admin", "groups": ["Leadership"], "active": True}),
+    ("PUT", "/people/employee", {"type": "Admin", "active": True}),
     ("POST", "/people/ana/temporary-password", None),
     ("POST", "/groups", {"name": "Legal"}),
 ]
@@ -19,7 +19,7 @@ ROUTES = [
 
 def rights(owner):  # noqa: F811
     return owner.execute(
-        "select username, role, active, session_version from users order by username"
+        "select username, type_id, active, session_version from users order by username"
     ).fetchall()
 
 
@@ -40,13 +40,13 @@ def test_an_admin_adds_a_person_who_chooses_a_password(client):  # noqa: F811
     ben = next(person for person in listed["people"] if person["username"] == "ben")
     assert ben == {
         "username": "ben",
-        "role": "Employee",
+        "type": "Office staff",
         "active": True,
         "has_password": True,
         "must_change_password": True,
-        "groups": ["Everyone"],
     }
-    assert listed["groups"] == ["Everyone", "Finance", "Leadership"]
+    analyst = {"name": "Finance analyst", "role": "Employee", "groups": ["Everyone", "Finance"]}
+    assert analyst in listed["types"]
     temporary = added.json()["temporary_password"]
     assert temporary not in str(listed)
 
@@ -77,10 +77,8 @@ def test_less_rights_count_at_once(client):  # noqa: F811
     assert "BUDG" in {r["code"] for r in client.get("/reports").json()}
     sign_in(client, "ana")
     assert change(client, "manager").status_code == 204
-    use_cookie(client, cookie)
-    assert client.get("/reports").status_code == 401
-    client.cookies.clear()
-    assert sign_in(client, "manager").json()["may_manage_reports"] is False
+    use_cookie(client, cookie)  # without a new login
+    assert client.get("/me").json()["may_manage_reports"] is False
     assert {r["code"] for r in client.get("/reports").json()} == {"ACME", "KO"}
 
 
@@ -102,11 +100,11 @@ def test_the_last_admin_stays(client, owner):  # noqa: F811
     sign_in(client, "ana")
     before = rights(owner)
     # The demo's admin has no password, so ana is the only one who can sign in.
-    for wanted in ({"role": "Admin", "active": False}, {"role": "Employee"}):
+    for wanted in ({"type": "Admin", "active": False}, {"type": "Director"}):
         refused = change(client, "ana", **wanted)
         assert (refused.status_code, "last admin" in refused.text) == (400, True)
     assert rights(owner) == before
-    assert change(client, "manager", role="Admin").status_code == 204
+    assert change(client, "manager", type="Admin").status_code == 204
     assert change(client, "ana").status_code == 204
 
 
@@ -125,11 +123,10 @@ def test_bad_changes_change_nothing(client, owner):  # noqa: F811
     for wanted in (
         {"username": "EMPLOYEE"},
         {"username": "ben@example.com"},
-        {"username": "ben", "role": "King"},
-        {"username": "ben", "groups": ["Everyone", "Nowhere"]},
+        {"username": "ben", "type": "King"},
     ):
         assert client.post("/people", json={**STAFF, **wanted}).status_code == 400
-    assert change(client, "employee", groups=["Nowhere"]).status_code == 400
+    assert change(client, "employee", type="King").status_code == 400
     assert client.post("/groups", json={"name": " everyone "}).status_code == 400
     assert client.post("/groups", json={"name": " "}).status_code == 400
     assert rights(owner) == before
@@ -138,20 +135,18 @@ def test_bad_changes_change_nothing(client, owner):  # noqa: F811
 def test_an_admin_sees_only_their_own_office(client, owner):  # noqa: F811
     owner.execute("insert into offices (name) values ('Other')")
     owner.execute(
-        "insert into users (office_id, username, role) "
-        "select id, 'eve', 'Employee' from offices where name = 'Other'"
+        "insert into types (office_id, name, role) "
+        "select id, 'Spy', 'Employee' from offices where name = 'Other'"
+    )
+    owner.execute(
+        "insert into users (office_id, username, type_id) "
+        "select office_id, 'eve', id from types where name = 'Spy'"
     )
     sign_in(client, "ana")
-    assert "eve" not in client.get("/people").text
+    assert "eve" not in client.get("/people").text and "Spy" not in client.get("/people").text
+    assert change(client, "employee", type="Spy").status_code == 400
     assert change(client, "eve").status_code == 400
     assert client.post("/people/eve/temporary-password").status_code == 400
-
-
-def test_a_new_group_can_be_given(client):  # noqa: F811
-    sign_in(client, "ana")
-    assert client.post("/groups", json={"name": " Legal  team "}).status_code == 204
-    assert change(client, "employee", groups=["Everyone", "Legal team"]).status_code == 204
-    assert sign_in(client, "employee").json()["groups"] == ["Everyone", "Legal team"]
 
 
 def test_spending_counts_for_each_real_person(client, owner, monkeypatch):  # noqa: F811

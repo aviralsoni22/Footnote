@@ -126,7 +126,7 @@ Only Caddy can be reached from outside.
 
 4. Make the first backup of it: `docker compose exec backup sh /backup.sh now`
 5. Make the first admin. It asks for a password: `docker compose run --rm server python -m app.people YOURNAME`
-6. Open http://localhost:8080, sign in, and add the others under "People and groups".
+6. Open http://localhost:8080, sign in, and add the others under "People and types".
 
 - **More servers:** change `SERVERS` in `deploy/.env` and run step 2 again.
 - **A new version:** run `sh deploy/update.sh` (on Windows, in Git Bash). It starts new servers before it stops the old ones.

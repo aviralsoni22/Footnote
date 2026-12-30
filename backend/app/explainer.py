@@ -214,13 +214,14 @@ def access() -> dict:
     """Who may do and see what in the demo, and the limits on uploads and spending."""
     managers = {role["name"] for role in DEMO["roles"] if role["may_manage_reports"]}
     return {
-        "people": [
+        "types": [
             {
-                "role": person["role"],
-                "may_manage_reports": person["role"] in managers,
-                "groups": person["groups"],
+                "type": kind["name"],
+                "role": kind["role"],
+                "may_manage_reports": kind["role"] in managers,
+                "groups": kind["groups"],
             }
-            for person in DEMO["people"]
+            for kind in DEMO["types"]
         ],
         "upload_megabytes": default("upload_megabytes"),
         "daily_spending_limit": default("daily_spending_limit"),

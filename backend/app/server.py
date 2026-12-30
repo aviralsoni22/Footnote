@@ -350,14 +350,15 @@ def demo_accounts(request: Request) -> list[dict]:
         return []
     with clear_errors(), request.app.state.pool.connection() as connection:
         rows = connection.execute(
-            "select username, role from users where is_dummy and active and not has_passwords()"
+            "select username, types.name as type from users join types on types.id = type_id "
+            "where is_dummy and active and not has_passwords()"
         ).fetchall()
-    roles = {row["username"]: row["role"] for row in rows}
+    types = {row["username"]: row["type"] for row in rows}
     return [
         {name: person[name] for name in ("username", "password")}
-        | {"role": roles[person["username"]]}
+        | {"type": types[person["username"]]}
         for person in DEMO["people"]
-        if person["username"] in roles
+        if person["username"] in types
     ]
 
 
@@ -405,6 +406,7 @@ def logout(request: Request) -> None:
 def me(library: Me) -> dict:
     return {
         "username": library.username,
+        "type": library.type,
         "role": library.role,
         "is_demo": library.is_demo,
         "may_manage_reports": library.may_manage_reports,
@@ -431,16 +433,13 @@ def admin_of(library: MyLibrary) -> Library:
 Admin = Annotated[Library, Depends(admin_of)]
 
 
-class Rights(BaseModel):
-    role: str
-    groups: list[str]
-
-
-class NewPerson(Rights):
+class NewPerson(BaseModel):
     username: str
+    type: str
 
 
-class ChangedPerson(Rights):
+class ChangedPerson(BaseModel):
+    type: str
     active: bool
 
 
@@ -458,9 +457,7 @@ def people(admin: Admin) -> dict:
 def new_person(wanted: NewPerson, request: Request, admin: Admin) -> dict:
     hasher = request.app.state.door.hasher
     with owner_connection(admin.settings) as connection:
-        added = add_person(
-            connection, hasher, admin.username, wanted.username, wanted.role, wanted.groups
-        )
+        added = add_person(connection, hasher, admin.username, wanted.username, wanted.type)
     log.info("%s added %s: %s", admin.username, added["username"], wanted.model_dump())
     return added
 
@@ -468,9 +465,7 @@ def new_person(wanted: NewPerson, request: Request, admin: Admin) -> dict:
 @app.put("/people/{username}", status_code=204)
 def changed_person(username: str, wanted: ChangedPerson, admin: Admin) -> None:
     with owner_connection(admin.settings) as connection:
-        change_person(
-            connection, admin.username, username, wanted.role, wanted.groups, wanted.active
-        )
+        change_person(connection, admin.username, username, wanted.type, wanted.active)
     log.info("%s changed %s: %s", admin.username, username, wanted.model_dump())
 
 

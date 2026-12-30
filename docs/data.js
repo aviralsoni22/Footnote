@@ -67,7 +67,9 @@ window.FOOTNOTE = {
     "question_vectors",
     "passwords",
     "failed_sign_ins",
-    "page_pictures"
+    "page_pictures",
+    "types",
+    "type_groups"
    ],
    "order": "Find what the person may see, keep only the reports they chose, then search.",
    "access": "Postgres is the one place that enforces access (row-level security). Each passage carries a group, and every query returns only passages whose report and own group both include the person.",
@@ -140,8 +142,9 @@ window.FOOTNOTE = {
   "tried_with_a_real_model": true
  },
  "access": {
-  "people": [
+  "types": [
    {
+    "type": "Office staff",
     "role": "Employee",
     "may_manage_reports": false,
     "groups": [
@@ -149,6 +152,26 @@ window.FOOTNOTE = {
     ]
    },
    {
+    "type": "Finance analyst",
+    "role": "Employee",
+    "may_manage_reports": false,
+    "groups": [
+     "Everyone",
+     "Finance"
+    ]
+   },
+   {
+    "type": "Director",
+    "role": "Employee",
+    "may_manage_reports": false,
+    "groups": [
+     "Everyone",
+     "Finance",
+     "Leadership"
+    ]
+   },
+   {
+    "type": "Report manager",
     "role": "Report manager",
     "may_manage_reports": true,
     "groups": [
@@ -157,6 +180,7 @@ window.FOOTNOTE = {
     ]
    },
    {
+    "type": "Admin",
     "role": "Admin",
     "may_manage_reports": true,
     "groups": [

@@ -27,9 +27,9 @@ def passwords(owner):  # noqa: F811
 
 def test_the_login_screen_shows_accounts_that_work(client):  # noqa: F811
     shown = client.get("/demo-accounts").json()
-    assert [account["role"] for account in shown] == ["Employee", "Report manager", "Admin"]
+    assert [account["type"] for account in shown] == ["Office staff", "Report manager", "Admin"]
     for account in shown:
-        assert client.post("/sign-in", json=account).json()["role"] == account["role"]
+        assert client.post("/sign-in", json=account).json()["type"] == account["type"]
 
 
 def test_without_the_setting_they_are_worth_nothing(client):  # noqa: F811

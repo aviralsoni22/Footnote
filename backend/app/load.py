@@ -54,17 +54,21 @@ def add_office(connection: psycopg.Connection, groups: Iterable[str]) -> None:
 
 
 def add_demo_office(connection: psycopg.Connection) -> None:
-    """The office, roles and people in demo.json. None of them has a password yet."""
-    add_office(connection, dict.fromkeys(g for person in DEMO["people"] for g in person["groups"]))
+    """The office, roles, types and people in demo.json. None of the people has a password yet."""
+    add_office(connection, dict.fromkeys(g for kind in DEMO["types"] for g in kind["groups"]))
     cursor = connection.cursor()
     cursor.executemany(
-        "insert into users (office_id, username, role) "
-        "select id, %(username)s, %(role)s from offices",
-        DEMO["people"],
+        "insert into types (office_id, name, role) select id, %(name)s, %(role)s from offices",
+        DEMO["types"],
     )
     cursor.executemany(
-        "insert into user_groups select users.id, groups.id from users, groups "
-        "where username = %(username)s and groups.name = any(%(groups)s)",
+        "insert into type_groups select types.id, groups.id from types, groups "
+        "where types.name = %(name)s and groups.name = any(%(groups)s)",
+        DEMO["types"],
+    )
+    cursor.executemany(
+        "insert into users (office_id, username, type_id) "
+        "select office_id, %(username)s, id from types where name = %(type)s",
         DEMO["people"],
     )
 
