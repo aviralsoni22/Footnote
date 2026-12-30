@@ -93,6 +93,9 @@ class Settings(BaseSettings):
     # A demo: the login screen shows accounts that anyone may use. Off unless you ask for it, and always
     # off in a database where a real person has a password.
     demo_login: bool = False
+    # Let the demo's Admin change people and types. Never on a public demo: a stranger could then change
+    # what everyone sees.
+    demo_admin: bool = False
 
     servers: int = 1  # how many copies of this server share the work
     stop_seconds: int = 120  # how long to let running answers finish before a stop

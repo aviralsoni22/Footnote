@@ -56,21 +56,31 @@ def add_office(connection: psycopg.Connection, groups: Iterable[str]) -> None:
 def add_demo_office(connection: psycopg.Connection) -> None:
     """The office, roles, types and people in demo.json. None of the people has a password yet."""
     add_office(connection, dict.fromkeys(g for kind in DEMO["types"] for g in kind["groups"]))
-    cursor = connection.cursor()
-    cursor.executemany(
-        "insert into types (office_id, name, role) select id, %(name)s, %(role)s from offices",
-        DEMO["types"],
-    )
-    cursor.executemany(
-        "insert into type_groups select types.id, groups.id from types, groups "
-        "where types.name = %(name)s and groups.name = any(%(groups)s)",
-        DEMO["types"],
-    )
-    cursor.executemany(
-        "insert into users (office_id, username, type_id) "
-        "select office_id, %(username)s, id from types where name = %(type)s",
-        DEMO["people"],
-    )
+    [office_id] = connection.execute("select id from offices").fetchone()
+    set_demo_types(connection, office_id)
+
+
+def set_demo_types(connection: psycopg.Connection, office_id: int) -> None:
+    """The types and people of demo.json are as it says, whatever they were before."""
+    for kind in DEMO["types"]:
+        [type_id] = connection.execute(
+            "insert into types (office_id, name, role) values (%s, %s, %s) "
+            "on conflict (office_id, lower(name)) "
+            "do update set name = excluded.name, role = excluded.role returning id",
+            [office_id, kind["name"], kind["role"]],
+        ).fetchone()
+        connection.execute("delete from type_groups where type_id = %s", [type_id])
+        connection.execute(
+            "insert into type_groups select %s, id from groups where office_id = %s and name = any(%s)",
+            [type_id, office_id, kind["groups"]],
+        )
+        for person in DEMO["people"]:
+            if person["type"] == kind["name"]:
+                connection.execute(
+                    "insert into users (office_id, username, type_id) values (%s, %s, %s) "
+                    "on conflict (username) do update set type_id = excluded.type_id, active = true",
+                    [office_id, person["username"], type_id],
+                )
 
 
 def add_demo_passwords(connection: psycopg.Connection, settings: Settings) -> None:

@@ -7,8 +7,10 @@ from app.passwords import check_new, set_password
 from app.people import make_admin
 from tests.test_database import SETTINGS, database, owner  # noqa: F401, they are fixtures
 from tests.test_server import PASSWORDS, client, log_in  # noqa: F401
-from tests.test_sign_in import GOOD, NEW
+from tests.test_sign_in import GOOD, NEW, sign_in
+from tests.test_types import HR, codes
 
+WITH_ADMIN = SETTINGS.model_copy(update={"demo_admin": True})
 NO_DEMO = SETTINGS.model_copy(update={"demo_login": False})
 
 
@@ -75,3 +77,62 @@ def test_a_visitor_cannot_lock_the_others_out(client):  # noqa: F811
 def test_they_keep_the_normal_rules(person):
     check_new(person["password"], person["username"], SETTINGS.password_least_characters)
     assert set_password.__defaults__ == (False, False)  # nobody is a dummy by accident
+
+
+def everything(owner):  # noqa: F811
+    return owner.execute(
+        "select username, name, role, active, is_dummy, array(select group_id from user_groups "
+        "where user_id = users.id order by 1) from users join types on types.id = type_id order by 1"
+    ).fetchall(), owner.execute("select name, role from types order by name").fetchall()
+
+
+def test_the_demo_admin_needs_a_setting_of_its_own(client):  # noqa: F811
+    log_in(client, "admin")
+    assert client.get("/me").json()["may_manage_people"] is False
+    for path in ("/people", "/types", "/demo/put-back"):
+        assert client.post(path, json={**HR, "username": "ben", "type": "Admin"}).status_code == 403
+
+
+def test_a_person_added_in_the_demo_is_a_demo_person(client, owner):  # noqa: F811
+    before = everything(owner)
+    use(client, WITH_ADMIN)
+    log_in(client, "admin")
+    assert client.post("/types", json=HR).status_code == 204
+    added = client.post("/people", json={"username": "hana", "type": "HR manager"}).json()
+    assert sign_in(client, "hana", added["temporary_password"]).json()["must_change_password"]
+    wanted = {"old": added["temporary_password"], "new": NEW}
+    assert client.post("/password", json=wanted).status_code == 204
+    assert codes(client) == {"ACME", "KO", "PAY"}
+    hana = client.cookies["session"]
+    assert try_all(client) == {200}  # the three still work
+
+    # She stops together with the demo.
+    use(client, NO_DEMO)
+    assert sign_in(client, "hana", NEW).status_code == 403
+    client.cookies.set("session", hana)
+    assert client.get("/reports").status_code == 401
+
+    use(client, WITH_ADMIN)
+    log_in(client, "admin")
+    assert client.post("/people/manager/temporary-password").status_code == 400
+    client.put("/people/employee", json={"type": "Director", "active": False})
+    for group in ("Unused", "Used"):
+        assert client.post("/groups", json={"name": group}).status_code == 204
+    owner.execute(
+        "update passages set group_id = (select id from groups where name = 'Used') "
+        "where id = (select min(id) from passages)"
+    )
+    assert client.post("/demo/put-back").status_code == 204
+    names = [name for [name] in owner.execute("select name from groups")]
+    assert "Used" in names and "Unused" not in names  # a page still needs that one
+    assert everything(owner) == before
+    assert try_all(client) == {200}
+
+
+def test_real_people_are_never_put_back(client, owner):  # noqa: F811
+    make_admin(owner, SETTINGS, "ana", GOOD)
+    before = everything(owner)
+    use(client, WITH_ADMIN)
+    sign_in(client, "ana")
+    assert client.post("/demo/put-back").status_code == 403
+    assert everything(owner) == before

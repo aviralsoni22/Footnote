@@ -17,12 +17,13 @@ from psycopg.rows import dict_row
 
 from app.config import Settings, get_settings
 from app.database import NotAllowed, StoreError, clear_errors
-from app.load import DEMO, add_office
+from app.load import DEMO, add_demo_passwords, add_office, set_demo_types
 from app.migrate import migrate
 from app.passwords import BadPassword, Hasher, check_new, make_temporary, set_password
 
 USERNAME = re.compile(r"[\w.-]{2,40}")
 MOST_NAME_CHARACTERS = 40
+DEMO_NAMES = [person["username"] for person in DEMO["people"]]
 
 
 class BadChange(Exception):
@@ -110,7 +111,8 @@ def add_person(
         ).fetchone()
         if not row:
             raise BadChange(f"There is already somebody called {username}.")
-        set_password(connection, row[0], hashed, is_temporary=True)
+        is_dummy = is_demo_person(connection, admin)
+        set_password(connection, row[0], hashed, is_temporary=True, is_dummy=is_dummy)
         note(connection, office_id, admin, username, "", kind)
     return {"username": username, "temporary_password": password}
 
@@ -145,6 +147,47 @@ def change_person(
         note(connection, office_id, admin, username, before, after)
 
 
+def is_demo_person(connection: psycopg.Connection, username: str) -> bool:
+    """Whoever a demo account adds is a demo person too, and stops working together with it."""
+    [is_dummy] = connection.execute(
+        "select is_dummy from users where username = %s", [username]
+    ).fetchone()
+    return is_dummy
+
+
+def put_demo_back(connection: psycopg.Connection, settings: Settings, admin: str) -> None:
+    """The people and types of the demo, as demo.json has them. Everyone else in it is deleted.
+
+    Reports stay, and so do the groups they use. Nothing happens where a real person has a password.
+    """
+    with connection.transaction():
+        office_id = office_of(connection, admin)
+        if (
+            not is_demo_person(connection, admin)
+            or connection.execute("select has_passwords()").fetchone()[0]
+        ):
+            raise NotAllowed("This is not a demo.")
+        set_demo_types(connection, office_id)
+        connection.execute(
+            "delete from users where office_id = %s and username <> all(%s)",
+            [office_id, DEMO_NAMES],
+        )
+        connection.execute(
+            "delete from types where office_id = %s and name <> all(%s)",
+            [office_id, [kind["name"] for kind in DEMO["types"]]],
+        )
+        connection.execute(
+            "delete from groups where office_id = %s and name <> all(%s) and id not in ("
+            "    select group_id from report_groups "
+            "    union select group_id from passages where group_id is not null "
+            "    union select group_id from names where group_id is not null "
+            "    union select readers_id from uploads where readers_id is not null)",
+            [office_id, [group for kind in DEMO["types"] for group in kind["groups"]]],
+        )
+        add_demo_passwords(connection, settings)
+        note(connection, office_id, admin, "the demo", "changed", "people and types as they were")
+
+
 def note(
     connection: psycopg.Connection, office_id: int, who: str, what: str, before: str, after: str
 ) -> None:
@@ -166,7 +209,10 @@ def reset_password(
     with connection.transaction():
         office_id = office_of(connection, admin)
         user_id = person_called(connection, office_id, username)
-        set_password(connection, user_id, hashed, is_temporary=True)
+        is_dummy = is_demo_person(connection, admin)
+        if is_dummy and username in DEMO_NAMES:
+            raise BadChange("Everyone shares this demo account, so its password stays as it is.")
+        set_password(connection, user_id, hashed, is_temporary=True, is_dummy=is_dummy)
         note(connection, office_id, admin, username, "the old password", "a temporary password")
     return {"username": username, "temporary_password": password}
 

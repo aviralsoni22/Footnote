@@ -52,11 +52,13 @@ from app.load import DEMO
 from app.numbers import numbers_in, printed_numbers, whole_numbers
 from app.passwords import BadPassword, Hasher, TooBusy
 from app.people import (
+    DEMO_NAMES,
     BadChange,
     add_group,
     add_person,
     change_person,
     list_people,
+    put_demo_back,
     reset_password,
 )
 from app.person_types import delete_type, save_type
@@ -313,7 +315,9 @@ def person_of(request: Request) -> Library:
     if library.is_demo:  # many visitors share one demo person, so each has their own limit
         library.spender = visitor_of(request) or session["visitor"]
     library.may_manage_reports &= settings.allow_changes
-    library.may_manage_people &= settings.allow_changes and not library.is_demo
+    library.may_manage_people &= settings.allow_changes and (
+        settings.demo_admin or not library.is_demo
+    )
     return library
 
 
@@ -393,7 +397,7 @@ class NewPassword(BaseModel):
 @app.post("/password", status_code=204)
 def change_password(typed: NewPassword, request: Request, library: Me) -> None:
     """Every other browser this person is signed in with has to sign in again."""
-    if library.is_demo:
+    if library.is_demo and library.username in DEMO_NAMES:
         raise NotAllowed("Everyone shares this demo account, so its password stays as it is.")
     account, address = scramble(request, library.username), visitor_of(request)
     request.app.state.door.change(library, typed.old, typed.new, account, address)
@@ -486,6 +490,13 @@ def temporary_password(username: str, request: Request, admin: Admin) -> dict:
         given = reset_password(connection, hasher, admin.username, username)
     log.info("%s gave %s a temporary password", admin.username, username)
     return given
+
+
+@app.post("/demo/put-back", status_code=204)
+def demo_back(admin: Admin) -> None:
+    with owner_connection(admin.settings) as connection:
+        put_demo_back(connection, admin.settings, admin.username)
+    log.info("%s put the demo back as it was", admin.username)
 
 
 @app.post("/types", status_code=204)
