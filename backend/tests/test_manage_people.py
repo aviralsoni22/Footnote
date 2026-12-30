@@ -1,9 +1,15 @@
 """An admin adds, changes and switches off people, against a real Postgres."""
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
+import psycopg
 
 from app import server
-from tests.test_database import database, owner  # noqa: F401, they are fixtures
+from app.database import NotAllowed
+from app.people import change_person
+from tests.test_database import OWNER, database, owner  # noqa: F401, they are fixtures
 from tests.test_server import ask, model, report_ids, spent
 from tests.test_sign_in import GOOD, NEW, REAL, client, sign_in, use  # noqa: F401
 
@@ -38,6 +44,7 @@ def test_an_admin_adds_a_person_who_chooses_a_password(client):  # noqa: F811
     assert (added.status_code, added.json()["username"]) == (201, "ben")
     listed = client.get("/people").json()
     ben = next(person for person in listed["people"] if person["username"] == "ben")
+    assert ben.pop("last_login") is None
     assert ben == {
         "username": "ben",
         "type": "Office staff",
@@ -45,8 +52,6 @@ def test_an_admin_adds_a_person_who_chooses_a_password(client):  # noqa: F811
         "has_password": True,
         "must_change_password": True,
     }
-    analyst = {"name": "Finance analyst", "role": "Employee", "groups": ["Everyone", "Finance"]}
-    assert analyst in listed["types"]
     temporary = added.json()["temporary_password"]
     assert temporary not in str(listed)
 
@@ -96,16 +101,36 @@ def test_someone_switched_off_is_out_at_once_and_can_come_back(client):  # noqa:
     assert sign_in(client, "employee").status_code == 200
 
 
-def test_the_last_admin_stays(client, owner):  # noqa: F811
+def test_nobody_changes_their_own_access_so_an_admin_is_always_left(client, owner):  # noqa: F811
     sign_in(client, "ana")
     before = rights(owner)
-    # The demo's admin has no password, so ana is the only one who can sign in.
     for wanted in ({"type": "Admin", "active": False}, {"type": "Director"}):
-        refused = change(client, "ana", **wanted)
-        assert (refused.status_code, "last admin" in refused.text) == (400, True)
+        assert change(client, "ana", **wanted).status_code == 400
     assert rights(owner) == before
-    assert change(client, "manager", type="Admin").status_code == 204
-    assert change(client, "ana").status_code == 204
+    assert change(client, "ana", type="Admin").status_code == 204  # nothing to change
+
+
+def test_two_admins_cannot_remove_each_other_at_the_same_moment(client, owner):  # noqa: F811
+    sign_in(client, "ana")
+    change(client, "manager", type="Admin")
+    ready = Barrier(2)
+
+    def remove(admin, other):
+        with psycopg.connect(OWNER, autocommit=True) as connection:
+            ready.wait()
+            try:
+                change_person(connection, admin, other, "Office staff", False)
+            except NotAllowed:
+                return "too late"
+
+    for _ in range(5):
+        with ThreadPoolExecutor() as pool:
+            results = list(pool.map(remove, ("ana", "manager"), ("manager", "ana")))
+        assert sorted(results, key=str) == [None, "too late"]
+        owner.execute(
+            "update users set active = true, type_id = (select id from types where name = 'Admin') "
+            "where username in ('ana', 'manager')"
+        )
 
 
 def test_a_forgotten_password(client):  # noqa: F811

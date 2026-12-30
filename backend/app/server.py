@@ -377,8 +377,11 @@ def sign_in(typed: SignIn, request: Request) -> dict:
     username = request.app.state.door.enter(typed.username, typed.password, account, address)
     start_session(request, username)
     request.session["known"] = scramble(request, username)
+    library = person_of(request)
+    with library.connection() as connection:
+        connection.execute("select note_login()")
     log.info("%s signed in", username)
-    return me(person_of(request))
+    return me(library)
 
 
 class NewPassword(BaseModel):

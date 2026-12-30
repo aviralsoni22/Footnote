@@ -13,6 +13,7 @@ import unicodedata
 from getpass import getpass
 
 import psycopg
+from psycopg.rows import dict_row
 
 from app.config import Settings, get_settings
 from app.database import NotAllowed, StoreError, clear_errors
@@ -21,7 +22,7 @@ from app.migrate import migrate
 from app.passwords import BadPassword, Hasher, check_new, make_temporary, set_password
 
 USERNAME = re.compile(r"[\w.-]{2,40}")
-MOST_GROUP_CHARACTERS = 40
+MOST_NAME_CHARACTERS = 40
 
 
 class BadChange(Exception):
@@ -57,27 +58,41 @@ def office_of(connection: psycopg.Connection, admin: str) -> int:
 
 
 def list_people(connection: psycopg.Connection, admin: str) -> dict:
-    """Everyone in the office, and the types to choose from."""
-    with connection.transaction():
+    """What the admin's page shows: the people, their types, what each role may do, and the changes."""
+    with connection.transaction(), connection.cursor(row_factory=dict_row) as cursor:
         office_id = office_of(connection, admin)
-        people = connection.execute(
-            "select username, types.name, active, "
-            "user_id is not null and not (is_dummy and has_passwords()), must_change_password "
-            "from users join types on types.id = type_id left join passwords on user_id = users.id "
-            "where users.office_id = %s order by not active, username",
-            [office_id],
-        ).fetchall()
-        types = connection.execute(
-            "select name, role, array(select groups.name from groups join type_groups "
-            "    on group_id = groups.id where type_id = types.id order by groups.name) "
-            "from types where office_id = %s order by name",
-            [office_id],
-        ).fetchall()
-    fields = ("username", "type", "active", "has_password", "must_change_password")
-    return {
-        "people": [dict(zip(fields, person, strict=True)) for person in people],
-        "types": [dict(zip(("name", "role", "groups"), kind, strict=True)) for kind in types],
-    }
+
+        def rows(query: str) -> list[dict]:
+            return cursor.execute(query, {"office": office_id}).fetchall()
+
+        return {
+            "people": rows(
+                "select username, types.name as type, active, last_login, must_change_password, "
+                "user_id is not null and not (is_dummy and has_passwords()) as has_password "
+                "from users join types on types.id = type_id left join passwords on user_id = users.id "
+                "where users.office_id = %(office)s order by not active, username"
+            ),
+            "types": rows(
+                "select types.id, types.name, role, array(select groups.name from groups "
+                "    join type_groups on group_id = groups.id where type_id = types.id "
+                "    order by groups.name) as groups "
+                "from types where office_id = %(office)s order by name"
+            ),
+            # The server asks the same two columns before it does anything.
+            "roles": rows(
+                "select * from roles order by may_manage_people, may_manage_reports, name"
+            ),
+            "groups": [
+                row["name"]
+                for row in rows(
+                    "select name from groups where office_id = %(office)s order by name"
+                )
+            ],
+            "changes": rows(
+                "select at, who, what, before, after from access_changes "
+                "where office_id = %(office)s order by id desc limit 20"
+            ),
+        }
 
 
 def add_person(
@@ -96,33 +111,48 @@ def add_person(
         if not row:
             raise BadChange(f"There is already somebody called {username}.")
         set_password(connection, row[0], hashed, is_temporary=True)
+        note(connection, office_id, admin, username, "", kind)
     return {"username": username, "temporary_password": password}
 
 
 def change_person(
     connection: psycopg.Connection, admin: str, username: str, kind: str, active: bool
 ) -> None:
-    """Counts from the person's next click. Someone who is switched off is also signed out."""
+    """Counts from the person's next click. Someone who is switched off is also signed out.
+
+    Nobody can change their own type, so whoever makes a change is still an admin after it.
+    """
     with connection.transaction():
         office_id = office_of(connection, admin)
         user_id = person_called(connection, office_id, username)
+        type_id = type_called(connection, office_id, kind)
+        [old_kind, was_active] = connection.execute(
+            "select types.name, active from users join types on types.id = type_id "
+            "where users.id = %s",
+            [user_id],
+        ).fetchone()
+        if (old_kind, was_active) == (kind, active):
+            return
+        if username == admin:
+            raise BadChange("You cannot change your own access. Another admin has to do it.")
         connection.execute(
             "update users set type_id = %s, active = %s, "
             "session_version = session_version + (not %s)::int where id = %s",
-            [type_called(connection, office_id, kind), active, active, user_id],
+            [type_id, active, active, user_id],
         )
-        check_admin_left(connection, office_id)
+        off = ", switched off"
+        before, after = old_kind + off * (not was_active), kind + off * (not active)
+        note(connection, office_id, admin, username, before, after)
 
 
-def check_admin_left(connection: psycopg.Connection, office_id: int) -> None:
-    """One admin who can sign in must always be left."""
-    if not connection.execute(
-        "select 1 from users join types on types.id = type_id join roles on roles.name = role "
-        "join passwords on user_id = users.id "
-        "where users.office_id = %s and active and may_manage_people and not is_dummy",
-        [office_id],
-    ).fetchone():
-        raise BadChange("This is the last admin. Make somebody else an admin first.")
+def note(
+    connection: psycopg.Connection, office_id: int, who: str, what: str, before: str, after: str
+) -> None:
+    """One line in the record of changes, which nobody can change or delete."""
+    connection.execute(
+        "insert into access_changes (office_id, who, what, before, after) values (%s, %s, %s, %s, %s)",
+        [office_id, who, what, before, after],
+    )
 
 
 def reset_password(
@@ -134,15 +164,17 @@ def reset_password(
     password = make_temporary()
     hashed = hasher.hash(password)
     with connection.transaction():
-        user_id = person_called(connection, office_of(connection, admin), username)
+        office_id = office_of(connection, admin)
+        user_id = person_called(connection, office_id, username)
         set_password(connection, user_id, hashed, is_temporary=True)
+        note(connection, office_id, admin, username, "the old password", "a temporary password")
     return {"username": username, "temporary_password": password}
 
 
 def add_group(connection: psycopg.Connection, admin: str, name: str) -> None:
     name = " ".join(name.split())
-    if not 1 <= len(name) <= MOST_GROUP_CHARACTERS:
-        raise BadChange(f"The name of a group has 1 to {MOST_GROUP_CHARACTERS} characters.")
+    if not 1 <= len(name) <= MOST_NAME_CHARACTERS:
+        raise BadChange(f"The name of a group has 1 to {MOST_NAME_CHARACTERS} characters.")
     with connection.transaction():
         office_id = office_of(connection, admin)
         if connection.execute(
@@ -153,6 +185,7 @@ def add_group(connection: psycopg.Connection, admin: str, name: str) -> None:
         connection.execute(
             "insert into groups (office_id, name) values (%s, %s)", [office_id, name]
         )
+        note(connection, office_id, admin, f"group {name}", "", "new, and nobody is in it")
 
 
 def type_called(connection: psycopg.Connection, office_id: int, name: str) -> int:
@@ -204,6 +237,7 @@ def make_admin(
             [office_id, username, type_id],
         ).fetchone()
         set_password(connection, user_id, hashed)
+        note(connection, office_id, "the command", username, "", "an admin with a new password")
     return username
 
 
