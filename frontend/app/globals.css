@@ -115,17 +115,7 @@ tr > :first-child { padding-left: 0; padding-right: 8px; text-align: left; }
 .welcome { z-index: 1; display: flex; flex-direction: column; align-items: start; padding: clamp(24px, 4vw, 56px) clamp(20px, 5vw, 80px); }
 .login h1 { max-width: 11.5em; margin-top: auto; padding-top: 32px; font-size: clamp(38px, 4.5vw, 62px); line-height: 1.03; }
 .intro { max-width: 30em; margin: 18px 0 24px; color: var(--on-cobalt); font-size: 18px; }
-.login section { display: grid; gap: 10px; width: 100%; max-width: 560px; margin: 16px 0 auto; }
-.login section h2 { margin-bottom: 4px; font: 600 16px/1.3 var(--sans); }
 .login .small { margin-top: 6px; color: var(--on-cobalt); }
-.role { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 18px; padding: 15px 18px; border-radius: 12px; background: #fff; color: var(--soft); box-shadow: 0 10px 24px -14px rgb(5 10 70 / 80%); font-size: 14.5px; line-height: 1.4; transition: transform 0.25s var(--ease); }
-.role:hover:enabled { transform: translateX(8px); }
-.role strong { display: block; color: var(--ink); font: 500 22px/1.2 var(--serif); letter-spacing: -0.01em; }
-.spines { display: flex; gap: 3px; }
-.spines i { width: 13px; height: 34px; border-radius: 2px 3px 3px 2px; box-shadow: inset 0 0 0 1.5px #c5caea; }
-.spines .open { background: var(--cobalt); box-shadow: none; }
-.go { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--cobalt-tint); color: var(--cobalt); transition: background 0.25s; }
-.role:hover:enabled .go { background: var(--mark); color: var(--ink); }
 
 .picture { position: relative; min-height: 560px; }
 .picture .cover { position: absolute; width: 300px; height: 392px; border-radius: 4px 10px 10px 4px; box-shadow: var(--shadow-deep); }
@@ -294,6 +284,17 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
 .login .signin h2 { font: 600 16px/1.3 var(--sans); }
 .login .signin .small { margin: 0; }
 .login .signin .button:not(.light) { background: var(--mark); color: var(--ink); }
+.login .accounts { gap: 2px; padding: 12px 16px; border-radius: 12px; background: rgb(255 255 255 / 12%); }
+.accounts legend { float: left; margin: 0 0 4px; }
+.accounts button { clear: both; display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 40px; padding: 0 10px; border-radius: 8px; margin: 0 -10px; color: #fff; font-size: 14.5px; text-align: left; }
+.accounts button:hover { background: rgb(255 255 255 / 16%); }
+/* On a low screen, so that the form and the demo accounts are in sight together. */
+@media (min-width: 821px) and (max-height: 860px) {
+  .welcome { padding-block: 20px; }
+  .login h1 { padding-top: 14px; font-size: 36px; }
+  .intro { margin: 10px 0 0; font-size: 16px; }
+  .login .signin { gap: 10px; margin-top: 14px; }
+}
 select { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid #c5caea; border-radius: 12px; background: #fff; color: inherit; font: inherit; font-weight: 500; }
 .range { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
 .whole { grid-column: 1 / -1; }
@@ -329,8 +330,6 @@ select { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid #c5caea
   .welcome { padding-top: 22px; background: var(--cobalt); box-shadow: 0 -14px 30px rgb(10 18 110 / 45%); }
   .login h1 { margin-top: 0; padding-top: 20px; font-size: 36px; }
   .intro { margin: 12px 0 8px; font-size: 16.5px; }
-  .role { gap: 4px 14px; padding: 11px 14px; }
-  .role strong { font-size: 20px; }
 
   .workspace { height: auto; min-height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .workspace > main { overflow: visible; }

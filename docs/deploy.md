@@ -4,7 +4,7 @@ Three parts: a Postgres database, the server (`backend`) and the web page (`fron
 different hosts. Visitors only ever open the page. The page passes their questions to the server, so logins
 work even when the two have different addresses.
 
-**This is for a public demo with public reports.** There are no passwords, so do not load private files yet.
+**This is for a public demo with public reports.** Everyone can read the passwords of its accounts, so do not load private files.
 
 **Tried on one computer (27 Dec 2026), with stand-in models:** both packages, the load balancer, and stopping a server
 while it answers. **Not tried yet:** a real host, a real address with https, and an answer from a real model.
@@ -45,6 +45,7 @@ already built. The addresses count only in this window, so close it afterwards.
 ```powershell
 $env:DATABASE_OWNER_URL = "postgresql://OWNER:PASSWORD@HOST/DATABASE?sslmode=require"
 $env:DATABASE_URL = "postgresql://footnote_app:PASSWORD@HOST/DATABASE?sslmode=require"
+$env:DEMO_LOGIN = "true"
 uv run python -m app.load
 ```
 
@@ -75,7 +76,7 @@ Give the host the `backend` folder, which holds the `Dockerfile`, and these sett
 | `SESSION_SECRET` | The first secret. It signs the login cookies |
 | `PAGE_SECRET` | The second secret. The server then answers only your page |
 | `SESSION_HTTPS_ONLY` | `true` |
-| `DEMO_LOGIN` | `true`, so visitors pick a role. Without it the page asks for a password |
+| `DEMO_LOGIN` | `true`, so the login screen shows three accounts for visitors. Without it they do not work |
 | `ALLOW_CHANGES` | `false`, so visitors cannot add or remove reports |
 | `SERVERS` | How many copies may run at once. All of them need the same two secrets |
 | `STOP_SECONDS` | How long to let running answers finish before a stop. The default is 120. Some hosts allow only 10 seconds: then choose 4, because it is used twice |
@@ -104,7 +105,7 @@ Give the host the `frontend` folder and two settings. Set them **before** it bui
 
 ## 5. Check it
 
-1. Log in as each role. Admin should list seven reports, Report manager six and Employee five.
+1. Sign in with each demo account. Admin should list seven reports, Report manager six and Employee five.
 2. Ask one of the example questions.
 3. Look for "Upload a report". It should not be there.
 4. Log in 11 times within one minute. The last try should be refused.
@@ -186,4 +187,4 @@ Run `uv run python -m app.migrate` with the owner's address first, then start th
 ## What a stranger can still do
 
 - Use up the day's budget from many addresses. The demo then stops until midnight UTC, and costs no more.
-- Pick any role, because there are no passwords. Load only what everyone may read.
+- Sign in with any demo account, because the login screen shows the passwords. Load only what everyone may read.

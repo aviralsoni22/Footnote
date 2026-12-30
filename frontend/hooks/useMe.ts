@@ -20,11 +20,6 @@ export function useMe() {
 
   useEffect(() => { load(); }, [load]);
 
-  const logIn = async (username: string) => {
-    await api.post('/login', { username });
-    await load();
-  };
-
   const signIn = async (username: string, password: string) => {
     await api.post('/sign-in', { username, password });
     await load();
@@ -35,5 +30,5 @@ export function useMe() {
     setMe(null);
   };
 
-  return { me, error, load, logIn, signIn, logOut };
+  return { me, error, load, signIn, logOut };
 }

@@ -124,9 +124,9 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
             {notice || (isReading && 'You can choose the new report once it has been read.')}
           </p>
           <div className="signedin">
-            <span>Signed in as <strong>{me.is_demo ? me.role : me.username}</strong></span>
+            <span>Signed in as <strong>{me.username}</strong></span>
             {!me.is_demo && <button className="plain" onClick={() => setIsChanging(true)}>Change password</button>}
-            <button className="plain" onClick={onLeave}>{me.is_demo ? 'Switch role' : 'Sign out'}</button>
+            <button className="plain" onClick={onLeave}>Sign out</button>
           </div>
         </div>
       </div>

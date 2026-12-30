@@ -2,42 +2,19 @@ import { useEffect, useState } from 'react';
 
 import { Logo } from '@/components/Logo';
 import { SignInForm } from '@/components/SignInForm';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { EXAMPLE } from '@/lib/example';
 import type { DemoAccount } from '@/types';
 
 interface LoginProps {
-  onLogIn: (username: string) => Promise<void>;
   onSignIn: (username: string, password: string) => Promise<void>;
 }
 
-export function Login({ onLogIn, onSignIn }: LoginProps) {
-  const [accounts, setAccounts] = useState<DemoAccount[] | null>(null);
-  const [hasPasswords, setHasPasswords] = useState(false);
-  const [error, setError] = useState('');
-  const [entering, setEntering] = useState('');
+export function Login({ onSignIn }: LoginProps) {
+  const [accounts, setAccounts] = useState<DemoAccount[]>([]);
 
-  useEffect(() => {
-    api.get<DemoAccount[]>('/demo-accounts')
-      .then(setAccounts)
-      .catch((problem: ApiError) => {
-        if (problem.status === 404) setHasPasswords(true); // the role picker is off
-        else setError(problem.message);
-      });
-  }, []);
-
-  const enter = async (username: string) => {
-    setEntering(username);
-    setError('');
-    try {
-      await onLogIn(username);
-    } catch (problem) {
-      setError((problem as ApiError).message);
-      setEntering('');
-    }
-  };
-
-  const allGroups = [...new Set(accounts?.flatMap((account) => account.groups))];
+  // Only a demo has any. Without them the form still works.
+  useEffect(() => { api.get<DemoAccount[]>('/demo-accounts').then(setAccounts).catch(() => {}); }, []);
 
   return (
     <main className="login">
@@ -48,33 +25,7 @@ export function Login({ onLogIn, onSignIn }: LoginProps) {
           Ask your company reports a question. FootNote answers, and opens the page that proves it.
         </p>
 
-        {hasPasswords && <SignInForm onSignIn={onSignIn} />}
-        {accounts !== null && (
-          <section>
-            <h2>Choose a role to enter the demo</h2>
-            {accounts.map((account) => (
-              <button
-                key={account.username}
-                className="role"
-                disabled={entering !== ''}
-                onClick={() => enter(account.username)}
-              >
-                <span className="spines" aria-hidden="true">
-                  {allGroups.map((group) => (
-                    <i key={group} className={account.groups.includes(group) ? 'open' : undefined} />
-                  ))}
-                </span>
-                <span>
-                  <strong>{account.role}</strong>
-                  {whatTheyDo(account)} Sees reports for {account.groups.join(', ')}.
-                </span>
-                <span className="go"><Arrow /></span>
-              </button>
-            ))}
-            <p className="small">The demo has no passwords, so please do not add private files.</p>
-          </section>
-        )}
-        {error && <p className="note" role="alert">{error}</p>}
+        <SignInForm accounts={accounts} onSignIn={onSignIn} />
       </div>
 
       <Picture />
@@ -84,10 +35,6 @@ export function Login({ onLogIn, onSignIn }: LoginProps) {
 
 export function Arrow() {
   return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>;
-}
-
-function whatTheyDo(account: DemoAccount) {
-  return account.may_manage_reports ? 'Asks questions, adds and removes reports.' : 'Asks questions.';
 }
 
 // What FootNote does, in one picture: an answer, and the page that proves it.

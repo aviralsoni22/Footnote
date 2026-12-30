@@ -106,7 +106,7 @@ uv run python -m app.load
 uv run uvicorn app.server:app
 ```
 
-**4. Start the page** in a second window, from the `Footnote` folder. Then open http://localhost:3000 and pick a role.
+**4. Start the page** in a second window, from the `Footnote` folder. Then open http://localhost:3000 and sign in with a demo account.
 
 ```powershell
 cd frontend
@@ -114,7 +114,7 @@ npm install
 npm run dev
 ```
 
-As Report manager or Admin you can add more reports in the page, as PDF, Word (.docx), text or web page files. Two small made-up ones are in `samples`.
+As manager or admin you can add more reports in the page, as PDF, Word (.docx), text or web page files. Two small made-up ones are in `samples`.
 
 For real accounts, take `DEMO_LOGIN=true` out of `.env` and make the first admin with `uv run python -m app.people YOURNAME`.
 
@@ -155,7 +155,7 @@ docs/                 the explainer page, and how to go online
 
 ## Good to know
 
-- With `DEMO_LOGIN=true` the login has no passwords, so do not load private files into a demo.
+- With `DEMO_LOGIN=true` everyone can read the passwords of the demo accounts, so do not load private files into a demo.
 - An AI model can still be wrong, so check the page beside the answer.
 
 ## License

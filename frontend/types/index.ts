@@ -2,13 +2,16 @@
 
 export interface DemoAccount {
   username: string;
+  password: string; // no secret: the login screen shows it
   role: string;
-  may_manage_reports: boolean;
-  groups: string[];
 }
 
-export interface Account extends DemoAccount {
-  is_demo: boolean; // they picked a role, so there is no password
+export interface Account {
+  username: string;
+  role: string;
+  groups: string[];
+  is_demo: boolean; // a demo account, which everyone shares
+  may_manage_reports: boolean;
   must_change_password: boolean; // an admin made the one they have
   may_manage_people: boolean;
   narrower_groups: Record<string, string[]>; // for each group, those that can keep some of its people out

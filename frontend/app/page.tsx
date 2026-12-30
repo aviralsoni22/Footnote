@@ -9,8 +9,8 @@ import { Workspace } from '@/components/Workspace';
 import { useMe } from '@/hooks/useMe';
 
 export default function Home() {
-  const { me, error, load, logIn, signIn, logOut } = useMe();
-  // Kept here so the question stays when someone switches role to compare what each one gets.
+  const { me, error, load, signIn, logOut } = useMe();
+  // Kept here so the question stays when someone signs in as another person to compare what each one gets.
   const [draft, setDraft] = useState('');
 
   if (error) {
@@ -25,7 +25,7 @@ export default function Home() {
     );
   }
   if (me === undefined) return <main className="login"><div className="welcome"><Logo /></div></main>;
-  if (me === null) return <Login onLogIn={logIn} onSignIn={signIn} />;
+  if (me === null) return <Login onSignIn={signIn} />;
   if (me.must_change_password) {
     return (
       <main className="login">
