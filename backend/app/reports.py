@@ -198,13 +198,19 @@ def table_to_markdown(rows) -> str:
 
 def read_table(table) -> list[dict]:
     """Return blocks for one HTML table. Tables used only for layout become text."""
-    rows = read_rows(table)
+    blocks = table_blocks(read_rows(table))
+    if blocks and blocks[0]["type"] == "table":
+        # The official (XBRL) name of every figure. mark_statements uses them, then drops them.
+        names = {tag.get("name", "").split(":")[-1] for tag in table.iter("{*}nonFraction")}
+        blocks[0]["tags"] = names
+    return blocks
+
+
+def table_blocks(rows) -> list[dict]:
     is_list = all(BULLET.fullmatch(row[0][2]) for row in rows)
     if len(rows) <= 1 or is_list:
         return [{"type": "text", "text": " ".join(c[2] for c in row)} for row in rows]
-    # The official (XBRL) name of every figure. mark_statements uses them, then drops them.
-    tags = {tag.get("name", "").split(":")[-1] for tag in table.iter("{*}nonFraction")}
-    return [{"type": "table", "text": table_to_markdown(rows), "tags": tags}]
+    return [{"type": "table", "text": table_to_markdown(rows)}]
 
 
 # ---------- Pages ----------
