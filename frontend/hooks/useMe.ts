@@ -20,6 +20,13 @@ export function useMe() {
 
   useEffect(() => { load(); }, [load]);
 
+  // An admin may have changed what this person can do while the page was in the background.
+  useEffect(() => {
+    const look = () => { api.get<Account>('/me').then(setMe).catch(() => {}); };
+    window.addEventListener('focus', look);
+    return () => window.removeEventListener('focus', look);
+  }, []);
+
   const signIn = async (username: string, password: string) => {
     await api.post('/sign-in', { username, password });
     await load();

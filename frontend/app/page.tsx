@@ -40,5 +40,5 @@ export default function Home() {
       </main>
     );
   }
-  return <Workspace me={me} draft={draft} onDraft={setDraft} onLeave={logOut} />;
+  return <Workspace key={[me.type, me.role, ...me.groups].join()} me={me} draft={draft} onDraft={setDraft} onLeave={logOut} />;
 }

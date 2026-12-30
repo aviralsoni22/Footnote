@@ -27,16 +27,34 @@ export interface Person {
   type: string;
   active: boolean;
   has_password: boolean;
-  must_change_password: boolean;
+  last_login: string | null;
 }
 
 export interface Office {
   people: Person[];
-  types: Type[]; // to choose from
+  types: Type[];
+  roles: Role[]; // the one with the fewest rights first
+  groups: string[];
+  changes: AccessChange[]; // the newest first
+}
+
+export interface Role {
+  name: string;
+  may_manage_reports: boolean;
+  may_manage_people: boolean;
+}
+
+export interface AccessChange {
+  at: string;
+  who: string;
+  what: string;
+  before: string; // empty for something new
+  after: string; // empty for something deleted
 }
 
 // What the people of one type may do (its role) and read (its groups).
 export interface Type {
+  id: number;
   name: string;
   role: string;
   groups: string[];

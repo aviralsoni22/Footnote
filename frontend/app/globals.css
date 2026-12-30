@@ -273,10 +273,22 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
 .signin { display: grid; gap: 16px; }
 .login .option:has(:checked) { color: var(--ink); }
 .login .option input:not(:checked) { --off: #fff; }
-.reports dialog .people { max-height: 340px; padding: 0; overflow: auto; }
-.people button { display: grid; width: 100%; min-height: 56px; align-content: center; padding: 8px 14px; border-radius: 12px; }
-.people button:hover { background: var(--cobalt-tint); }
-.people li + li { border-top: 1px solid var(--line); }
+dialog.wide { width: min(980px, calc(100vw - 32px)); --paper: #fff; }
+.tabs { display: flex; gap: 6px; padding: 0; border-bottom: 1px solid var(--line); }
+.tabs button { min-height: 44px; padding: 0 14px; font-weight: 600; color: var(--soft); }
+.tabs button[aria-pressed='true'] { box-shadow: inset 0 -3px var(--cobalt); color: var(--ink); }
+.people { margin: 0; }
+.people th, .people td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.people select { width: 170px; height: 42px; padding: 0 8px; }
+.people td { white-space: normal; }
+.people td:has(input) { width: 50px; }
+.people .plain { display: block; font-size: 13.5px; white-space: nowrap; }
+.people .change td { background: var(--cobalt-tint); }
+.addrow { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; }
+.reports dialog .typesof ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; max-height: none; padding: 0; margin-top: 8px; }
+.typesof button { display: grid; width: 100%; height: 100%; min-height: 62px; align-content: center; padding: 10px 14px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--line); text-align: left; }
+.typesof button:hover { background: var(--cobalt-tint); }
+.typesof .new { color: var(--cobalt); font-weight: 600; }
 .newgroup { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; }
 .made { display: grid; gap: 10px; padding: 16px 18px; border-radius: 14px; background: var(--cobalt-tint); }
 .made code { font-size: 18px; overflow-wrap: anywhere; user-select: all; }
@@ -347,6 +359,7 @@ select { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid #c5caea
 @media (max-width: 480px) {
   .tablebox tr > :first-child { min-width: 110px; }
   dialog { padding: 22px; }
+  .addrow { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }

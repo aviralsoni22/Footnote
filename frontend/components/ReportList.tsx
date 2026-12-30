@@ -139,7 +139,7 @@ export function ReportList({ library, me, onLeave }: ReportListProps) {
           onClose={() => setIsUploading(false)}
         />
       )}
-      {isManaging && <PeopleDialog me={me.username} onClose={() => setIsManaging(false)} />}
+      {isManaging && <PeopleDialog me={me} onClose={() => setIsManaging(false)} />}
       {isChanging && (
         <Dialog title="Change your password" isBusy={false} onClose={() => setIsChanging(false)}>
           {(close) => (
