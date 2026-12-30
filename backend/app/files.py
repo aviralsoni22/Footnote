@@ -16,21 +16,28 @@ from lxml import etree
 
 from app.config import Settings
 from app.reports import Unreadable, read_report
+from app.word_file import MACROS, NOT_WORD
 
 # What a person may add, and what the page calls it. The server and the page both use this list.
 FILE_TYPES = {
     ".pdf": "PDF",
+    ".docx": "Word (.docx)",
     ".txt": "text (.txt)",
     ".html": "web page (.html)",
     ".htm": "web page (.html)",
 }
+# Word files that are refused, and why.
+REFUSED = {
+    ".doc": "This is the old kind of Word file. Open it in Word, save it as .docx or PDF, and add that.",
+    ".docm": MACROS,
+}
+OLD_OFFICE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 WEB_PAGE = re.compile(rb"\s*(<\?xml|<!doctype html|<html)", re.IGNORECASE)
 
-NOT_READ = (
-    "It could not be read safely. If it opens on your computer, save it as a new PDF and try again."
-)
+NOT_READ = "It could not be read safely. If it opens on your computer, save it again, or as a PDF, and add that."
 TOO_LONG = "It took too long to read. Split it into smaller files and add those."
 NOT_WEB_PAGE = "It is not a complete web page file, so it could not be read."
+LOCKED = "It is locked with a password. Take the password off and add it again."
 NOT_PDF = "Its name ends in .pdf, but it is not a PDF file."
 
 
@@ -40,6 +47,13 @@ def read_file(name: str, content: bytes, settings: Settings) -> dict:
         return {"source": name, **run_reader("pdf", name, content, settings)}
     if name.lower().endswith(".pdf"):
         raise Unreadable(NOT_PDF)
+    if content.startswith(b"PK"):  # a zip, which only a Word file may be
+        return {"source": name, **run_reader("word", name, content, settings)}
+    if content.startswith(OLD_OFFICE):  # Word also packs a new file with a password this way
+        is_locked = "EncryptedPackage".encode("utf-16-le") in content
+        raise Unreadable(LOCKED if is_locked else REFUSED[".doc"])
+    if name.lower().endswith(".docx"):
+        raise Unreadable(NOT_WORD)
     if name.lower().endswith(".txt") and not WEB_PAGE.match(content.removeprefix(BOM_UTF8)):
         return {"source": name, **run_reader("text", name, content, settings)}
     try:

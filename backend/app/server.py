@@ -46,7 +46,7 @@ from app.database import (
     count_attempt,
 )
 from app.embeddings import embed
-from app.files import FILE_TYPES
+from app.files import FILE_TYPES, REFUSED
 from app.llm import LLMError, NoProvider, ask_model
 from app.load import DEMO
 from app.numbers import numbers_in, printed_numbers, whole_numbers
@@ -775,6 +775,8 @@ async def add(
     if not library.may_manage_reports:
         raise NotAllowed("You cannot add reports here.")
     name = Path(unquote(x_file_name).replace("\\", "/")).name[:200]
+    if reason := REFUSED.get(Path(name).suffix.lower()):
+        raise HTTPException(400, reason)
     if Path(name).suffix.lower() not in FILE_TYPES:
         kinds = ", ".join(dict.fromkeys(FILE_TYPES.values()))
         raise HTTPException(400, f"Only these files can be read: {kinds}.")

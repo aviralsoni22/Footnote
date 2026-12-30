@@ -62,7 +62,7 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
 
           {me.chart_pages > 0 && (
             <p className="small">
-              Charts can be read in a PDF only: up to {me.chart_pages} pages of them, for about ${me.chart_dollars} at most.
+              Charts are read in a PDF only, not in a Word file: up to {me.chart_pages} pages of them, for about ${me.chart_dollars} at most.
             </p>
           )}
 

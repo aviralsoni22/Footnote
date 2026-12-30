@@ -292,7 +292,7 @@ def fill_report(
             connection.execute("delete from uploads where report_id = %s", [report_id])
             left_out = save_names(connection, office_id, chunks[0]["code"], names, group_id)
             taken = f"Already used for another subject: {', '.join(left_out)}." if left_out else ""
-            if note := " ".join(filter(None, [taken, chart_note])):
+            if note := " ".join(filter(None, [taken, chart_note, report.get("not_read")])):
                 connection.execute(
                     "update reports set note = concat_ws(' ', note, %s::text) where id = %s",
                     [note, report_id],

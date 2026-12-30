@@ -14,6 +14,7 @@ from app.embeddings import Embedded
 from app.llm import LLMError, Reply
 from app.reports import read_report
 from app.search import QuestionError
+from tests.make_docx import make_docx, p
 from tests.make_pdf import LOCKED, make_pdf
 from tests.test_database import SETTINGS, database, owner, pool  # noqa: F401, they are fixtures
 
@@ -325,6 +326,21 @@ def test_a_text_file_is_cited_by_its_lines(owner, tmp_path):  # noqa: F811
         "select place, printed_page from passages where report_id = %s", [report_id]
     ).fetchall()
     assert found == ("lines 1 to 3", None)
+
+
+def test_a_word_file_says_what_was_not_read(owner, tmp_path):  # noqa: F811
+    path = tmp_path / "policy.docx"
+    picture = p("<w:r><w:drawing><a:blip/></w:drawing></w:r>")
+    path.write_bytes(make_docx(p("Travel policy 2026", "Title"), p("Hotels: $120."), picture))
+    report_id, state, note = add(owner, path)
+    assert (state, note) == (
+        "Ready",
+        "It has 1 picture or chart. Only the text and tables were read.",
+    )
+    [found] = owner.execute(
+        "select place from passages where report_id = %s", [report_id]
+    ).fetchall()
+    assert found == ("“Travel policy 2026”",)
 
 
 def test_a_locked_pdf_says_what_to_do(owner, tmp_path):  # noqa: F811

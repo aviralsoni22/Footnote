@@ -11,8 +11,13 @@ import sys
 from app.pdf import read_pdf
 from app.reports import Unreadable
 from app.text import read_text
+from app.word_places import read_word
 
-READERS = {"pdf": lambda content, most_pages, _: read_pdf(content, most_pages), "text": read_text}
+READERS = {
+    "pdf": lambda content, most_pages, _: read_pdf(content, most_pages),
+    "text": read_text,
+    "word": read_word,
+}
 
 
 def main() -> None:

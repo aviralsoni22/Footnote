@@ -553,6 +553,8 @@ def test_who_may_add_and_remove(client, owner):  # noqa: F811
     assert send(client, b"%PDF", "x.pdf").status_code == 403  # refused before the file is looked at
     assert client.delete(f"/reports/{ids['ACME']}").status_code == 403
     log_in(client, "manager")
+    old = send(client, b"words", "old.doc")
+    assert old.status_code == 400 and "save it as .docx or PDF" in old.json()["detail"]
     assert send(client, b"<html/>", group="Leadership").status_code == 403
     assert client.delete(f"/reports/{ids['PAY']}").status_code == 403
     assert report_ids(owner) == ids
@@ -581,7 +583,7 @@ def test_examples_are_only_for_reports_the_person_can_see(client, owner):  # noq
 
 def test_files_that_cannot_be_used(client, owner, monkeypatch):  # noqa: F811
     log_in(client, "manager")
-    assert send(client, b"PK", "report.docx").status_code == 400
+    assert send(client, b"PK", "report.xlsx").status_code == 400
     broken_file = loaded(client, send(client, b"not a page").json()["id"])
     assert broken_file["state"] == "Needs attention"
     assert "could not be read" in broken_file["note"]
