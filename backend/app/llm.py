@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cache
 
+import httpx
 import openai
 
 from app.config import get_settings
@@ -15,8 +16,20 @@ from app.config import get_settings
 class LLMError(Exception):
     """A model call failed. The message is safe to show to the user."""
 
+    cost: float | None = None  # US dollars. None: the call may have cost something
 
-class NoProvider(LLMError):
+
+class NotCharged(LLMError):
+    """The model never ran, so the money set aside for the call can go back."""
+
+    cost = 0.0
+
+
+class KeyRefused(NotCharged):
+    """OpenRouter does not accept our key, or its credit is used up. Asking again cannot help."""
+
+
+class NoProvider(NotCharged):
     """No company that may see the text is free. We wait, and never use one that keeps it."""
 
 
@@ -92,7 +105,7 @@ def make_client() -> openai.OpenAI:
     settings = get_settings()
     key = settings.openrouter_api_key.get_secret_value()
     if not key:
-        raise LLMError("OPENROUTER_API_KEY is missing from the settings.")
+        raise KeyRefused("OPENROUTER_API_KEY is missing from the settings.")
     return shared_client(key, settings.llm_base_url, settings.llm_timeout_seconds)
 
 
@@ -134,20 +147,27 @@ def clear_errors(model: str, setting: str) -> Iterator[None]:
     except openai.APITimeoutError as error:
         raise LLMError("OpenRouter took too long to reply. Try again.") from error
     except openai.APIConnectionError as error:
-        raise LLMError("Could not connect. Check your internet and LLM_BASE_URL.") from error
+        # A connection that was lost later may have cost something.
+        kind = NotCharged if isinstance(error.__cause__, httpx.ConnectError) else LLMError
+        raise kind("Could not connect. Check your internet and LLM_BASE_URL.") from error
     except openai.APIStatusError as error:
         no_match = error.status_code == 404 and "policy" in str(error).lower()
         if provider_rule() and (error.status_code in (429, 503) or no_match):
             raise NoProvider(
                 f"No company that keeps nothing is free to run '{model}'. Wait a moment and try again."
             ) from error
-        raise LLMError(explain(error, model, setting)) from error
+        kind = NotCharged if error.status_code in (404, 429) else LLMError
+        over_its_limit = error.status_code == 403 and "key_limit" in str(error.body)
+        if error.status_code in (401, 402) or over_its_limit:
+            kind = KeyRefused
+        raise kind(explain(error, model, setting)) from error
 
 
 def explain(error: openai.APIStatusError, model: str, setting: str) -> str:
     known = {
         401: "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in the settings.",
         402: "Your OpenRouter account is out of credits.",
+        403: "OpenRouter refused the call. The key may have reached its own credit limit.",
         404: f"OpenRouter has no available model called '{model}'. Check {setting}.",
         429: "Too many requests. Wait a moment and try again.",
     }

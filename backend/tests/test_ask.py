@@ -9,7 +9,7 @@ from app import llm
 from app.ask import answer_question, check_answer, make_message, show
 from app.config import Settings
 from app.evaluate import grade, run_answers
-from app.llm import LLMError, NoProvider, Reply, ask_model
+from app.llm import KeyRefused, LLMError, NoProvider, NotCharged, Reply, ask_model
 
 CHUNK = {
     "id": "ACME-2026-34-2",
@@ -195,6 +195,34 @@ def test_text_never_goes_to_a_company_that_keeps_it(status, message):
     with pytest.raises(NoProvider, match="keeps nothing"):
         ask_model("rules", "hello", client)
     assert sent == [{"zdr": True, "data_collection": "deny"}]  # asked once, with the rule on
+
+
+@pytest.mark.parametrize(
+    ("answer", "kind", "cost"),
+    [
+        (401, KeyRefused, 0),
+        (402, KeyRefused, 0),
+        (403, KeyRefused, 0),  # the key's own limit
+        (429, NotCharged, 0),
+        (httpx.ConnectError("no internet"), NotCharged, 0),
+        (httpx.ReadError("cut off"), LLMError, None),  # it was sent, so it may have cost something
+        (httpx.ReadTimeout("slow"), LLMError, None),
+        (500, LLMError, None),
+    ],
+)
+def test_an_error_says_whether_it_may_have_cost_something(answer, kind, cost):
+    def respond(request):
+        if isinstance(answer, Exception):
+            raise answer
+        reason = {"limit_source": "openrouter_key_limit"}
+        return httpx.Response(answer, json={"error": {"message": "No", "metadata": reason}})
+
+    web = httpx.Client(transport=httpx.MockTransport(respond))
+    client = openai.OpenAI(api_key="x", base_url="http://fake", max_retries=0, http_client=web)
+    with pytest.raises(LLMError) as error:
+        ask_model("rules", "hello", client)
+    assert isinstance(error.value, kind)
+    assert error.value.cost == cost
 
 
 def test_error_inside_a_successful_response():

@@ -15,7 +15,7 @@ from app import llm, server
 from app.ask import Answer
 from app.config import Settings
 from app.database import StoreError
-from app.llm import LLMError, NoProvider, NoReply, Reply
+from app.llm import KeyRefused, LLMError, NoProvider, NoReply, Reply
 from app.load import DEMO
 from tests.test_database import SETTINGS, VECTORS, database, owner  # noqa: F401, they are fixtures
 from tests.test_upload import annual_report, fake_embed
@@ -493,6 +493,15 @@ def test_no_private_provider_is_said_plainly(client, owner, monkeypatch):  # noq
     for several_steps in (False, True):
         last = ask(client, [acme], several_steps=several_steps)[-1]
         assert "try again in a minute" in last["error"], last
+    assert spent(owner) == 0
+
+
+def test_a_refused_key_is_said_plainly_and_costs_nobody_anything(client, owner, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(server, "ask_model", broken(KeyRefused("Check OPENROUTER_API_KEY")))
+    log_in(client, "employee")
+    for several_steps in (False, True):
+        last = ask(client, [report_ids(owner)["ACME"]], several_steps=several_steps)[-1]
+        assert last == {"error": server.KEY_REFUSED}
     assert spent(owner) == 0
 
 

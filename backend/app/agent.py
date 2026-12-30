@@ -22,7 +22,7 @@ from app.calculator import YEAR
 from app.chunks import count_tokens
 from app.config import DATA, Settings, get_settings
 from app.database import StoreError, open_reports
-from app.llm import LLMError, NoProvider, NoReply, Reply, ask_model
+from app.llm import LLMError, NoReply, Reply, ask_model
 from app.rules import STATEMENTS
 from app.search import Passages, QuestionError
 from app.tools import TOOLS, ToolError, Tools
@@ -121,6 +121,7 @@ def run_agent(
     steps, replies, cut_off, trace, seen = [], [], [], [], set()
     calls = repeats = mistakes = lost = 0  # lost: model calls that gave no reply
     text = stopped = ""
+    cost_is_known = True
 
     def did(step: str) -> None:
         steps.append(step)
@@ -143,10 +144,11 @@ def run_agent(
                 stopped = f"the model gave no usable reply twice: {error}"
             continue
         except LLMError as error:
-            if isinstance(error, NoProvider) and not replies and not lost:
+            if error.cost is not None and not replies and not lost:
                 raise  # nothing is worked out yet, so there is nothing to keep
             log.warning("Agent model call failed: %s", error)
             stopped = "the model could not be reached"
+            cost_is_known = error.cost is not None
             break
         replies.append(reply)
         record = {
@@ -200,6 +202,8 @@ def run_agent(
             stopped = f"the model made two unusable requests in a row: {problem}"
 
     answer = finish(question, text, stopped, steps, replies + cut_off, tools)
+    if not cost_is_known:
+        answer.reply.cost = None
     if save_to:
         save_trace(save_to, question, answer, trace, time.perf_counter() - started)
     return answer

@@ -10,7 +10,7 @@ from app import search
 from app.agent import run_agent, show_steps
 from app.calculator import CalculationError, calculate
 from app.config import Settings
-from app.llm import LLMError, NoReply, Reply
+from app.llm import KeyRefused, LLMError, NoReply, Reply
 from app.search import SearchIndex
 from app.tools import TOOLS, ToolError, Tools
 
@@ -246,6 +246,9 @@ def test_a_failed_model_call_keeps_what_was_worked_out():
     found, _ = run(tools(read()), MARGINS, LLMError("down"))
     assert "the model could not be reached" in found.stopped
     assert "27.3%" in found.reply.text
+    assert found.reply.cost is None  # the call that failed may have cost something
+    found, _ = run(tools(read()), MARGINS, KeyRefused("no"))
+    assert found.reply.cost == pytest.approx(0.002)  # only the two calls before it
 
 
 def test_one_empty_reply_is_asked_again():

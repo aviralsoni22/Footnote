@@ -47,7 +47,7 @@ from app.database import (
 )
 from app.embeddings import embed
 from app.files import FILE_TYPES, REFUSED
-from app.llm import LLMError, NoProvider, ask_model
+from app.llm import KeyRefused, LLMError, NoProvider, ask_model
 from app.load import DEMO
 from app.numbers import numbers_in, printed_numbers, whole_numbers
 from app.passwords import BadPassword, Hasher, TooBusy
@@ -74,6 +74,9 @@ MODEL_NOT_WORKING = "The model did not answer. Please ask again."
 NO_PROVIDER = (
     "The AI service that keeps nothing you send is busy right now. FootNote does not use one that "
     "keeps your text, so please try again in a minute."
+)
+KEY_REFUSED = (
+    "The AI service refused this server's key, or its credit is used up. Please tell your admin."
 )
 MANY_SIGNING_IN = "Many people are signing in right now. Please try again in a minute."
 WENT_WRONG = "Something went wrong. Please try again."
@@ -639,8 +642,8 @@ def answer(
         if found.warnings == [NO_ANSWER]:
             raise QuestionError(found.reply.text)  # it says to ask again
         return as_json(found) | {"partly_private": partly_private}
-    except NoProvider:
-        cost = 0  # nothing ran, so trying again must not use up their share
+    except LLMError as error:
+        cost = error.cost  # 0 if nothing ran, so trying again does not use up their share
         raise
     finally:
         settle(chosen.library, cost)
@@ -661,6 +664,8 @@ def events(work: Callable[[Callable[[str], None]], dict], chosen: ChosenReports)
         except LLMError as error:
             log.warning("%s", error)
             last = {"error": NO_PROVIDER if isinstance(error, NoProvider) else MODEL_NOT_WORKING}
+            if isinstance(error, KeyRefused):
+                last = {"error": KEY_REFUSED}
         except StoreError as error:
             log.error("%s", error)
             last = {"error": NOT_WORKING}

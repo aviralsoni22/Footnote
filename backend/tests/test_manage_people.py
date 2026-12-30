@@ -9,8 +9,8 @@ import psycopg
 from app import server
 from app.database import NotAllowed
 from app.people import change_person
-from tests.test_database import OWNER, database, owner  # noqa: F401, they are fixtures
-from tests.test_server import ask, model, report_ids, spent
+from tests.test_database import OWNER, VECTORS, database, owner  # noqa: F401, they are fixtures
+from tests.test_server import Vectors, ask, model, report_ids, spent
 from tests.test_sign_in import GOOD, NEW, REAL, client, sign_in, use  # noqa: F401
 
 STAFF = {"type": "Office staff"}
@@ -178,6 +178,7 @@ def test_an_admin_sees_only_their_own_office(client, owner):  # noqa: F811
 
 
 def test_spending_counts_for_each_real_person(client, owner, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("app.database.embed", lambda *given, **options: Vectors(VECTORS[:1]))
     monkeypatch.setattr(server, "ask_model", model("Revenue was 331,839 million [ACME-2026-1-1]."))
     sign_in(client, "employee")
     ask(client, [report_ids(owner)["ACME"]])

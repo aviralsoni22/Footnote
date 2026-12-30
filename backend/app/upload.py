@@ -22,7 +22,7 @@ from app.config import Settings, get_settings
 from app.database import NotAllowed, StoreError, clear_errors
 from app.embeddings import embed
 from app.files import read_file
-from app.llm import LLMError, ask_model
+from app.llm import KeyRefused, LLMError, ask_model
 from app.load import group_called, load_report, start_report
 from app.private import (
     CannotReplace,
@@ -188,7 +188,7 @@ def load_next(
             is_ours
             and connection.execute(
                 "update uploads set tries = tries + 1 where report_id = %s "
-                "returning username, spender, tries, file",
+                "returning username, spender, tries, file, spent",
                 [report_id],
             ).fetchone()
         )
@@ -197,13 +197,18 @@ def load_next(
     else:
         return False
 
-    username, spender, tries, file = job
-    costs = [None] if tries > 1 else []  # what an earlier try cost is not known
+    username, spender, tries, file, spent = job
+    costs = [spent]  # by earlier tries. It is empty while a try runs, in case the server stops
+    connection.execute("update uploads set spent = null where report_id = %s", [report_id])
 
     def counted(call: Callable) -> Callable:
         def run(*given, **options):
             costs.append(None)  # stays unknown if the call fails
-            result = call(*given, **options)
+            try:
+                result = call(*given, **options)
+            except LLMError as error:
+                costs[-1] = error.cost
+                raise
             costs[-1] = result.cost
             return result
 
@@ -218,22 +223,30 @@ def load_next(
             )
     except LLMError as error:
         log.warning("Report %s, try %s: %s", report_id, tries, error)
-        if tries < settings.upload_tries:
+        refused = isinstance(error, KeyRefused)  # trying again cannot help
+        if tries < settings.upload_tries and not refused:
             connection.execute(
-                "update uploads set next_try = now() + tries * interval '1 minute' "
+                "update uploads set next_try = now() + tries * interval '1 minute', spent = %s "
                 "where report_id = %s",
-                [report_id],
+                [total(costs), report_id],
             )
             return True
-        fail(connection, report_id, "The model service did not answer. Please add the file again.")
+        reason = "The model service did not answer"
+        if refused:
+            reason = "The AI service refused this server's key, or its credit is used up"
+        fail(connection, report_id, f"{reason}. Please add the file again.")
     except Exception:
         fail(
             connection, report_id, "Loading stopped because of an error. Please add the file again."
         )
         settle(username, spender, None)
         raise
-    settle(username, spender, None if None in costs else sum(costs))
+    settle(username, spender, total(costs))
     return True
+
+
+def total(costs: list[float | None]) -> float | None:
+    return None if None in costs else sum(costs)
 
 
 def fail(connection: psycopg.Connection, report_id: int, reason: str) -> None:

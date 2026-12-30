@@ -11,7 +11,7 @@ import pytest
 from app import server, upload
 from app.database import Library, StoreError
 from app.embeddings import Embedded
-from app.llm import LLMError, Reply
+from app.llm import KeyRefused, LLMError, NotCharged, Reply
 from app.reports import read_report
 from app.search import QuestionError
 from tests.make_docx import make_docx, p
@@ -293,13 +293,32 @@ def test_a_file_that_stops_the_server_is_given_up_after_a_few_tries(owner, tmp_p
     path = annual_report(tmp_path)
     given = (SETTINGS, "manager", path.name, "Everyone", path.read_bytes())
     report_id, _ = upload.begin_report(owner, *given)
-    owner.execute("update uploads set tries = %s", [SETTINGS.upload_tries])
+    owner.execute("update uploads set tries = %s, spent = null", [SETTINGS.upload_tries])
     paid = []
     assert upload.load_next(owner, SETTINGS, lambda *given: paid.append(given), fake_embed)
     row = owner.execute("select state, note from reports where id = %s", [report_id]).fetchone()
     assert row[0] == "Needs attention"
     assert "several times" in row[1]
     assert paid == [("manager", "manager", None)]  # what the earlier tries cost is not known
+
+
+@pytest.mark.parametrize(
+    ("error", "tries", "cost"),
+    [(KeyRefused("no"), 1, 0), (NotCharged("busy"), 3, 0), (LLMError("slow"), 3, None)],
+)
+def test_a_failed_upload_costs_only_what_it_may_have_cost(owner, tmp_path, error, tries, cost):  # noqa: F811
+    path, tried, paid = annual_report(tmp_path), [], []
+    upload.begin_report(owner, SETTINGS, "manager", path.name, "Everyone", path.read_bytes())
+
+    def broken(texts, settings):
+        tried.append(1)
+        raise error
+
+    pay = lambda *given: paid.append(given[-1])
+    while upload.load_next(owner, SETTINGS, pay, broken, says("[]")):
+        owner.execute("update uploads set next_try = now()")
+    owner.execute("select pg_advisory_unlock_all()")
+    assert (len(tried), paid) == (tries, [cost])
 
 
 def test_a_pdf_becomes_a_report_like_any_other(owner, tmp_path):  # noqa: F811

@@ -7,6 +7,7 @@ import pytest
 from app import search
 from app.config import Settings
 from app.embeddings import Embedded, embed
+from app.llm import KeyRefused
 from app.search import SearchIndex, merge_rankings, share_places, words
 
 
@@ -170,3 +171,16 @@ def test_embeddings_are_batched_ordered_and_costed():
     embed(["Revenue?"], question=True, client=client)
     assert calls[-1][0].startswith("Instruct:")
     assert calls[-1][0].endswith("Query: Revenue?")
+
+
+def test_batches_already_paid_for_still_count_when_the_next_one_is_refused():
+    def create(model, input, **options):
+        if len(input) < 32:
+            raise KeyRefused("no")
+        items = [SimpleNamespace(index=i, embedding=[1.0]) for i in range(32)]
+        return SimpleNamespace(data=items, usage=SimpleNamespace(prompt_tokens=10, cost=0.001))
+
+    client = SimpleNamespace(embeddings=SimpleNamespace(create=create))
+    with pytest.raises(KeyRefused) as error:
+        embed(["text"] * 40, client=client)
+    assert error.value.cost == 0.001

@@ -9,7 +9,7 @@ import numpy as np
 import openai
 
 from app.config import Settings, get_settings
-from app.llm import LLMError, clear_errors, in_time, make_client, provider_rule
+from app.llm import LLMError, NotCharged, clear_errors, in_time, make_client, provider_rule
 
 BATCH = 32
 log = logging.getLogger("footnote")
@@ -36,16 +36,20 @@ def embed(
     vectors, tokens, cost = [], 0, 0.0
     for start in range(0, len(texts), BATCH):
         batch, started = texts[start : start + BATCH], time.perf_counter()
-        with clear_errors(settings.embedding_model, "EMBEDDING_MODEL"):
-            response = in_time(
-                partial(
-                    client.embeddings.create,
-                    model=settings.embedding_model,
-                    input=batch,
-                    encoding_format="float",
-                    extra_body=provider_rule(),
+        try:
+            with clear_errors(settings.embedding_model, "EMBEDDING_MODEL"):
+                response = in_time(
+                    partial(
+                        client.embeddings.create,
+                        model=settings.embedding_model,
+                        input=batch,
+                        encoding_format="float",
+                        extra_body=provider_rule(),
+                    )
                 )
-            )
+        except NotCharged as error:
+            error.cost = cost  # the batches before this one were paid for
+            raise
         log.info(
             "Texts turned into vectors: %s, in %.1f s", len(batch), time.perf_counter() - started
         )
