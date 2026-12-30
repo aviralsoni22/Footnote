@@ -20,6 +20,9 @@ ROUTES = [
     ("PUT", "/people/employee", {"type": "Admin", "active": True}),
     ("POST", "/people/ana/temporary-password", None),
     ("POST", "/groups", {"name": "Legal"}),
+    ("POST", "/types", {"name": "Spy", "role": "Admin", "groups": ["Leadership"]}),
+    ("PUT", "/types/1", {"name": "Office staff", "role": "Admin", "groups": ["Leadership"]}),
+    ("DELETE", "/types/2", None),
 ]
 
 

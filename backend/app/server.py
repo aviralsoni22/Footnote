@@ -59,6 +59,7 @@ from app.people import (
     list_people,
     reset_password,
 )
+from app.person_types import delete_type, save_type
 from app.private import mark_pages
 from app.rules import DATE
 from app.search import QuestionError
@@ -446,6 +447,12 @@ class ChangedPerson(BaseModel):
     active: bool
 
 
+class WantedType(BaseModel):
+    name: str
+    role: str
+    groups: list[str]
+
+
 class NewGroup(BaseModel):
     name: str
 
@@ -479,6 +486,27 @@ def temporary_password(username: str, request: Request, admin: Admin) -> dict:
         given = reset_password(connection, hasher, admin.username, username)
     log.info("%s gave %s a temporary password", admin.username, username)
     return given
+
+
+@app.post("/types", status_code=204)
+def new_type(wanted: WantedType, admin: Admin) -> None:
+    with owner_connection(admin.settings) as connection:
+        save_type(connection, admin.username, None, wanted.name, wanted.role, wanted.groups)
+    log.info("%s added the type %s", admin.username, wanted.model_dump())
+
+
+@app.put("/types/{type_id}", status_code=204)
+def changed_type(type_id: int, wanted: WantedType, admin: Admin) -> None:
+    with owner_connection(admin.settings) as connection:
+        save_type(connection, admin.username, type_id, wanted.name, wanted.role, wanted.groups)
+    log.info("%s changed the type %s: %s", admin.username, type_id, wanted.model_dump())
+
+
+@app.delete("/types/{type_id}", status_code=204)
+def deleted_type(type_id: int, admin: Admin) -> None:
+    with owner_connection(admin.settings) as connection:
+        delete_type(connection, admin.username, type_id)
+    log.info("%s deleted the type %s", admin.username, type_id)
 
 
 @app.post("/groups", status_code=204)
