@@ -170,6 +170,7 @@ def make_chunks(report: dict) -> list[dict]:
                     "statement": statement,
                     "page_index": page["index"],
                     "printed_page": page["printed_page"],
+                    "place": page.get("place"),  # only in a file without pages
                     "text": f"{first_line}\n{text}",
                 }
             )

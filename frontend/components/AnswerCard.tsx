@@ -33,7 +33,7 @@ export function AnswerCard({ asked, answer, openSource, otherExample, onOpen, on
       {answer.proved.length > 0 && (
         <p className="checked">
           <svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" /><path d="M6.5 11.5l3 3 6-6.5" /></svg>
-          Figures checked against the cited pages
+          Figures checked against the report
         </p>
       )}
 

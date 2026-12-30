@@ -259,6 +259,18 @@ def test_a_table_that_repeats_private_headings_is_not_left_open(owner, pool):  #
     assert pages_read(pool, "manager", report_id) == (1,)
 
 
+def test_a_part_of_a_file_without_pages_is_named_by_its_place(client, owner, pool):  # noqa: F811
+    goes_on = page(3, f"{INHERITED}\n| Secret heading |", statement="balance sheet")
+    places = ["lines 1 to 60", "lines 61 to 118", "lines 119 to 130"]
+    parts = zip([OPEN, HIDDEN, goes_on], places, strict=True)
+    report_id = load(owner, [part | {"place": place} for part, place in parts], group="Finance")
+    with pytest.raises(StoreError, match="lines 119 to 130 goes on"):
+        mark(owner, "admin", report_id, 2, 2, "Leadership")
+    log_in(client, "manager")
+    assert [p["place"] for p in client.get(f"/reports/{report_id}/pages").json()] == places
+    assert client.get(f"/reports/{report_id}/pages/2").json()["place"] == places[1]
+
+
 def test_other_names_printed_only_on_a_private_page_are_hidden(owner, pool, budget):  # noqa: F811
     upload.save_names(
         owner,

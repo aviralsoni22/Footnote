@@ -75,6 +75,8 @@ test('private pages next to each other are shown as one range', () => {
     { from: 'page 2', to: 'page 3', readers: 'Leadership' },
     { from: 'sheet 5', to: 'sheet 5', readers: 'Leadership' },
   ]);
+  const lines = { ...page(2, 'Leadership', null), place: 'lines 61 to 118' }; // in a file without pages
+  assert.deepEqual(privateRanges([lines], ['Finance']), [{ from: lines.place, to: lines.place, readers: 'Leadership' }]);
 });
 
 test('a report keeps its cover', () => {

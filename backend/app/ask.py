@@ -164,6 +164,8 @@ def calculated_answer(reply: Reply, wanted: list, chunks: list[dict]) -> Answer:
 
 
 def page_of(chunk: dict) -> str:
+    if chunk.get("place"):  # the file has no pages
+        return chunk["place"]
     page = chunk["printed_page"]
     return f"page {page}" if page else f"unnumbered page (sheet {chunk['page_index']})"
 

@@ -534,7 +534,7 @@ def page(report_id: int, page_index: int, library: MyLibrary) -> dict:
     passages = library.page(report_id, page_index)
     if not passages:
         raise HTTPException(404, "There is no such page.")
-    about = ("report_id", "subject", "period", "report_type", "page_index", "printed_page")
+    about = ("report_id", "subject", "period", "report_type", "page_index", "printed_page", "place")
     return {name: passages[0][name] for name in about} | {
         "passages": as_printed(passages),
         "has_picture": library.picture(report_id, page_index) is not None,
@@ -681,7 +681,7 @@ def as_json(found: Answer) -> dict:
             for r in found.calculations
         ],
         "sources": [
-            {name: chunk[name] for name in (*about, "kind", "page_index", "printed_page")}
+            {name: chunk[name] for name in (*about, "kind", "page_index", "printed_page", "place")}
             | {"figures": figures_used(found, chunk)}
             for chunk in found.sources
         ],

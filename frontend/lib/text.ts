@@ -85,7 +85,8 @@ export function niceName(name: string): string {
   return name.toLowerCase().replace(/(?<![\p{L}'])\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
-export function pageName(source: Pick<Source, 'printed_page' | 'page_index'>): string {
+export function pageName(source: Pick<Source, 'printed_page' | 'page_index' | 'place'>): string {
+  if (source.place) return source.place; // the file has no pages
   return source.printed_page ? `page ${source.printed_page}` : `sheet ${source.page_index}`;
 }
 

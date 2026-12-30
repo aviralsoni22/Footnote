@@ -38,8 +38,8 @@ export function PageCard({ sources, source, onOpen }: PageCardProps) {
     sources.find((s) => s.id === passageId && isSamePage(s, source))?.figures ?? [];
 
   return (
-    <section className="desk" aria-label="Cited page">
-      <div className="tabs" role="group" aria-label="Pages behind this answer">
+    <section className="desk" aria-label="Cited place">
+      <div className="tabs" role="group" aria-label="Places behind this answer">
         {onePerPage(sources).map((other, i) => (
           <button key={other.id} aria-pressed={isSamePage(other, source)} onClick={() => onOpen(other)}>
             <span className="footnote">{i + 1}</span>
@@ -70,15 +70,15 @@ export function PageCard({ sources, source, onOpen }: PageCardProps) {
             <span>{name}</span>
           </header>
           {error && <p role="alert">{error}</p>}
-          {!page && !error && <p>Opening the page</p>}
+          {!page && !error && <p>Opening it</p>}
           {page?.passages.map((passage) => (
             <Passage key={passage.id} text={passage.text} figures={figuresIn(passage.id)} />
           ))}
-          <footer>{source.printed_page ?? source.page_index}</footer>
+          <footer>{source.printed_page ?? (source.place ? '' : source.page_index)}</footer>
         </article>}
         <p className="small">
           {!showsPicture && 'The text of the report. Its layout is simplified here. '}
-          {page?.has_picture && `This is page ${source.page_index} of the PDF file.`}
+          {!source.place && (page?.has_picture || !source.printed_page) && `This is page ${source.page_index} of the file.`}
         </p>
       </div>
     </section>

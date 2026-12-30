@@ -79,7 +79,7 @@ def check_narrower(connection: psycopg.Connection, wide: list[str], narrow: str)
 def repeats_private_headings(connection: psycopg.Connection, report_id: int) -> str:
     """An open page whose first table took its headings from a private page before it, or ""."""
     row = connection.execute(
-        "select page.printed_page, page.page_index from passages as page "
+        "select page.printed_page, page.page_index, page.place from passages as page "
         "join passages as before on before.report_id = page.report_id "
         "    and before.page_index = page.page_index - 1 and before.group_id <> page.group_id "
         "where page.id in (select min(id) from passages where report_id = %s and kind = 'table' "
@@ -89,7 +89,10 @@ def repeats_private_headings(connection: psycopg.Connection, report_id: int) -> 
         "and before.group_id in (select my_group_ids()) order by page.page_index limit 1",
         [report_id, INHERITED],
     ).fetchone()
-    return (f"page {row[0]}" if row[0] else f"sheet {row[1]}") if row else ""
+    if not row:
+        return ""
+    printed, index, place = row
+    return place or (f"page {printed}" if printed else f"sheet {index}")
 
 
 def label_names(connection: psycopg.Connection, office_id: int, code: str) -> None:

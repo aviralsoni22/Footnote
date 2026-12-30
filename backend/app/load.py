@@ -152,8 +152,8 @@ def load_report(
         passage_ids = [
             connection.execute(
                 "insert into passages (report_id, label, kind, section, statement, page_index, "
-                "printed_page, word_count, text, group_id) "
-                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "printed_page, place, word_count, text, group_id) "
+                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "returning id",
                 [
                     report_id,
@@ -163,6 +163,7 @@ def load_report(
                     chunk["statement"],
                     chunk["page_index"],
                     chunk["printed_page"],
+                    chunk.get("place"),  # a saved index can be older than this
                     count.total(),
                     chunk["text"],
                     passage_group,

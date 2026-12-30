@@ -60,6 +60,7 @@ export interface Source {
   kind: 'text' | 'table' | 'chart';
   page_index: number;
   printed_page: number | null;
+  place?: string | null; // where it stands in a file without pages, such as "lines 61 to 118"
   figures: string[]; // the numbers to highlight, as the page prints them
 }
 
@@ -93,6 +94,7 @@ export type AskEvent =
 export interface PageToMark {
   page_index: number;
   printed_page: number | null;
+  place?: string | null;
   readers: string; // the group that may read it
   sections: string[];
 }

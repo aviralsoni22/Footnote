@@ -47,14 +47,15 @@ export function PrivateDialog({ narrower, report, name, onSave, onClose }: Priva
     setIsSaving(false);
   };
 
+  const unit = pages?.[0]?.place ? 'parts' : 'pages'; // a file without pages is marked by its parts
   const pageOptions = pages?.map((page, i) => <option key={page.page_index} value={i}>{pageName(page)}</option>);
 
   return (
-    <Dialog title={`Private pages of ${name}`} isBusy={isSaving} onClose={onClose}>
+    <Dialog title={`Private ${unit} of ${name}`} isBusy={isSaving} onClose={onClose}>
       {(close) => (
         <>
-          <p>Choose who may read some of the pages. The others still get answers from the rest. They are told that some pages are not open to them, but not which.</p>
-          {!pages && !error && <p className="small">Reading the pages</p>}
+          <p>Choose who may read some of the {unit}. The others still get answers from the rest. They are told that some {unit} are not open to them, but not which.</p>
+          {!pages && !error && <p className="small">Reading the file</p>}
 
           {pages && pages.length > 0 && (
             <>
@@ -68,7 +69,7 @@ export function PrivateDialog({ narrower, report, name, onSave, onClose }: Priva
                   <label className="field whole">
                     Section
                     <select defaultValue="" onChange={(event) => pickSection(event.target.value)}>
-                      <option value="">Choose the pages below</option>
+                      <option value="">Choose the {unit} below</option>
                       {sections.map((section) => <option key={section}>{section}</option>)}
                     </select>
                   </label>

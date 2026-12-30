@@ -39,7 +39,7 @@ VECTOR_SIZE = 2000
 
 PASSAGE = """
 select label as id, report_id, subject, code, year, period, report_type, decimal_mark, section, kind,
-       statement, page_index, printed_page, text
+       statement, page_index, printed_page, place, text
 from passages join reports on reports.id = passages.report_id
 """
 
@@ -239,8 +239,8 @@ class Library:
         """Each page of a report that this person may read, its group, and the sections on it."""
         with self.connection() as connection:
             return connection.execute(
-                "select page_index, min(printed_page) as printed_page, min(name) as readers, "
-                "array_remove(array_agg(distinct section), null) as sections "
+                "select page_index, min(printed_page) as printed_page, min(place) as place, "
+                "min(name) as readers, array_remove(array_agg(distinct section), null) as sections "
                 "from passages join groups on groups.id = group_id where report_id = %s "
                 "group by page_index order by page_index",
                 [report_id],
