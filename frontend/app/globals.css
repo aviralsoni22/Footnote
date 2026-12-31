@@ -115,6 +115,8 @@ tr > :first-child { padding-left: 0; padding-right: 8px; text-align: left; }
 .welcome { z-index: 1; display: flex; flex-direction: column; align-items: start; padding: clamp(24px, 4vw, 56px) clamp(20px, 5vw, 80px); }
 .login h1 { max-width: 11.5em; margin-top: auto; padding-top: 32px; font-size: clamp(38px, 4.5vw, 62px); line-height: 1.03; }
 .intro { max-width: 30em; margin: 18px 0 24px; color: var(--on-cobalt); font-size: 18px; }
+.story { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-underline-offset: 4px; }
+.login .intro:has(+ .story) { margin-bottom: 0; }
 .login .small { margin-top: 6px; color: var(--on-cobalt); }
 
 .picture { position: relative; min-height: 560px; }

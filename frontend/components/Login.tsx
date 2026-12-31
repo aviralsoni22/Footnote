@@ -24,6 +24,7 @@ export function Login({ onSignIn }: LoginProps) {
         <p className="intro">
           Ask your company reports a question. FootNote answers, and opens the page that proves it.
         </p>
+        <a className="story" href="/about">See how FootNote works</a>
 
         <SignInForm accounts={accounts} onSignIn={onSignIn} />
       </div>

@@ -2,6 +2,8 @@
 
 Ask a question about your reports in your own words, and get the answer beside the page it came from.
 
+**[Try the live demo](https://footnote-steel.vercel.app)** or **[see how it works, as you scroll](https://footnote-steel.vercel.app/about)**. The demo can take a minute to wake up.
+
 > **How big a stake does Microsoft own in the maker of ChatGPT?**
 >
 > Microsoft holds an approximate 25% interest in OpenAI on an as-converted basis, accounted for under

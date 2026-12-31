@@ -4,7 +4,10 @@ const BACKEND_URL = process.env.BACKEND_URL ?? 'http://127.0.0.1:8000';
 
 const config: NextConfig = {
   // The browser only ever talks to this site, so the login cookie needs no cross-site rules.
-  rewrites: async () => [{ source: '/api/:path*', destination: `${BACKEND_URL}/:path*` }],
+  rewrites: async () => [
+    { source: '/about', destination: '/about/index.html' }, // a plain page, in public
+    { source: '/api/:path*', destination: `${BACKEND_URL}/:path*` },
+  ],
 
   // No other site may show this one inside itself, to trick people into clicking.
   headers: async () => [
