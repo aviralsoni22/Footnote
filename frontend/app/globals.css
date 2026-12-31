@@ -25,6 +25,7 @@
 }
 
 * { box-sizing: border-box; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) { html, .workspace > main { scroll-behavior: smooth; } }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
 h1, h2, h3, p, ul, ol { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
@@ -52,7 +53,7 @@ svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; s
 
 /* The number of a cited page. Small to look at, but 44 pixels to touch. */
 .footnote { position: relative; display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 5px; padding: 0 6px; border-radius: 6px; background: var(--cobalt); color: #fff; font: 600 13px/1 var(--sans); letter-spacing: 0; vertical-align: 0.5em; }
-button.footnote::after { content: ''; position: absolute; inset: -11px; }
+button.footnote::after { content: ''; position: absolute; inset: -12px; }
 button.footnote:hover, .footnote[aria-pressed='true'], [aria-pressed='true'] > .footnote { background: var(--mark); color: var(--ink); }
 
 /* A figure that was proved, marked the way a person would: from left to right. */
@@ -276,14 +277,16 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
 .login .option:has(:checked) { color: var(--ink); }
 .login .option input:not(:checked) { --off: #fff; }
 dialog.wide { width: min(980px, calc(100vw - 32px)); --paper: #fff; }
-.tabs { display: flex; gap: 6px; padding: 0; border-bottom: 1px solid var(--line); }
-.tabs button { min-height: 44px; padding: 0 14px; font-weight: 600; color: var(--soft); }
-.tabs button[aria-pressed='true'] { box-shadow: inset 0 -3px var(--cobalt); color: var(--ink); }
+dialog .tabs { display: flex; gap: 6px; padding: 0; border-bottom: 1px solid var(--line); }
+dialog .tabs button { min-height: 44px; padding: 0 14px; border-radius: 0; background: none; font-weight: 600; color: var(--soft); }
+dialog .tabs button[aria-pressed='true'] { box-shadow: inset 0 -3px var(--cobalt); color: var(--ink); }
 .people { margin: 0; }
 .people th, .people td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
-.people select { width: 170px; height: 42px; padding: 0 8px; }
+.people select { width: 170px; height: 44px; padding: 0 8px; font-size: 16px; }
 .people td { white-space: normal; }
 .people td:has(input) { width: 50px; }
+.people input { position: relative; }
+.people input::before { content: ''; position: absolute; inset: -12px; } /* easier to touch */
 .people .plain { display: block; font-size: 13.5px; white-space: nowrap; }
 .people .change td { background: var(--cobalt-tint); }
 .addrow { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; }
@@ -298,9 +301,9 @@ dialog.wide { width: min(980px, calc(100vw - 32px)); --paper: #fff; }
 .login .signin h2 { font: 600 16px/1.3 var(--sans); }
 .login .signin .small { margin: 0; }
 .login .signin .button:not(.light) { background: var(--mark); color: var(--ink); }
-.login .accounts { gap: 2px; padding: 12px 16px; border-radius: 12px; background: rgb(255 255 255 / 12%); }
-.accounts legend { float: left; margin: 0 0 4px; }
-.accounts button { clear: both; display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 40px; padding: 0 10px; border-radius: 8px; margin: 0 -10px; color: #fff; font-size: 14.5px; text-align: left; }
+.login .accounts { display: grid; gap: 2px; padding: 12px 16px; border-radius: 12px; background: rgb(255 255 255 / 12%); }
+.accounts > :first-child { margin: 0 0 4px; font-weight: 600; }
+.accounts button { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; margin: 0 -10px; color: #fff; font-size: 14.5px; text-align: left; }
 .accounts button:hover { background: rgb(255 255 255 / 16%); }
 /* On a low screen, so that the form and the demo accounts are in sight together. */
 @media (min-width: 821px) and (max-height: 860px) {
@@ -331,8 +334,10 @@ select { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid #c5caea
   .split { grid-template-columns: minmax(0, 1fr); }
   .split:not(.paused) { grid-template-rows: auto 1fr; }
   .paper { max-height: 80dvh; }
+  .desk { scroll-margin-top: 130px; } /* below the bar with the question */
 }
-@media (max-width: 820px) {
+/* A phone, also when it is held sideways. */
+@media (max-width: 820px), (max-width: 1080px) and (max-height: 500px) {
   .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: 176px 1fr; }
   .picture { order: -1; min-height: 0; overflow: hidden; }
   .picture .cover { width: 190px; height: 250px; }
@@ -353,6 +358,7 @@ select { width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid #c5caea
   .reportshead { margin-top: 10px; }
   .reports ul { max-height: 50dvh; }
   .question { position: static; }
+  .desk { scroll-margin-top: 0; }
   .first { align-content: start; padding-top: 34px; }
   .first .askbox { flex-wrap: wrap; padding: 8px 8px 8px 18px; }
   .first .askbox input { flex-basis: 100%; font-size: 18px; }

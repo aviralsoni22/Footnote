@@ -1,8 +1,9 @@
 /* Cobalt is the app, white paper is the report, and yellow is only for what has been proved. */
 :root { --cobalt: #2b3fe0; --deep: #1b2aa8; --tint: #eef0ff; --on: #d5daff; --desk: #dfe3ff; --ink: #12152e; --soft: #565b7a; --line: #e2e5f4; --mark: #ffe354; --alert: #c93a1c;
-  --serif: Newsreader, Georgia, serif; --sans: 'Instrument Sans', system-ui, sans-serif; --side: max(5vw, 18px, (100vw - 1400px) / 2); }
+  --serif: Newsreader, Georgia, serif; --sans: 'Instrument Sans', system-ui, sans-serif;
+  --side: max(5vw, 18px, env(safe-area-inset-left) + 8px, env(safe-area-inset-right) + 8px, (100vw - 1400px) / 2); }
 *, ::before, ::after { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; color-scheme: light; background: var(--cobalt); color: var(--ink); font: 17px/1.55 var(--sans); overflow-x: clip; }
 h1, h2, h3, p, ol, ul, dl, dd, figure, blockquote { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
@@ -10,11 +11,12 @@ h1, h2 { font: 400 clamp(34px, 4.4vw, 54px)/1.06 var(--serif); letter-spacing: -
 h1 { font-size: clamp(38px, 5.3vw, 76px); line-height: 1; }
 a { color: inherit; text-underline-offset: 4px; }
 :focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ink); }
-.button { display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: 12px; background: #fff; color: var(--cobalt); font-weight: 600; text-decoration: none; transition: background .2s; }
-.button:hover { background: var(--mark); color: var(--ink); }
+.button { display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: 12px; background: #fff; color: var(--cobalt); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .2s; }
+@media (hover: hover) { .button:hover { background: var(--mark); color: var(--ink); } }
+.logo, .actions a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .logo { font: 500 25px/1 var(--serif); letter-spacing: -.02em; text-decoration: none; }
 .logo span, .footnote { background: var(--mark); color: var(--ink); font: 600 13px/1 var(--sans); }
-.logo span { margin-left: 3px; padding: 1px 5px 2px; border-radius: 3px; vertical-align: 9px; }
+.logo span { margin: -14px 0 0 3px; padding: 1px 5px 2px; border-radius: 3px; }
 .footnote { padding: 3px 7px; border-radius: 6px; vertical-align: .5em; letter-spacing: 0; }
 .footnote { background: var(--cobalt); color: #fff; }
 
@@ -26,7 +28,7 @@ a { color: inherit; text-underline-offset: 4px; }
 /* The story: a stage that stays, and captions that pass over it. */
 .story { display: grid; grid-template-columns: minmax(0, 1fr); color: #fff; }
 .story > * { grid-area: 1 / 1; }
-.stage { position: sticky; top: 0; align-self: start; height: 100vh; height: 100lvh; overflow: hidden; }
+.stage { position: sticky; top: 0; align-self: start; height: 100vh; height: 100lvh; overflow: hidden; --layout: wide; }
 canvas { display: block; width: 100%; height: 100%; }
 .captions { position: relative; padding: 0 var(--side); }
 .captions > * { min-height: 100vh; min-height: 100svh; display: grid; align-content: center; justify-items: start; gap: 18px; max-width: min(36vw, 480px); }
@@ -40,7 +42,7 @@ canvas { display: block; width: 100%; height: 100%; }
 .ticks .on { background: #fff; color: var(--cobalt); font-weight: 600; box-shadow: none; }
 
 /* What lies on the stage once page 38 is found. */
-.desk { position: absolute; inset: 84px var(--side) 28px 45vw; display: grid; place-items: center; }
+.desk { position: absolute; inset: 84px var(--side) 28px 45vw; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; }
 .desk > * { grid-area: 1 / 1; opacity: 0; will-change: transform, opacity; }
 .sheet { width: min(100%, 640px); padding: clamp(18px, 2.4vw, 38px); border-radius: 2px; background: #fff; color: var(--ink); box-shadow: 0 30px 60px -20px rgb(5 10 70 / 75%); font: clamp(14px, 1.05vw, 16px)/1.35 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .running { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--ink); color: var(--soft); font: 500 13px/1.4 var(--sans); }
@@ -59,6 +61,7 @@ mark { margin: 0 -.2em; padding: .05em .25em; border-radius: 3px; background: li
 .sum ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; font: 14.5px/1.5 var(--sans); color: var(--soft); }
 .sum li::before { content: '✓ '; color: #0b7a55; font-weight: 700; }
 .answer { justify-self: start; width: auto; max-width: 21em; border-radius: 18px 18px 18px 4px; font: clamp(22px, 1.9vw, 30px)/1.25 var(--serif); letter-spacing: -.014em; font-variant-numeric: lining-nums; }
+.answer .footnote { vertical-align: .08em; }
 
 /* The rest of the page */
 .band { padding: clamp(100px, 10vw, 150px) var(--side) clamp(72px, 10vw, 150px); background: #fff; }
@@ -124,8 +127,8 @@ mark { margin: 0 -.2em; padding: .05em .25em; border-radius: 3px; background: li
 .accounts b { display: block; margin-bottom: 4px; font: 500 25px/1.2 var(--serif); }
 .accounts li { color: var(--on); }
 .accounts b { color: #fff; }
-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 28px; padding: 26px var(--side) 34px; border-top: 1px solid rgb(255 255 255 / 22%); color: var(--on); font-size: 15px; }
-footer nav { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 28px; padding: 26px var(--side) calc(34px + env(safe-area-inset-bottom)); border-top: 1px solid rgb(255 255 255 / 22%); color: var(--on); font-size: 15px; }
+footer { align-items: center; } footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
 
 .colour0 { --a: #ff6f52; --b: #ffd2c4; } .colour1 { --a: #0f8f73; --b: #9be8cf; } .colour2 { --a: #ffb627; --b: #fff0b8; } .colour3 { --a: #e84f8a; --b: #ffc6dd; }
 .colour4 { --a: #12152e; --b: #7f8cff; } .colour5 { --a: #7ad0ff; --b: #1b5fae; } .colour6 { --a: #c9b6ff; --b: #5a34c4; }
@@ -137,18 +140,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 10px 24px; }
 .pattern5 { --art: conic-gradient(from 0deg at 50% 100%, transparent 0 12%, var(--b) 12% 0); }
 
 @media (max-width: 860px) {
-  .top nav a:not(.button) { display: none; }
-  .captions > * { max-width: none; align-content: end; padding-bottom: 5vh; gap: 12px; }
-  .captions > header { max-width: none; align-content: start; padding: 92px 0 0; gap: 16px; }
-  .captions > section { padding: 0 0 4vh; }
-  .captions > section > div { display: grid; justify-items: start; gap: 10px; padding: 20px; border-radius: 18px; background: var(--deep); }
-  .captions h2 { font-size: 29px; }
-  .captions p:not(.ask) { font-size: 16.5px; }
-  .ask { font-size: 18px; padding: 12px 16px; }
-  .ticks li { padding: 4px 10px; font-size: 14px; }
-  .desk { inset: 68px 16px 44% 16px; }
-  .sheet .more { display: none; }
-  .sum { font-size: 16.5px; } .sum ul, .fan { display: none; } .card { padding: 14px 18px; }
+  .top nav a:not(.button), .fan { display: none; }
   .two, .reply, .facts, .accounts { grid-template-columns: minmax(0, 1fr); }
   .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 12px; }
   .shelf li { font-size: 14px; }
@@ -156,6 +148,46 @@ footer nav { display: flex; flex-wrap: wrap; gap: 10px 24px; }
   .parts { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .parts li + li::before { left: 50%; top: -27px; transform: translateX(-50%) rotate(90deg); }
 }
-@media (max-width: 860px) and (max-height: 720px) { .sheet tbody tr:first-child { display: none; } .sheet { padding: 12px 16px; } .running { margin-bottom: 8px; } .desk { bottom: 41%; } .captions p:not(.ask) { font-size: 15.5px; line-height: 1.45; } .sum, .answer { font-size: 17px; } }
-@media (min-width: 861px) { .captions > section > div { display: grid; justify-items: start; gap: 18px; } }
+.captions > section > div { display: grid; justify-items: start; gap: 18px; }
+
+/* Upright phones: the caption is a card at the bottom, and the desk gets the room above it. The heights use
+   svh, the screen with the address bar showing, so that nothing hides when the bar comes back. */
+@media (max-width: 860px) and (orientation: portrait), (max-width: 860px) and (min-height: 501px) {
+  .stage { --layout: stacked; }
+  .captions > * { max-width: none; align-content: end; gap: 12px; }
+  .captions > header { max-width: none; align-content: start; padding: 92px 0 0; gap: 16px; }
+  .captions > section { padding-bottom: 16px; }
+  .captions > section > div { gap: 10px; padding: 18px 20px; border-radius: 18px; background: var(--deep); }
+  .captions h2 { font-size: 29px; }
+  .captions p:not(.ask) { font-size: 16.5px; }
+  .ask { font-size: 18px; padding: 12px 16px; }
+  .ticks li { padding: 4px 10px; font-size: 14px; }
+  .desk { inset: 72px 16px auto; height: calc(100vh - 100px - var(--caption, 240px)); height: calc(100svh - 100px - var(--caption, 240px)); }
+}
+@media (max-width: 380px) { .captions > header { padding-top: 84px; } .captions p:not(.ask) { font-size: 15.5px; line-height: 1.45; } .top .button { padding: 0 13px; } }
+
+/* Phones on their side: caption and desk next to each other, everything a little smaller. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .stage { --layout: short; }
+  .top { padding-block: 8px; }
+  h1 { font-size: 31px; } h2, .captions h2 { font-size: 26px; }
+  .captions > * { max-width: 43vw; gap: 12px; padding: 62px 0 10px; }
+  .captions > header { max-width: 46vw; padding-top: 70px; gap: 12px; }
+  .captions > section > div { gap: 9px; }
+  .captions p:not(.ask) { font-size: 15px; line-height: 1.42; }
+  .ask { font-size: 16.5px; line-height: 1.25; padding: 10px 14px; }
+  .ticks { gap: 5px; } .ticks li { padding: 2px 8px; font-size: 13px; }
+  .actions { margin-top: 2px; } .actions .button { min-height: 44px; }
+  .desk { inset: 64px var(--side) auto 51vw; height: calc(100vh - 76px); height: calc(100svh - 76px); }
+  .band { padding-block: 84px 56px; }
+  .shelf { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) {
+  .sheet { padding: 14px 18px; } .running { margin-bottom: 10px; }
+  .sheet .more, .sum ul { display: none; }
+  .card { padding: 13px 18px; } .sum { font-size: 16.5px; } .answer { font-size: 18.5px; }
+  @media (max-width: 340px) { .sum { font-size: 14.5px; } }
+  /* When both do not fit, the sheet first gives up its heading and first row, then the year before. */
+  [data-less='1'] :is(h3, tbody tr:first-child), [data-less='2'] :is(h3, tbody tr:first-child, .before) { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cover { transition: none; } }

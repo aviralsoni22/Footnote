@@ -55,8 +55,8 @@ export function SignInForm({ accounts, onSignIn }: SignInFormProps) {
       {error && <p className="note" role="alert">{error}</p>}
       <button className="button" disabled={isSending}>{isSending ? 'Signing in' : 'Sign in'}</button>
       {accounts.length > 0 ? (
-        <fieldset className="accounts">
-          <legend>Demo accounts</legend>
+        <div className="accounts" role="group" aria-labelledby="demo-accounts">
+          <p id="demo-accounts">Demo accounts</p>
           {accounts.map((account) => (
             <button
               key={account.username}
@@ -70,7 +70,7 @@ export function SignInForm({ accounts, onSignIn }: SignInFormProps) {
             </button>
           ))}
           <p className="small">Click one to fill it in. Anyone can use them, so please do not add private files.</p>
-        </fieldset>
+        </div>
       ) : (
         <p className="small">No account, or a forgotten password? Ask an admin in your office.</p>
       )}

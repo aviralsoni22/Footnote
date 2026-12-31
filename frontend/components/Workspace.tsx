@@ -35,6 +35,12 @@ export function Workspace({ me, draft, onDraft, onLeave }: WorkspaceProps) {
     start(example.question, example.several_steps);
   };
 
+  // On a phone the page lies below the answer, so a tapped citation has to bring it into view.
+  const openCited = (source: Source) => {
+    setOpenSource(source);
+    document.querySelector('.desk')?.scrollIntoView({ block: 'nearest' });
+  };
+
   const startOver = () => {
     clear();
     onDraft('');
@@ -111,7 +117,7 @@ export function Workspace({ me, draft, onDraft, onLeave }: WorkspaceProps) {
                 answer={asked.answer}
                 openSource={shownSource}
                 otherExample={otherExample}
-                onOpen={setOpenSource}
+                onOpen={openCited}
                 onPick={pickExample}
                 onAskAgain={hasChanged ? undefined : () => start(asked.question, asked.severalSteps, true)}
               />

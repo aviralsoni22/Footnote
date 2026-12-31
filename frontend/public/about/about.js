@@ -45,8 +45,9 @@ const looks = Array.from({ length: 5 }, (_, look) => {
 
 /* ---------- Where each page lies in each scene ---------- */
 const canvas = $('canvas'), pen = canvas.getContext('2d');
-const sheet = $('.sheet'), sum = $('.sum'), answer = $('.answer');
-let W = 0, H = 0, scenes = [], names = [], home = null;
+const stage = $('.stage'), sheet = $('.sheet'), sum = $('.sum'), answer = $('.answer');
+const captions = [...$('.captions').children];
+let W = 0, H = 0, wide = true, scenes = [], names = [], home = null, fit = null;
 
 function place() {
   const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -54,17 +55,20 @@ function place() {
   canvas.width = W * ratio; canvas.height = H * ratio;
   pen.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-  const narrow = W <= 860;
+  /* The style sheet decides on the layout: wide, stacked (an upright phone) or short (a phone on its side). */
+  const layout = getComputedStyle(stage).getPropertyValue('--layout').trim(), narrow = layout === 'stacked';
+  wide = layout === 'wide';
+  stage.style.setProperty('--caption', `${Math.max(...captions.slice(-3).map((caption) => caption.firstElementChild.offsetHeight))}px`);
   const desk = $('.desk'), buttons = $('.captions .actions');
   const area = { x: desk.offsetLeft, y: desk.offsetTop, w: desk.clientWidth, h: desk.clientHeight };
   /* On a phone the pile stays below the buttons. */
   const room = H - (buttons.getBoundingClientRect().bottom - $('.captions').getBoundingClientRect().top);
 
   const big = narrow ? clamp(W * 0.09, 46, 72) : clamp(W * 0.056, 56, 92);
-  const middle = narrow ? W * 0.5 : W * 0.75, wide = narrow ? W * 0.5 : W * 0.3, tall = narrow ? clamp(room - big * 0.5, 60, H * 0.36) : H * 0.66;
+  const middle = narrow ? W * 0.5 : W * 0.75, half = narrow ? W * 0.5 : W * (wide ? 0.3 : 0.25), tall = narrow ? clamp(room - big * 0.5, 60, H * 0.36) : H * 0.66;
   const pile = pages.map((page) => {
     const slope = Math.cos(page.side * Math.PI / 2) ** 0.8;
-    return { x: middle + page.side * wide, y: H + big * 0.3 - page.height * tall * slope, w: big, turn: page.turn, light: 1 };
+    return { x: middle + page.side * half, y: H + big * 0.3 - page.height * tall * slope, w: big, turn: page.turn, light: 1 };
   });
 
   const gap = narrow ? 31 : 36, shape = PAPER[1] / PAPER[0];
@@ -96,11 +100,26 @@ function place() {
   const behind = found.map((spot) => ({ ...spot, light: spot.light * 0.16 }));
   scenes = [pile, sorted, chosen, found, behind, behind, behind];
 
+  /* The sheet lies alone first, then above the sum, then above the answer. On a phone all of it has to fit on the desk. */
+  const beside = (card, tilt) => {
+    const free = area.h - card.offsetHeight - 10 - tilt, size = clamp(free / sheet.offsetHeight, 0.45, 0.86);
+    const spare = Math.max(0, free - size * sheet.offsetHeight) / 2;
+    return { size, up: (size * sheet.offsetHeight + tilt - area.h) / 2 + spare, lift: spare };
+  };
+  if (wide) fit = { alone: 1, sum: { size: 1, up: -H * 0.09, lift: 0 }, answer: { size: 1, up: -H * 0.06, lift: H * 0.1 } };
+  else {
+    for (const less of [0, 1, 2]) {
+      stage.dataset.less = less;
+      if (beside(sum, 0).size > 0.8) break;
+    }
+    fit = { alone: Math.min(1, area.h / sheet.offsetHeight), sum: beside(sum, 0), answer: beside(answer, sheet.offsetWidth * 0.04) };
+  }
+
   /* The sheet grows out of its own small page. */
   sheet.style.transform = 'none';
-  const box = sheet.getBoundingClientRect(), stage = canvas.getBoundingClientRect();
+  const box = sheet.getBoundingClientRect(), frame = canvas.getBoundingClientRect();
   const spot = found[pages.indexOf(proof)];
-  home = { x: spot.x - (box.left - stage.left + box.width / 2), y: spot.y - (box.top - stage.top + box.height / 2), size: spot.w / box.width };
+  home = { x: spot.x - (box.left - frame.left + box.width / 2), y: spot.y - (box.top - frame.top + box.height / 2), size: spot.w / box.width };
 }
 
 /* ---------- One moment of the story ---------- */
@@ -142,16 +161,17 @@ function draw(moment) {
 
   const adding = smooth((moment - 4.25) / 0.6), done = smooth((moment - 5.3) / 0.6);
   sheet.style.opacity = clamp(grow * 9);
-  sheet.style.transform = `translate(${home.x * (1 - grow)}px, ${home.y * (1 - grow) - adding * H * (W > 860 ? 0.09 : 0.075) + done * H * 0.03}px) rotate(${-3 * done}deg) scale(${mix(home.size, 1, grow) * (W > 860 ? 1 : 1 - 0.16 * adding)})`;
+  const up = mix(fit.sum.up * adding, fit.answer.up, done), scale = mix(mix(fit.alone, fit.sum.size, adding), fit.answer.size, done);
+  sheet.style.transform = `translate(${home.x * (1 - grow)}px, ${home.y * (1 - grow) + up}px) rotate(${-3 * done}deg) scale(${mix(home.size, scale, grow)})`;
   sheet.style.setProperty('--swept', smooth((moment - 3.75) / 0.35));
   sum.style.opacity = adding * (1 - done);
-  sum.style.transform = `translateY(${(1 - adding) * 60 - done * 20}px)`;
+  sum.style.transform = `translateY(${(1 - adding) * 60 - done * 20 - fit.sum.lift}px)`;
   answer.style.opacity = done;
-  answer.style.transform = `translate(${W > 860 ? -34 : 0}px, ${(1 - done) * 60 - (W > 860 ? H * 0.1 : 0)}px)`;
+  answer.style.transform = `translate(${wide ? -34 : 0}px, ${(1 - done) * 60 - fit.answer.lift}px)`;
 }
 
 /* ---------- The scroll position says which moment it is ---------- */
-const captions = [...$('.captions').children], ladder = $('.steps'), bar = $('.top');
+const ladder = $('.steps'), bar = $('.top');
 let waiting = false;
 
 function tell() {
