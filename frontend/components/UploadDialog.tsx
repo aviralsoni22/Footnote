@@ -21,8 +21,9 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
   const [error, setError] = useState('');
 
   const pick = (picked: File | undefined) => {
-    if (picked) setFile(picked);
-    setError('');
+    const isTooLarge = !!picked && picked.size > me.upload_megabytes * 1_000_000;
+    if (picked && !isTooLarge) setFile(picked);
+    setError(isTooLarge ? `That file is larger than ${me.upload_megabytes} MB.` : '');
   };
 
   const send = async (close: () => void) => {
@@ -60,6 +61,11 @@ export function UploadDialog({ me, onUpload, onDone, onClose }: UploadDialogProp
             {file ? 'Choose another file' : `${[...new Set(Object.values(me.file_types))].join(', ')}. Up to ${me.upload_megabytes} MB`}
           </button>
 
+          {me.put_back_minutes > 0 && (
+            <p className="small">
+              <strong>This is a public demo, so do not upload anything private.</strong> Other visitors can read your file until the demo goes back to how it was, at most {me.put_back_minutes} minutes after the first change.
+            </p>
+          )}
           {me.chart_pages > 0 && (
             <p className="small">
               Charts are read in a PDF only, not in a Word file: up to {me.chart_pages} pages of them, for about ${me.chart_dollars} at most.

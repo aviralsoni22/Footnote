@@ -157,6 +157,7 @@ docs/                 the explainer page, and how to go online
 ## Good to know
 
 - With `DEMO_LOGIN=true` everyone can read the passwords of the demo accounts, so do not load private files into a demo.
+- On a public demo, visitors may change things only if it [puts itself back](docs/deploy.md#a-demo-that-visitors-may-change).
 - An AI model can still be wrong, so check the page beside the answer.
 
 ## License

@@ -20,10 +20,12 @@ from app.database import NotAllowed, StoreError, clear_errors
 from app.load import DEMO, add_demo_passwords, add_office, set_demo_types
 from app.migrate import migrate
 from app.passwords import BadPassword, Hasher, check_new, make_temporary, set_password
+from app.upload import remove_added
 
 USERNAME = re.compile(r"[\w.-]{2,40}")
 MOST_NAME_CHARACTERS = 40
 DEMO_NAMES = [person["username"] for person in DEMO["people"]]
+DEMO_ADMIN = "admin"  # without it nobody could repair the demo, so visitors cannot limit it
 
 
 class BadChange(Exception):
@@ -91,7 +93,9 @@ def list_people(connection: psycopg.Connection, admin: str) -> dict:
             ],
             "changes": rows(
                 "select at, who, what, before, after from access_changes "
-                "where office_id = %(office)s order by id desc limit 20"
+                "where office_id = %(office)s and id >= coalesce((select max(id) from access_changes "
+                "    where office_id = %(office)s and what = 'the demo'), 0) "  # since it was put back
+                "order by id desc limit 20"
             ),
         }
 
@@ -137,6 +141,11 @@ def change_person(
             return
         if username == admin:
             raise BadChange("You cannot change your own access. Another admin has to do it.")
+        is_shared = username in DEMO_NAMES and is_demo_person(connection, admin)
+        if is_shared and (not active or username == DEMO_ADMIN):
+            raise BadChange(
+                "Everyone shares this demo account, so it stays on and Admin stays Admin."
+            )
         connection.execute(
             "update users set type_id = %s, active = %s, "
             "session_version = session_version + (not %s)::int where id = %s",
@@ -158,7 +167,8 @@ def is_demo_person(connection: psycopg.Connection, username: str) -> bool:
 def put_demo_back(connection: psycopg.Connection, settings: Settings, admin: str) -> None:
     """The people and types of the demo, as demo.json has them. Everyone else in it is deleted.
 
-    Reports stay, and so do the groups they use. Nothing happens where a real person has a password.
+    In a public demo the reports that visitors added go too. The others stay, and so do the groups they
+    use. Nothing happens where a real person has a password.
     """
     with connection.transaction():
         office_id = office_of(connection, admin)
@@ -167,6 +177,7 @@ def put_demo_back(connection: psycopg.Connection, settings: Settings, admin: str
             or connection.execute("select has_passwords()").fetchone()[0]
         ):
             raise NotAllowed("This is not a demo.")
+        remove_added(connection, office_id)
         set_demo_types(connection, office_id)
         connection.execute(
             "delete from users where office_id = %s and username <> all(%s)",

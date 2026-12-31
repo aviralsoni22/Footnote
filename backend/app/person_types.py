@@ -5,7 +5,14 @@ A type has a role (what its people may do) and groups (what they may read).
 
 import psycopg
 
-from app.people import MOST_NAME_CHARACTERS, BadChange, note, office_of
+from app.people import (
+    DEMO_ADMIN,
+    MOST_NAME_CHARACTERS,
+    BadChange,
+    is_demo_person,
+    note,
+    office_of,
+)
 
 
 def save_type(
@@ -42,8 +49,10 @@ def save_type(
             ).fetchone()
         else:
             old_name, old_access = describe_type(connection, office_id, type_id)
+            protected = [admin] + [DEMO_ADMIN] * is_demo_person(connection, admin)
             is_own = connection.execute(
-                "select 1 from users where username = %s and type_id = %s", [admin, type_id]
+                "select 1 from users where username = any(%s) and type_id = %s",
+                [protected, type_id],
             ).fetchone()
             connection.execute(
                 "update types set name = %s, role = %s where id = %s", [name, role, type_id]
@@ -60,7 +69,9 @@ def save_type(
             )
         [name, access] = describe_type(connection, office_id, type_id)
         if is_own and access != old_access:
-            raise BadChange("This is your own type. Another admin has to change what it gives.")
+            raise BadChange(
+                "This is your own type, or the demo's Admin has it. You cannot change what it gives."
+            )
         if (name, access) != (old_name, old_access):
             before = f"{old_name}: {old_access}" if old_name else ""
             what = f"type {old_name or name}"

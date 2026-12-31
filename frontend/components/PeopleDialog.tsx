@@ -52,6 +52,9 @@ export function PeopleDialog({ me, onClose }: { me: Account; onClose: () => void
     <Dialog title="People and types" isWide isBusy={isBusy} onClose={onClose}>
       {(close) => (
         <>
+          {me.put_back_minutes > 0 && (
+            <p className="small">Try anything you like. This public demo goes back to how it was, at most {me.put_back_minutes} minutes after the first change.</p>
+          )}
           <div className="tabs">
             {TABS.map((name) => (
               <button key={name} aria-pressed={tab === name} onClick={() => { setTab(name); setError(''); }}>{name}</button>
@@ -68,7 +71,7 @@ export function PeopleDialog({ me, onClose }: { me: Account; onClose: () => void
               <button
                 className="button outlined"
                 disabled={isBusy}
-                title="Deletes the people and types you added. Reports stay."
+                title={me.put_back_minutes > 0 ? 'Deletes the people, types and reports that visitors added.' : 'Deletes the people and types you added. Reports stay.'}
                 onClick={() => save(() => api.post('/demo/put-back'))}
               >
                 Put the demo back as it was

@@ -20,6 +20,7 @@ export interface Account {
   upload_megabytes: number;
   chart_pages: number; // the most pages with charts read in one file; 0 if charts are off
   chart_dollars: number;
+  put_back_minutes: number; // a public demo goes back to how it was, this long after the first change. 0 if never
 }
 
 export interface Person {

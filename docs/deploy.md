@@ -77,8 +77,8 @@ Give the host the `backend` folder, which holds the `Dockerfile`, and these sett
 | `PAGE_SECRET` | The second secret. The server then answers only your page |
 | `SESSION_HTTPS_ONLY` | `true` |
 | `DEMO_LOGIN` | `true`, so the login screen shows three accounts for visitors. Without it they do not work |
-| `DEMO_ADMIN` | Leave it out. It lets the demo's admin change people and types, so a visitor could change what others see |
-| `ALLOW_CHANGES` | `false`, so visitors cannot add or remove reports |
+| `DEMO_ADMIN` | `true` lets the demo's admin change people and types. Leave it out if changes are off |
+| `ALLOW_CHANGES` | `false`, so visitors cannot change anything. To let them, see [below](#a-demo-that-visitors-may-change) |
 | `SERVERS` | How many copies may run at once. All of them need the same two secrets |
 | `STOP_SECONDS` | How long to let running answers finish before a stop. The default is 120. Some hosts allow only 10 seconds: then choose 4, because it is used twice |
 | `DAILY_SPENDING_LIMIT` | US dollars a day for everyone together. The default is 0.25 |
@@ -170,6 +170,26 @@ docker compose exec backup sh /backup.sh restore footnote-20261227-093000.dump
 whether your plan includes them. Restore into a new database, compare the reports and pages, then change
 `DATABASE_URL` and `DATABASE_OWNER_URL` and start the server again. Try it once before you need it.
 
+## A demo that visitors may change
+
+Visitors can then upload reports, mark private pages, and add people, types and groups, as in an office. The demo goes back
+to how it was at each start of the server, and some time after the first change. Until then others can see what a
+visitor added.
+
+| Setting | Value |
+|---|---|
+| `ALLOW_CHANGES`, `DEMO_ADMIN` | `true` |
+| `DATABASE_OWNER_URL` | The owner's address. The server needs it to change reports and people |
+| `DEMO_PUT_BACK_MINUTES` | For example `60`. Without it a public server refuses to start |
+| `DEMO_UPLOADS_MOST` | How many reports visitors may have added at the same time. The default is 20 |
+| `UPLOAD_MEGABYTES` | The largest file, on the server and on the page. Vercel lets through about 4 MB |
+
+- **What cannot be changed:** the reports the demo began with, the account `admin`, and what its type gives. The three demo
+  accounts cannot be switched off.
+- **Update the database first** (see [Updating later](#updating-later)), then change the settings. Use one server.
+- **Keep a copy of the database.** The server can now change it, so a mistake or a break-in could too.
+- Uploads count towards the same daily limits as questions.
+
 ## If you allow uploads
 
 - **Set** `ALLOW_CHANGES=true` and `DATABASE_OWNER_URL`. Without `DEMO_LOGIN`, only the people an admin added
@@ -178,7 +198,7 @@ whether your plan includes them. Restore into a new database, compare the report
   A host that stops idle machines also stops that work.
 - **Nothing is lost if it stops.** The file waits in the database, and the next server to start reads it from the
   beginning. The report says "Reading the file" until then. After three stops it says "Needs attention".
-- The server looks for waiting files every 10 seconds, so a database that sleeps when idle will stay awake.
+- One server alone lets an idle database sleep. Several look for waiting files every 10 seconds, which keeps it awake.
 - Some page hosts allow only small files, whatever `UPLOAD_MEGABYTES` says. If you change it, set it on both sides.
 
 ## Updating later

@@ -93,9 +93,14 @@ class Settings(BaseSettings):
     # A demo: the login screen shows accounts that anyone may use. Off unless you ask for it, and always
     # off in a database where a real person has a password.
     demo_login: bool = False
-    # Let the demo's Admin change people and types. Never on a public demo: a stranger could then change
-    # what everyone sees.
+    # Let the demo's Admin change people and types.
     demo_admin: bool = False
+    # For a public demo where visitors may change things. This many minutes after the first change, and at
+    # each start, the demo goes back to how it was: whatever visitors added is deleted, and until then
+    # they cannot change the reports it began with. 0 never does this.
+    # ponytail: each server keeps its own time, so use one server for such a demo.
+    demo_put_back_minutes: int = 0
+    demo_uploads_most: int = 20  # how many reports visitors may have added at the same time
 
     servers: int = 1  # how many copies of this server share the work
     stop_seconds: int = 120  # how long to let running answers finish before a stop
@@ -126,6 +131,12 @@ class Settings(BaseSettings):
             )
         if secrets[0] and not self.session_https_only:
             raise ValueError("With PAGE_SECRET, also set SESSION_HTTPS_ONLY=true.")
+        strangers_change = secrets[0] and self.demo_login and self.allow_changes
+        if strangers_change and self.demo_put_back_minutes <= 0:
+            raise ValueError(
+                "Strangers could change this demo for good. Set ALLOW_CHANGES=false, or "
+                "DEMO_PUT_BACK_MINUTES=60 so that it goes back to how it was."
+            )
         if self.servers > 1 and not secrets[1]:
             raise ValueError(
                 "With more than one server, set the same SESSION_SECRET on all of them. Otherwise a "

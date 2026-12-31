@@ -52,6 +52,7 @@ from app.load import DEMO
 from app.numbers import numbers_in, printed_numbers, whole_numbers
 from app.passwords import BadPassword, Hasher, TooBusy
 from app.people import (
+    DEMO_ADMIN,
     DEMO_NAMES,
     BadChange,
     add_group,
@@ -66,7 +67,7 @@ from app.private import mark_pages
 from app.rules import DATE
 from app.search import QuestionError
 from app.sign_in import Door, SignInRefused
-from app.upload import begin_report, load_next, remove_report
+from app.upload import BELONGS_TO_DEMO, begin_report, load_next, remove_report
 
 log = logging.getLogger("footnote")
 NOT_WORKING = "FootNote cannot reach its reports right now. Please try again in a minute."
@@ -86,6 +87,7 @@ ONE_JSON_A_LINE = "application/x-ndjson"
 REMEMBER_BROWSER_SECONDS = 30 * 24 * 60 * 60  # that someone signed in here. Not the login itself
 MOST_REQUEST_BYTES = 100_000  # for everything but an uploaded file
 CHECK_UPLOADS_SECONDS = 10  # how often to look for an upload another server left unfinished
+CHANGES = {"people", "types", "groups", "reports"}  # what a visitor of a public demo can change
 
 running: set[Thread] = set()  # answers being written, and the upload worker
 request_id: ContextVar[str] = ContextVar("request_id", default="-")
@@ -121,6 +123,8 @@ async def lifespan(app: FastAPI):
     app.state.pool = connect(app.state.settings)
     app.state.door = Door(app.state.pool, app.state.settings, Hasher(app.state.settings))
     app.state.new_upload, app.state.stopping = Event(), Event()
+    # When to put a public demo back, and first of all now.
+    app.state.put_back_at = time.time() if app.state.settings.demo_put_back_minutes > 0 else None
     saved.if_possible(lambda: saved.forget_old(app.state.pool, app.state.settings))
     if app.state.settings.allow_changes:  # looking for uploads would keep a hosted database awake
         in_background(load_uploads, app.state)
@@ -329,6 +333,10 @@ def library_of(request: Request) -> Library:
     library = person_of(request)
     if library.must_change_password:
         raise NotAllowed("Please choose your own password first.")
+    state, minutes = request.app.state, library.settings.demo_put_back_minutes
+    if minutes > 0 and request.method != "GET" and request.url.path.split("/")[1] in CHANGES:
+        state.put_back_at = state.put_back_at or time.time() + minutes * 60
+        state.new_upload.set()  # so that load_uploads knows how long it may wait
     return library
 
 
@@ -429,6 +437,7 @@ def me(library: Me) -> dict:
         "upload_megabytes": library.settings.upload_megabytes,
         "chart_pages": library.settings.chart_pages,
         "chart_dollars": library.settings.chart_dollars,
+        "put_back_minutes": library.settings.demo_put_back_minutes,
     }
 
 
@@ -844,11 +853,18 @@ def load_uploads(state) -> None:
         library.spender = spender
         settle(library, cost)
 
-    while not state.stopping.is_set():
+    while True:
         state.new_upload.clear()
+        if state.stopping.is_set():  # looked at after the clear, or a stop could go unheard
+            return
+        wait_seconds = CHECK_UPLOADS_SECONDS
         try:
+            if state.put_back_at and state.put_back_at <= time.time():
+                put_back(state)
             with owner_connection(state.settings) as connection:
                 was_busy = load_next(connection, state.settings, pay, embed, ask_model)
+                if not was_busy and state.settings.servers == 1:
+                    wait_seconds = seconds_until_work(connection, state.put_back_at)
         except StoreError as error:  # /health says what is wrong
             log.warning("%s", error)
             was_busy = False
@@ -857,7 +873,43 @@ def load_uploads(state) -> None:
             was_busy = False
         saved.if_possible(lambda: saved.forget_old(state.pool, state.settings))
         if not was_busy:
-            state.new_upload.wait(CHECK_UPLOADS_SECONDS)
+            state.new_upload.wait(wait_seconds)
+
+
+def seconds_until_work(connection: psycopg.Connection, put_back_at: float | None) -> float | None:
+    """How long one server alone can leave the database asleep. None if only a new upload ends it."""
+    [retry] = connection.execute(
+        "select extract(epoch from min(next_try) - now())::float8 from uploads"
+    ).fetchone()
+    waits = [put_back_at - time.time()] if put_back_at else []
+    waits += [retry] if retry is not None else []
+    return max(1, min(waits)) if waits else None
+
+
+def put_back(state) -> None:
+    """A public demo as it was at the start. A change made meanwhile starts the clock again."""
+    due, state.put_back_at = state.put_back_at, None
+    try:
+        with owner_connection(state.settings) as connection:
+            put_demo_back(connection, state.settings, DEMO_ADMIN)
+        log.info("The demo is as it was")
+    except NotAllowed as error:
+        log.warning("%s", error)
+    except Exception:
+        state.put_back_at = due  # try again soon
+        raise
+
+
+def check_not_of_demo(library: Library, report_id: int) -> None:
+    """Visitors of a public demo may change only what a visitor added."""
+    if library.settings.demo_put_back_minutes <= 0:
+        return
+    with library.connection() as connection:  # sees only what this person may see
+        row = connection.execute(
+            "select by_visitor from reports where id = %s", [report_id]
+        ).fetchone()
+    if row and not row["by_visitor"]:
+        raise NotAllowed(BELONGS_TO_DEMO)
 
 
 class Marked(BaseModel):
@@ -878,6 +930,7 @@ def pages(report_id: int, library: MyLibrary) -> list[dict]:
 def mark(report_id: int, marked: Marked, library: MyLibrary) -> None:
     if not library.may_manage_reports:
         raise NotAllowed("You cannot change reports here.")
+    check_not_of_demo(library, report_id)
     with owner_connection(library.settings) as connection:
         mark_pages(
             connection,
@@ -893,5 +946,6 @@ def mark(report_id: int, marked: Marked, library: MyLibrary) -> None:
 def remove(report_id: int, library: MyLibrary) -> None:
     if not library.may_manage_reports:
         raise NotAllowed("You cannot remove reports here.")
+    check_not_of_demo(library, report_id)
     with owner_connection(library.settings) as connection:
         remove_report(connection, library.username, report_id)
