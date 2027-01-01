@@ -54,7 +54,7 @@ def test_the_oldest_backups_go_and_other_files_stay(tmp_path):
     (folder / "footnote-20200102-120000.dump").mkdir()  # a folder, whatever its name
 
     left, log = back_up(tmp_path, range(1, 16))  # 15, and the new one makes 16
-    new = {name for name in left if name > "footnote-20260201" and name.startswith("footnote-2026")}
+    new = {name for name in left if name > "footnote-20260201" and name.startswith("footnote-20")}
     assert len(new) == 2  # the new copy and its counts
     assert left == names(range(3, 16)) | new | others
     assert log.count("Old backup removed") == 2 and "footnote-20260101-120000.dump" in log
