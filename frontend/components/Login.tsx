@@ -39,7 +39,7 @@ export function Arrow() {
 }
 
 // What FootNote does, in one picture: an answer, and the page that proves it.
-function Picture() {
+export function Picture() {
   return (
     <div className="picture" aria-hidden="true">
       <span className="cover colour1 pattern4" />

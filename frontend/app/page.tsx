@@ -5,8 +5,10 @@ import { useState } from 'react';
 import { Login } from '@/components/Login';
 import { Logo } from '@/components/Logo';
 import { PasswordForm } from '@/components/PasswordForm';
+import { Waking } from '@/components/Waking';
 import { Workspace } from '@/components/Workspace';
 import { useMe } from '@/hooks/useMe';
+import { IS_DEMO } from '@/lib/demo';
 
 export default function Home() {
   const { me, error, load, signIn, logOut } = useMe();
@@ -24,6 +26,7 @@ export default function Home() {
       </main>
     );
   }
+  if (me === undefined && IS_DEMO) return <Waking />;
   if (me === undefined) return <main className="login"><div className="welcome"><Logo /></div></main>;
   if (me === null) return <Login onSignIn={signIn} />;
   if (me.must_change_password) {

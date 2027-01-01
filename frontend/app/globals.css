@@ -119,6 +119,13 @@ tr > :first-child { padding-left: 0; padding-right: 8px; text-align: left; }
 .story { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-underline-offset: 4px; }
 .login .intro:has(+ .story) { margin-bottom: 0; }
 .login .small { margin-top: 6px; color: var(--on-cobalt); }
+/* Held back for two seconds, because a server that is awake answers sooner. */
+.waking .welcome > :not(.logo), .waking .picture { animation: appear 0.4s var(--ease) 2s backwards; }
+@keyframes appear { from { opacity: 0; visibility: hidden; } }
+.waking .story { margin-bottom: auto; }
+.busy { position: relative; width: 220px; height: 4px; margin: 10px 0 18px; border-radius: 2px; background: rgb(255 255 255 / 22%); overflow: hidden; }
+.busy::after { content: ''; position: absolute; inset: 0 60% 0 0; border-radius: 2px; background: var(--mark); animation: busy 1.8s ease-in-out infinite alternate; }
+@keyframes busy { to { transform: translateX(150%); } }
 
 .picture { position: relative; min-height: 560px; }
 .picture .cover { position: absolute; width: 300px; height: 392px; border-radius: 4px 10px 10px 4px; box-shadow: var(--shadow-deep); }

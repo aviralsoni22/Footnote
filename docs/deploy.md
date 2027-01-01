@@ -98,12 +98,13 @@ Open `/health` on the server's address. It should say `ok`. Everything else shou
 
 ## 4. Start the page
 
-Give the host the `frontend` folder and two settings. Set them **before** it builds:
+Give the host the `frontend` folder and these settings. Set them **before** it builds:
 
 | Setting | Value |
 |---|---|
 | `BACKEND_URL` | The server's https address, with no `/` at the end |
 | `PAGE_SECRET` | The same as on the server |
+| `NEXT_PUBLIC_IS_DEMO` | Only for a demo on a server that sleeps: `true`. Visitors then see that it is waking up |
 
 ## 5. Check it
 
