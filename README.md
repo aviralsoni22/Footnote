@@ -1,41 +1,67 @@
+<div align="center">
+
 # FootNote
 
-Ask a question about your reports in your own words, and get the answer beside the page it came from.
+### Ask your reports a question. Get the answer beside the page that proves it.
 
-**[Try the live demo](https://footnote-steel.vercel.app)** or **[see how it works, as you scroll](https://footnote-steel.vercel.app/about)**. The demo can take a minute to wake up.
+[![Tests](https://github.com/aviralsoni22/Footnote/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/aviralsoni22/Footnote/actions/workflows/tests.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-2b3fe0)
+![Python 3.12+](https://img.shields.io/badge/Python-3.12+-2b3fe0)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-2b3fe0)
+![Postgres 18 and pgvector](https://img.shields.io/badge/Postgres_18-pgvector-2b3fe0)
+![Docker](https://img.shields.io/badge/runs_in-Docker-2b3fe0)
+[![MIT license](https://img.shields.io/badge/license-MIT-2b3fe0)](LICENSE)
 
-> **How big a stake does Microsoft own in the maker of ChatGPT?**
->
-> Microsoft holds an approximate 25% interest in OpenAI on an as-converted basis, accounted for under
-> the equity method. **[Microsoft 10-K, page 60]**
+**[Try the live demo](https://footnote-steel.vercel.app)** &nbsp;·&nbsp; **[Scroll through how it works](https://footnote-steel.vercel.app/about)** &nbsp;·&nbsp; **[Run it yourself](docs/setup.md)**
 
-**The problem.** One number can be buried in a report of more than a hundred pages. AI tools find it fast, but
-they can be wrong and still sound sure, so people check by hand anyway.
+<img src="docs/images/demo.gif" width="100%" alt="A question about Apple's cash is typed into FootNote. The answer, $136,056 million, appears beside page 36 of the annual report, with both figures it came from marked in yellow.">
 
-**The solution.** FootNote answers only from the reports you choose, shows the page behind each figure, and lets
-code do the sums and the checks. If the reports do not hold the answer, it says so.
+<sub>A real answer, played back with a shorter wait. The demo needs no account of your own, and can take a minute to wake up.</sub>
 
-## Strengths
+</div>
 
-- **The page behind every figure.** The cited page opens beside the answer, with the checked figures in yellow. A PDF page can
-  also be shown as printed.
-- **Checked by code.** Every citation must be real, and every number must be on a cited page. If not, or if its
-  year or unit cannot be confirmed, you see a warning.
-- **Sums done by code.** The model names the figures and the operation. Code confirms each figure, then calculates
-  and shows the working.
-- **You choose the reports.** They are fixed before the search starts, and nothing else is read.
-- **Access down to the page.** A report manager can keep some pages for a smaller group. Each passage carries the group
-  that may read it, Postgres checks this on every row, and what a person may not read never reaches the model.
-- **Questions with several steps.** An agent searches, reads statements and calculates, within limits on steps, time and cost.
-- **Made for any report.** The code names no company, currency or kind of report, and a test keeps it that way.
-- **Saved answers.** The same question is answered at once and for free for 24 hours, but only for people in exactly
-  the same groups.
-- **Real accounts.** An admin adds people and gives each a type, such as Finance analyst: a role and the groups it may read.
-  They sign in with a username and a password. No email is needed. Every change of access is recorded.
-- **PDF, Word, text and web page files.** Tables keep their headings, so a figure keeps its row and year.
-- **Charts in a PDF.** A model describes each chart once. Figures it reads from a chart are never shown as checked.
-- **Low cost.** A question costs about $0.0006, and daily spending limits are built in.
-- **One database.** Postgres holds the reports, both kinds of search and the access rules.
+**FootNote is an AI assistant for long company reports.** One number can hide in more than a hundred pages. AI tools find it
+fast, but they can be wrong and still sound sure. FootNote answers only from the reports you choose, opens the page behind
+each figure, and lets code check every number before you see it. Inside is a retrieval-augmented generation (RAG) system with
+hybrid search, an AI agent and access control down to the page.
+
+| **45 of 50** | **3 seconds** | **$0.0006** | **600+** |
+|:---:|:---:|:---:|:---:|
+| harder questions right | for an answer | for a question | tests |
+
+<sub>Measured on five US annual reports. [How we measured](#results)</sub>
+
+## What it does
+
+<img src="docs/images/what-it-does.png" width="100%" alt="Four real answers: a margin worked out in several steps, a question the reports cannot answer, and the same question about pay asked by an employee, who gets nothing, and by an admin, who gets the figure and its page.">
+
+- **Shows its proof.** The cited page opens beside the answer, with the checked figures in yellow.
+- **Does not guess.** If the reports do not hold the answer, it says so.
+- **Works in several steps.** An AI agent searches, reads statements and calculates, and shows each step as it happens.
+- **Knows who may read what.** Each person has a role and groups, and a report manager can keep single pages private.
+- **Reads what offices have.** PDF, Word, text and web page files, with their tables, and the charts in a PDF.
+- **Keeps costs small.** There is a daily limit for the office and for each person, and a repeated question is free for 24 hours.
+
+## High level architecture
+
+<img src="docs/images/high-level-architecture.png" width="100%" alt="People use a web page built with Next.js. It talks to a FastAPI server, which checks who is asking, looks in the cache, searches the reports, asks the AI model and checks every figure. The server uses a Postgres database and AI models through OpenRouter.">
+
+## System design
+
+<img src="docs/images/system-design.png" width="100%" alt="The seven steps of one question: check the person, look in the cache, check the budget, search, answer, check the answer, save and send. Each step is joined to the part of the database or the AI model it uses. Below it are the five steps of adding a report.">
+
+### Decisions behind it
+
+| Decision | Why |
+|---|---|
+| **Filter first, then search** | The chosen reports and the person's groups are applied inside Postgres with row-level security. Text a person may not read never reaches the AI model |
+| **Two searches, merged** | BM25 finds exact names and figures. Vectors find the same idea in other words. Each gets half of the places |
+| **Code does the maths** | The model only names the figures and the operation. Code finds each figure on its page, calculates, and shows the working |
+| **Every answer is checked** | Each citation must be real and each number must be on a cited page. If not, the person sees a warning |
+| **One database** | Reports, vectors, access rules, cache and upload queue are all in Postgres, so there is one thing to secure and back up |
+| **A cache that respects access** | A saved answer goes only to people with exactly the same groups, and never outlives a change to the reports or the code |
+| **A small agent, no framework** | One loop and three tools that can only read, with limits on steps, tokens, time and money |
+| **No names in the code** | No company, currency or kind of report is written into it, and a test keeps it that way |
 
 ## Results
 
@@ -48,120 +74,38 @@ code do the sums and the checks. If the reports do not hold the answer, it says 
 | Finding the right page | 29 of 29 questions |
 | Time for the model's answer, middle value | About 3 seconds, or 10 for the agent |
 | Time for one search, middle value | 16 ms |
+| Search by meaning in 100 made-up reports, 40,000 passages | 35 ms |
 
-Tested on five US annual reports. The 50 harder questions were also used to improve the system, and an AI assistant wrote
-the questions, so this is not an independent test. The saved runs are in [evals/results](evals/results).
+The 50 harder questions were also used to improve the system, and an AI assistant wrote the questions, so this is not an
+independent test. Every saved run is in [evals/results](evals/results).
 
-## How it works
+## Built with
 
-```
-Report  →  pages, tables and sections  →  passages that never cross a page  →  Postgres
-
-Question
-  →  the chosen reports this person may read
-  →  search by exact words (BM25) and by meaning (vectors), plus the main financial statements
-  →  the model answers from those passages only
-  →  code does the sums and checks every citation and number
-  →  answer, with its pages beside it
-```
-
-For more, open [docs/index.html](docs/index.html) in a browser.
-
-| Part | Built with |
+| Part | Tools |
 |---|---|
-| Web page | Next.js, React, TypeScript |
+| Web page | Next.js 16, React 19, TypeScript |
 | Server | Python, FastAPI |
-| Database and search | Postgres with pgvector, row-level security |
-| Answers | Mistral 5 Flash, through OpenRouter. Any other model is one setting |
-| Search by meaning | Qwen3 Embedding 8B, through OpenRouter |
-| Tests | pytest, ruff and GitHub Actions |
+| Search and data | Postgres 18 with pgvector, BM25, row-level security |
+| AI models | Mistral 5 Flash and Qwen3 Embedding 8B, through OpenRouter. Another answer model is one setting |
+| Quality | pytest, ruff and GitHub Actions on every push, and our own evals for answers |
+| Hosting | Docker, Caddy. The live demo runs on Vercel, Render and Neon |
 
-## Quick start (Windows, PowerShell)
-
-You need [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 22 or newer,
-[Docker Desktop](https://www.docker.com/products/docker-desktop/) and an [OpenRouter](https://openrouter.ai) key with a little credit.
-
-**1. Get the code, and put your key in the file that opens**
-
-```powershell
-git clone https://github.com/aviralsoni22/Footnote.git
-cd Footnote/backend
-uv sync
-Copy-Item .env.example .env
-notepad .env
-```
-
-**2. Save one or more annual reports.** Open a 10-K on [SEC EDGAR](https://www.sec.gov/edgar/search/) and save its main document
-in `data/filings` as "Webpage, HTML Only".
-
-```powershell
-New-Item -ItemType Directory -Force ../data/filings
-```
-
-**3. Start the database and load the reports.** Docker Desktop must be running. Only the third command uses credit,
-less than one US cent for five reports.
-
-```powershell
-docker compose -f ../docker-compose.yml up -d --wait
-uv run python -m app.reports ../data/filings
-uv run python -m app.search
-uv run python -m app.load
-uv run uvicorn app.server:app
-```
-
-**4. Start the page** in a second window, from the `Footnote` folder. Then open http://localhost:3000 and sign in with a demo account.
-
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
-As manager or admin you can add more reports in the page, as PDF, Word (.docx), text or web page files. Two small made-up ones are in `samples`.
-
-For real accounts, take `DEMO_LOGIN=true` out of `.env` and make the first admin with `uv run python -m app.people YOURNAME`.
-
-To put FootNote online, follow [docs/deploy.md](docs/deploy.md).
-
-## Commands
-
-Run these from `backend`. Those marked $ use OpenRouter credit. All settings are in `backend/app/config.py`.
-
-| Command | What it does | |
-|---|---|---|
-| `uv run python -m app.ask "question"` | Answers a question | $ |
-| `uv run python -m app.agent "question"` | Answers a question with several steps | $ |
-| `uv run python -m app.upload "file.html" Everyone` | Adds a report for one group | $ |
-| `uv run python -m app.evaluate --answers` | Tests search and answers | $ |
-| `uv run python -m app.migrate` | Brings the database up to date | |
-| `uv run pytest` | Runs the server tests. They need the database, but no key | |
-| `npm run check`, `npm test` | Check the web page, from `frontend` | |
-
-GitHub runs all tests on every push.
-
-## What is where
+## Explore the code
 
 ```
 backend/app/          the server: one small file for each step
-  reports.py          reads a report into pages, sections and tables
-  database.py         people, reports and both searches
-  ask.py, agent.py    answer simple questions, and those with several steps
+  search.py           both searches, and how they are merged
+  agent.py, tools.py  questions with several steps
   calculator.py       checks the figures and does the sums
+  saved.py            the cache
   migrations/         the database, with its access rules
-backend/tests/        tests with stand-in models
+backend/tests/        tests with stand-in models, so they cost nothing
 frontend/             the web page
 evals/                test questions and saved results
-samples/              two made-up reports for the demo
-deploy/               a load balancer, two servers, the page, the database and its backups
-docs/                 the explainer page, and how to go online
+deploy/               load balancer, two servers, database and daily backups
+docs/                 setup, going online, and an explainer page
 ```
 
-## Good to know
+**Next:** [run it on your computer](docs/setup.md) or [put it online](docs/deploy.md).
 
-- With `DEMO_LOGIN=true` everyone can read the passwords of the demo accounts, so do not load private files into a demo.
-- On a public demo, visitors may change things only if it [puts itself back](docs/deploy.md#a-demo-that-visitors-may-change).
-- An AI model can still be wrong, so check the page beside the answer.
-
-## License
-
-[MIT](LICENSE)
+An AI model can still be wrong, so the page is always there to check. Released under the [MIT license](LICENSE).

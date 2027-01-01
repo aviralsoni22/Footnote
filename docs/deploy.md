@@ -7,7 +7,8 @@ work even when the two have different addresses.
 **This is for a public demo with public reports.** Everyone can read the passwords of its accounts, so do not load private files.
 
 **Tried on one computer (27 Dec 2026), with stand-in models:** both packages, the load balancer, and stopping a server
-while it answers. **Not tried yet:** a real host, a real address with https, and an answer from a real model.
+while it answers. **In use since 31 Dec 2026:** the [live demo](https://footnote-steel.vercel.app), with Vercel for the page,
+Render for the server and Neon for the database.
 
 There are two ways. **With hosts** that run the parts for you, follow steps 1 to 5. **On one computer of your own**, do
 step 1 and then go to [One computer of your own](#one-computer-of-your-own).
@@ -82,7 +83,7 @@ Give the host the `backend` folder, which holds the `Dockerfile`, and these sett
 | `SERVERS` | How many copies may run at once. All of them need the same two secrets |
 | `STOP_SECONDS` | How long to let running answers finish before a stop. The default is 120. Some hosts allow only 10 seconds: then choose 4, because it is used twice |
 | `DAILY_SPENDING_LIMIT` | US dollars a day for everyone together. The default is 0.25 |
-| `DAILY_LIMIT_PER_PERSON` | US dollars a day for each address. The default is 0.05 |
+| `DAILY_LIMIT_PER_PERSON` | US dollars a day for each person. In a demo, for each visitor's address. The default is 0.05 |
 
 Leave `DATABASE_OWNER_URL` out while `ALLOW_CHANGES` is `false`. Then the server cannot change a report, even
 if someone breaks in. The server will not start if a secret is missing, short, or used twice.
@@ -197,7 +198,7 @@ visitor added.
 - **Keep one server always running, with its processor on between requests.** Reports are read in the background.
   A host that stops idle machines also stops that work.
 - **Nothing is lost if it stops.** The file waits in the database, and the next server to start reads it from the
-  beginning. The report says "Reading the file" until then. After three stops it says "Needs attention".
+  beginning. The report says "Reading the file" until then. After three stops it asks for the file again.
 - One server alone lets an idle database sleep. Several look for waiting files every 10 seconds, which keeps it awake.
 - Some page hosts allow only small files, whatever `UPLOAD_MEGABYTES` says. If you change it, set it on both sides.
 
